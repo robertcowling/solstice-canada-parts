@@ -158,7 +158,7 @@ def load_timing():
 
 
 P, CAPTIONS = load_timing()
-CLOSE_T = P[10][0] - 2.2
+CLOSE_T = P[10][0] - 0.5
 DURATION = round(P[10][1] + 2.4, 2)
 N_FRAMES = int(round(DURATION * FPS))
 
@@ -676,7 +676,7 @@ def overlay(S, t, utc_min, cam, F, cover=False):
     if cover:
         return
     s, e = S_(1), E_(1)
-    a = window(t, s, e)
+    a = window(t, s + 1.2, e)
     if a > 0:
         head(F, a, "Ushuaia, Argentina  \u00b7  54.8\u00b0S", "17h 20m", "sun up 4:51am  \u00b7  sets 10:11pm")
         loc = utc_min - 180
@@ -688,7 +688,7 @@ def overlay(S, t, utc_min, cam, F, cover=False):
         F.panel([150, 1080, 930, 1176], k, alpha=230)
         F.text((540, 1128), "At midnight the sun is only 12\u00b0 below the horizon", INTER_SB, 28, PAPER, k, shadow=0)
     s, e = S_(2), E_(2)
-    a = window(t, s, e)
+    a = window(t, s + 1.2, e)
     if a > 0:
         head(F, a, "S\u00e3o Paulo, Brazil  \u00b7  the noon sun today", "89.9\u00b0 up", "almost straight overhead at 12:04pm")
         parallel(F, cam, TROPIC, a * ease((t - s - 0.8) / 0.5), GOLD, "Tropic of Capricorn", -49.2)
@@ -697,7 +697,7 @@ def overlay(S, t, utc_min, cam, F, cover=False):
         place(F, cam, SHOWN["São Paulo"][:2], 150, -170, "S\u00e3o Paulo", f"{fmt12(loc)}  \u00b7  sun {max(alt_now, 0):.1f}\u00b0 up",
               a * ease((t - s - 1.2) / 0.5), True, 34)
     s, e = S_(3), E_(3)
-    a = window(t, s, e)
+    a = window(t, s + 1.2, e)
     if a > 0:
         head(F, a, "Quito, Ecuador  \u00b7  on the equator", "12h 08m", "sun sets 6:16pm  \u00b7  12h 07m to 12h 08m all year",
              big_size=140)
@@ -708,7 +708,7 @@ def overlay(S, t, utc_min, cam, F, cover=False):
         place(F, cam, SHOWN["Quito"][:2], -160, 160, "Quito", f"{fmt12(loc)}  \u00b7  {'sun up' if up else 'dark'}",
               a * ease((t - s - 1.2) / 0.5), up, 34)
     s, e = S_(4), E_(4)
-    a = window(t, s, e)
+    a = window(t, s + 1.2, e)
     if a > 0:
         head(F, a, "Caracas, Venezuela  \u00b7  its shortest day", "11h 31m", "sun sets 6:11pm  \u00b7  5h 49m less than Ushuaia",
              big_size=140)
@@ -719,7 +719,7 @@ def overlay(S, t, utc_min, cam, F, cover=False):
               a * ease((t - s - 1.0) / 0.5), up, 34)
         place(F, cam, GALLINAS, -120, -150, "Colombia's northern tip", "11h 24m", a * ease((t - s - 2.4) / 0.5), False, 28)
     s, e = S_(5), E_(5)
-    a = window(t, s, e)
+    a = window(t, s + 1.2, e)
     if a > 0:
         head(F, a, "Sunset across South America  \u00b7  Bras\u00edlia time", fmt12(utc_min - 180), big_size=140)
         F.text((W // 2, 384), "Local clock times below. Chile is on summer time;", INTER_SB, 26, STONE, a, shadow=230)
@@ -730,7 +730,7 @@ def overlay(S, t, utc_min, cam, F, cover=False):
             ss = sunset_of(name)
             place(F, cam, SHOWN[name][:2], dx, dy, name, tagline(name), a * ease((utc_min - ss + 12) / 10), True, 24)
     s, e = S_(6), E_(6)
-    a = window(t, s, e)
+    a = window(t, s + 1.2, e)
     if a > 0:
         F.text((W // 2, 168), "Same clock: both on UTC\u22123", INTER_SB, 31, GOLD, a)
         k1, k2 = ease((t - P[6][0] - 1.2) / 0.5), ease((t - P[6][0] - 3.6) / 0.5)
@@ -742,7 +742,7 @@ def overlay(S, t, utc_min, cam, F, cover=False):
         place(F, cam, SHOWN["Natal"][:2], -80, -120, "Natal", tagline("Natal"), a * k1, True, 28)
         place(F, cam, SHOWN["Ushuaia"][:2], 150, -60, "Ushuaia", tagline("Ushuaia"), a * k2, True, 28)
     s, e = S_(7), E_(7)
-    a = window(t, s, e)
+    a = window(t, s + 1.2, e)
     if a > 0:
         head(F, a, "Bras\u00edlia, the capital  \u00b7  daylight today", "13h 04m", "sun sets 6:41pm")
         place(F, cam, SHOWN["Brasília"][:2], 60, -130, "Bras\u00edlia", tagline("Brasília"), a * ease((t - s - 0.6) / 0.5), True, 30)
@@ -753,13 +753,13 @@ def overlay(S, t, utc_min, cam, F, cover=False):
         k = a * ease((t - (P[7][0] + 0.62 * (P[7][1] - P[7][0]))) / 0.5)
         place(F, cam, SHOWN["Buenos Aires"][:2], 60, 120, "Buenos Aires", tagline("Buenos Aires"), k, True, 30)
     s, e = S_(8), E_(8)
-    a = window(t, s, e)
+    a = window(t, s + 1.2, e)
     if a > 0:
         head(F, a, "Solstice today at 5:50pm Bras\u00edlia time", "Then it turns.", big_size=112)
         F.text((W // 2, 390), "hours of daylight, from today to the June solstice", INTER_M, 31, STONE, a)
         turn_chart(F, t, a, s)
     s = S_(9)
-    a = window(t, s, CLOSE_T + 0.4)
+    a = window(t, s + 0.6, CLOSE_T + 0.4)
     if a > 0:
         F.text((W // 2, 168), "21 December 2026  \u00b7  South America", INTER_SB, 31, GOLD, a)
         F.text((W // 2, 268), "Hours of daylight", GLOOCK, 100, PAPER, a)
@@ -823,7 +823,8 @@ def scene_state(t, cover=False):
     if i > 0 and t < s + MOVE:
         pc, pu = SCENES[i - 1][1], SCENES[i - 1][3]
         k = ease5((t - s) / MOVE)
-        return lerp(pc, c0, k), pu + (u0 - pu) * k
+        to = u0 if u0 >= pu else u0 + 1440    # the sun only runs forward (a day later is the same sun, to a minute)
+        return lerp(pc, c0, k), pu + (to - pu) * k
     u = min(1.0, max(0.0, (t - s - (MOVE if i else 0)) / max(0.5, e - s - (MOVE if i else 0))))
     return lerp(c0, c1, ease(u) if i not in (1, 2, 3, 4, 5) else u), u0 + (u1 - u0) * u
 
