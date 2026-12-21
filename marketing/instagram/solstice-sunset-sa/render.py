@@ -167,7 +167,7 @@ DURATION = round(P[10][1] + 2.4, 2)
 N_FRAMES = int(round(DURATION * FPS))
 
 
-DELAY = {7: 0.9}    # Natal/Ushuaia's last line lands late in its paragraph: Brasilia waits a little
+DELAY = {1: 1.0, 6: 0.8, 7: 0.9}    # Natal/Ushuaia's last line lands late in its paragraph: Brasilia waits a little
 
 
 def S_(i):
@@ -412,6 +412,8 @@ class World:
 
             land = raster(g, all_land)
             can = raster(g, canada)
+            soft = gaussian_filter(can.astype(np.float32), 2.5 * g["ppd"])
+            can = np.maximum(can, np.clip(soft * 1.6, 0, 255)).astype(np.uint8)
             lk = raster(g, lakes)
             land[lk > 0] = 0
             can[lk > 0] = 0
@@ -645,13 +647,13 @@ def punch(t, t0):
     return 1.0 + 0.075 * math.sin(math.pi * p) if 0 < p < 1 else 1.0
 
 
-def head(F, a, kicker, big, sub=None, big_size=150, big_fill=PAPER, t=None, t0=None):
+def head(F, a, kicker, big, sub=None, big_size=150, big_fill=PAPER, t=None, t0=None, sub_size=33):
     F.text((W // 2, 168), kicker, INTER_SB, 31, GOLD, a)
     if t0 is not None:
         big, big_size = counted(big, (t - t0) / COUNT), int(round(big_size * punch(t, t0)))
     F.text((W // 2, 282), big, GLOOCK, big_size, big_fill, a)
     if sub:
-        F.text((W // 2, 388), sub, INTER_SB, 33, PAPER, a, shadow=235)
+        F.text((W // 2, 388), sub, INTER_SB, sub_size, PAPER, a, shadow=235)
 
 
 def turn_chart(F, t, a, t0):
@@ -698,10 +700,10 @@ def turn_chart(F, t, a, t0):
     # the 31 January change, as the voice says it
     if (jan - DAY).days < n:
         k = a * ease((t - t0 - 4.0) / 0.5)
-        for (lat, lon), col, txt, dy in ((U, COPPER_L, "\u22121h 35m", -50), (CA, ICE, "+10m", 34)):
+        for (lat, lon), col, txt, dx, dy in ((U, COPPER_L, "\u22121h 35m", 22, -34), (CA, ICE, "+10m", -16, 34)):
             yj = Y(day_len(lat, lon, jan))
             F.d.ellipse([X(jan) - 10, yj - 10, X(jan) + 10, yj + 10], fill=col + (int(255 * k),), outline=BG + (int(255 * k),), width=3)
-            F.text((X(jan) - 16, yj + dy), txt, INTER_B, 30, col, k, anchor="rm", shadow=0)
+            F.text((X(jan) + dx, yj + dy), txt, INTER_B, 30, col, k, anchor="lm" if dx > 0 else "rm", shadow=0)
     F.text((W // 2, 1352), "The north gains light; the south gives it back.", INTER_SB, 28, STONE, a * ease((t - t0 - 2.0) / 0.6), shadow=0)
 
 
@@ -737,8 +739,20 @@ SWEEP = {"Natal": (-60, -110), "Brasília": (120, -40), "Rio de Janeiro": (60, 1
          "Buenos Aires": (140, 50), "Santiago": (-130, 20), "Ushuaia": (170, -50)}
 
 
+def gmt(utc_min):
+    m = int(round(utc_min)) % 1440
+    return f"{m // 60:02d}:{m % 60:02d} GMT"
+
+
+def gmt_of(name):
+    """The GMT of a place's shown sunset, from its local clock time and offset."""
+    hm, ap = SHOWN[name][4][:-2], SHOWN[name][4][-2:]
+    h, m = (int(x) for x in hm.split(":"))
+    return gmt((h % 12 + (12 if ap == "pm" else 0)) * 60 + m - SHOWN[name][2] * 60)
+
+
 def tagline(name):
-    return f"{SHOWN[name][4]} \u00b7 {SHOWN[name][5]}"
+    return f"{SHOWN[name][4]} ({gmt_of(name)}) \u00b7 {SHOWN[name][5]}"
 
 
 LAND0 = 1.0     # the cold-open numbers start rolling here and land COUNT later
@@ -769,8 +783,11 @@ def cold_open(F, t, cam, a):
 
 
 def overlay(S, t, utc_min, cam, F, cover=False):
-    if cover or t < E_(0):
+    if cover or t < E_(0) + 1.0:
         a0 = 1.0 if cover else ease((E_(0) - 0.1 - t) / 0.4)
+        at_ = 1.0 if cover else ease((E_(0) + 0.9 - t) / 0.5)     # the place tags ride out with the flight
+        if not cover and t >= E_(0):
+            a0 = 0.0
         F.text((W // 2, 170), "21 December 2026", INTER_SB, 34, GOLD, a0 * (1.0 if cover else ease((t - 0.3) / 0.5)))
         a = a0 if cover else a0 * ease((t - OPEN + 0.15) / 0.4)
         if not cover and t < OPEN:
@@ -778,61 +795,63 @@ def overlay(S, t, utc_min, cam, F, cover=False):
         F.text((W // 2, 276), "South America's", GLOOCK, 92, PAPER, a, shadow=200)
         F.text((W // 2, 384), "longest day.", GLOOCK, 92, GOLD, a, shadow=200)
         k = a if cover else a * ease((t - OPEN - 1.0) / 0.6)
-        parallel(F, cam, MIDNIGHT_SUN, k, GOLD, "No sunset south of here", -60.0)
+        parallel(F, cam, MIDNIGHT_SUN, k * at_, GOLD, "No sunset south of here", -60.0)
+        a = a if cover else ease((t - OPEN + 0.15) / 0.4) * at_
         k = a if cover else a * ease((t - at("longest", 0.0, 2.4)) / 0.5)
         place(F, cam, SHOWN["Ushuaia"][:2], 170, -40, "Ushuaia", "17h 20m of light", k, True, 28)
-        k = a if cover else a * ease((t - at("shortest", 4.0, 2.5)) / 0.5)
+        k = a if cover else a * ease((t - at("right", OPEN + 3.0, 2.5) + 0.2) / 0.5)
         place(F, cam, GALLINAS, 230, 60, "Colombia's northern tip", "11h 24m: its shortest day", k, False, 28)
     if cover:
         return
     s, e = S_(1), E_(1)
     a = window(t, s + 1.2, e)
     if a > 0:
-        head(F, a, "Ushuaia, Argentina  \u00b7  54.8\u00b0S", "17h 20m", "sun up 4:51am  \u00b7  sets 10:11pm", t=t, t0=S_(1) + 1.2)
+        head(F, a, "Ushuaia, Argentina  \u00b7  54.8\u00b0S", "17h 20m", "sun up 4:51am (07:51 GMT)  \u00b7  sets 10:11pm (01:11 GMT)", sub_size=30, t=t, t0=S_(1) + 1.2)
         q = shown_clock(t, utc_min)
         sr, ss = times(*SHOWN["Ushuaia"][:2], DAY)
         state = "sunset" if abs(utc_min - ss) < 2.5 else ("sun up" if utc_min < ss else "twilight")
-        place(F, cam, SHOWN["Ushuaia"][:2], 180, 150, "Ushuaia", f"{fmt12(q - 180)}  \u00b7  {state}",
+        place(F, cam, SHOWN["Ushuaia"][:2], 180, 150, "Ushuaia", f"{fmt12(q - 180)} ({gmt(q)})  \u00b7  {state}",
               a * ease((t - s - 1.6) / 0.5), utc_min < ss + 2.5, 34)
         k = a * ease((t - at("midnight", P[1][0], 11.0)) / 0.5)
-        F.panel([150, 1290, 930, 1376], k, alpha=230)
-        F.text((540, 1333), "At midnight the sun is only 12\u00b0 below the horizon", INTER_SB, 28, PAPER, k, shadow=0)
+        F.panel([70, 1290, 1010, 1376], k, alpha=230)
+        F.text((540, 1333), "At midnight (03:00 GMT) the sun is only 12\u00b0 below the horizon", INTER_SB, 28, PAPER, k, shadow=0)
     s, e = S_(2), E_(2)
     a = window(t, s + 1.2, e)
     if a > 0:
-        head(F, a, "S\u00e3o Paulo, Brazil  \u00b7  the noon sun today", "89.9\u00b0 up", "almost straight overhead at 12:04pm", t=t, t0=S_(2) + 1.2)
+        head(F, a, "S\u00e3o Paulo, Brazil  \u00b7  the noon sun today", "89.9\u00b0 up", "almost straight overhead at 12:04pm (15:04 GMT)", t=t, t0=S_(2) + 1.2)
         parallel(F, cam, TROPIC, a * ease((t - s - 0.8) / 0.5), GOLD, "Tropic of Capricorn", -49.2)
         q = shown_clock(t, utc_min)
         alt_q = float(solar(np.array([SHOWN["São Paulo"][0]]), np.array([SHOWN["São Paulo"][1]]), q)[0])
         alt_s = "89.9" if abs(q - utc(15, 4)) < 2 else f"{alt_q:.0f}"     # the noon figure, as timeanddate gives it
-        place(F, cam, SHOWN["São Paulo"][:2], 150, -170, "S\u00e3o Paulo", f"{fmt12(q - 180)}  \u00b7  sun {alt_s}\u00b0 up",
+        place(F, cam, SHOWN["São Paulo"][:2], 150, -170, "S\u00e3o Paulo", f"{fmt12(q - 180)} ({gmt(q)})  \u00b7  sun {alt_s}\u00b0 up",
               a * ease((t - s - 1.6) / 0.5), True, 34)
     s, e = S_(3), E_(3)
     a = window(t, s + 1.2, e)
     if a > 0:
-        head(F, a, "Quito, Ecuador  \u00b7  on the equator", "12h 08m", "sun sets 6:16pm  \u00b7  12h 07m to 12h 08m all year",
+        head(F, a, "Quito, Ecuador  \u00b7  on the equator", "12h 08m", "sun sets 6:16pm (23:16 GMT)  \u00b7  12h 07m to 12h 08m all year", sub_size=30,
              big_size=140, t=t, t0=S_(3) + 1.2)
         parallel(F, cam, 0.0, a * ease((t - s - 0.8) / 0.5), GOLD, "Equator", -75.6)
         q = shown_clock(t, utc_min)
-        place(F, cam, SHOWN["Quito"][:2], -160, 160, "Quito", f"{fmt12(q - 300)}  \u00b7  sun up",
+        place(F, cam, SHOWN["Quito"][:2], -160, 160, "Quito", f"{fmt12(q - 300)} ({gmt(q)})  \u00b7  sun up",
               a * ease((t - s - 1.6) / 0.5), True, 34)
     s, e = S_(4), E_(4)
     a = window(t, s + 1.2, e)
     if a > 0:
-        head(F, a, "Caracas, Venezuela  \u00b7  its shortest day", "11h 31m", "sun sets 6:11pm  \u00b7  5h 49m less than Ushuaia",
+        head(F, a, "Caracas, Venezuela  \u00b7  its shortest day", "11h 31m", "sun sets 6:11pm (22:11 GMT)  \u00b7  5h 49m less than Ushuaia", sub_size=30,
              big_size=140, t=t, t0=S_(4) + 1.2)
         q = shown_clock(t, utc_min)
         sr, ss = times(*SHOWN["Caracas"][:2], DAY)
         state = "sunset" if abs(utc_min - ss) < 2.5 else ("sun up" if utc_min < ss else "dusk")
-        place(F, cam, SHOWN["Caracas"][:2], 150, 170, "Caracas", f"{fmt12(q - 240)}  \u00b7  {state}",
+        place(F, cam, SHOWN["Caracas"][:2], 150, 170, "Caracas", f"{fmt12(q - 240)} ({gmt(q)})  \u00b7  {state}",
               a * ease((t - s - 1.6) / 0.5), utc_min < ss + 2.5, 34)
         place(F, cam, GALLINAS, -120, -150, "Colombia's northern tip", "11h 24m", a * ease((t - s - 2.6) / 0.5), False, 28)
     s, e = S_(5), E_(5)
     a = window(t, s + 1.2, e)
     if a > 0:
-        head(F, a, "Sunset across South America  \u00b7  Bras\u00edlia time", fmt12(shown_clock(t, utc_min, 15) - 180), big_size=140)
-        F.text((W // 2, 384), "Local clock times below. Chile is on summer time;", INTER_SB, 26, STONE, a, shadow=230)
-        F.text((W // 2, 422), "Brazil and Argentina are not", INTER_SB, 26, STONE, a, shadow=230)
+        sc = shown_clock(t, utc_min, 15)
+        head(F, a, "Sunset across South America  \u00b7  Bras\u00edlia time", fmt12(sc - 180), big_size=140)
+        F.text((W // 2, 380), f"({gmt(sc)})  \u00b7  local clock times below", INTER_SB, 28, PAPER, a, shadow=230)
+        F.text((W // 2, 420), "Chile is on summer time; Brazil and Argentina are not", INTER_SB, 25, STONE, a, shadow=230)
         cross = sweep_crossings()
         lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         d = ImageDraw.Draw(lay)
@@ -857,15 +876,15 @@ def overlay(S, t, utc_min, cam, F, cover=False):
         k1, k2 = ease((t - at("half", p6, 4.2)) / 0.5), ease((t - at("ushuaias", p6, 5.6)) / 0.5)
         F.text((290, 282), "5:32pm", GLOOCK, 112, PAPER, a * k1)
         F.text((790, 282), "10:11pm", GLOOCK, 112, GOLD, a * k2)
-        F.text((290, 378), "Natal sunset", INTER_SB, 30, STONE, a * k1)
-        F.text((790, 378), "Ushuaia sunset", INTER_SB, 30, STONE, a * k2)
+        F.text((290, 378), f"Natal sunset ({gmt_of('Natal')})", INTER_SB, 28, STONE, a * k1)
+        F.text((790, 378), f"Ushuaia sunset ({gmt_of('Ushuaia')})", INTER_SB, 28, STONE, a * k2)
         F.text((W // 2, 430), "4h 39m apart, on the same clock", INTER_B, 29, COPPER_L, a * ease((t - at("after", p6 + 3, 6.3)) / 0.5))
-        place(F, cam, SHOWN["Natal"][:2], -80, -120, "Natal", "sunset 5:32pm" if k1 > 0.5 else "UTC\u22123", a * n1, True, 28)
-        place(F, cam, SHOWN["Ushuaia"][:2], 150, -60, "Ushuaia", "sunset 10:11pm" if k2 > 0.5 else "UTC\u22123", a * n2, True, 28)
+        place(F, cam, SHOWN["Natal"][:2], -80, -120, "Natal", f"sunset 5:32pm ({gmt_of('Natal')})" if k1 > 0.5 else "UTC\u22123", a * n1, True, 28)
+        place(F, cam, SHOWN["Ushuaia"][:2], 150, -60, "Ushuaia", f"sunset 10:11pm ({gmt_of('Ushuaia')})" if k2 > 0.5 else "UTC\u22123", a * n2, True, 28)
     s, e = S_(7), E_(7)
     a = window(t, s + 1.2, e)
     if a > 0:
-        head(F, a, "Bras\u00edlia, the capital  \u00b7  daylight today", "13h 04m", "sun sets 6:41pm", t=t, t0=S_(7) + 1.2)
+        head(F, a, "Bras\u00edlia, the capital  \u00b7  daylight today", "13h 04m", "sun sets 6:41pm (21:41 GMT)", t=t, t0=S_(7) + 1.2)
         place(F, cam, SHOWN["Brasília"][:2], 60, -130, "Bras\u00edlia", tagline("Brasília"), a * ease((t - s - 0.6) / 0.5), True, 30)
         place(F, cam, SHOWN["São Paulo"][:2], 150, 30, "S\u00e3o Paulo", tagline("São Paulo"), a * ease((t - s - 1.4) / 0.5), False, 26)
         place(F, cam, SHOWN["Rio de Janeiro"][:2], 150, -60, "Rio de Janeiro", tagline("Rio de Janeiro"),
@@ -876,7 +895,7 @@ def overlay(S, t, utc_min, cam, F, cover=False):
     s, e = S_(8), E_(8)
     a = window(t, s + 1.2, e)
     if a > 0:
-        head(F, a, "Solstice today at 5:50pm Bras\u00edlia time", "Then it turns.", big_size=112)
+        head(F, a, "Solstice today at 5:50pm Bras\u00edlia time (20:50 GMT)", "Then it turns.", big_size=112)
         F.text((W // 2, 390), "hours of daylight, from today to the June solstice", INTER_M, 31, STONE, a)
         turn_chart(F, t, a, s)
     s = S_(9)
