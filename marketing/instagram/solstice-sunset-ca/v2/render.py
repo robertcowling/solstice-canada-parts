@@ -12,7 +12,7 @@ Every figure on screen is in SHOWN and checked by verify() against sun.py (round
 as timeanddate.com shows them; Ottawa, Whitehorse, Toronto and Iqaluit were also checked there).
 
 Data (not in git, fetch() gets them): NASA GIBS WMS, EPSG:4326. blue.png/black.png: lat 30..90, lon -180..-20,
-8192 x 3072. blue_world.png/black_world.png: lat 0..90, lon -180..180, 4096 x 1024 (the far side of the globe).
+8192 x 3072. blue_world.png/black_world.png: the whole world, 8192 x 4096 (the far side of the globe).
 """
 import json
 import math
@@ -54,7 +54,7 @@ SR = 48000
 DAY = date(2026, 12, 21)
 
 HI = dict(lon0=-180.0, lon1=-20.0, lat0=30.0, lat1=90.0, w=8192, h=3072)
-LO = dict(lon0=-180.0, lon1=180.0, lat0=0.0, lat1=90.0, w=4096, h=1024)
+LO = dict(lon0=-180.0, lon1=180.0, lat0=-90.0, lat1=90.0, w=8192, h=4096)
 for _g in (HI, LO):
     _g["ppd"] = _g["w"] / (_g["lon1"] - _g["lon0"])
 
@@ -459,8 +459,9 @@ class World:
 
         # sea, at half size, tiled on the ground so it turns with the globe
         hl, hn = lat[1::2, 1::2], lon[1::2, 1::2]
-        nx_ = (((hn - lon0 + 540) % 360 - 180) * np.cos(np.radians(hl)) * 15.0).astype(np.float32)
-        ny_ = (-hl * 15.0).astype(np.float32)
+        wk = 15.0 * min(1.0, R / 2200.0)
+        nx_ = (((hn - lon0 + 540) % 360 - 180) * np.cos(np.radians(hl)) * wk).astype(np.float32)
+        ny_ = (-hl * wk).astype(np.float32)
 
         def tile(n, du, dv):
             return cv2.remap(n, nx_ + np.float32(du), ny_ + np.float32(dv), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
@@ -481,7 +482,8 @@ class World:
         sea = np.stack([np.interp(a2, xp, c).astype(np.float32) for c in ([18, 25, 34, 88, 136, 94, 72, 78, 84],
                                                                           [15, 21, 28, 60, 84, 84, 88, 98, 106],
                                                                           [29, 40, 52, 74, 92, 122, 146, 160, 170])], axis=-1)
-        lobes = (((d2 ** 9) * (0.28 + 0.72 * sday))[..., None] * np.array((20, 28, 52), np.float32)
+        far = min(1.0, max(0.35, (R - 500.0) / 1500.0))
+        lobes = far * (((d2 ** 9) * (0.28 + 0.72 * sday))[..., None] * np.array((20, 28, 52), np.float32)
                  + ((d1 ** 14) * (0.14 + 0.5 * sday + 0.35 * twi))[..., None] * np.array((60, 40, 46), np.float32)
                  + ((d1 ** 46) * (0.08 + 0.4 * sday + 0.75 * twi))[..., None] * np.array((150, 94, 84), np.float32)
                  + ((d1 ** 135) * (0.05 + 0.25 * sday + 0.95 * twi))[..., None] * np.array((226, 184, 156), np.float32))
