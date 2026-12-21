@@ -464,7 +464,7 @@ class World:
                * np.clip((lat - g["lat0"] - 0.5) / 1.5, 0, 1)).astype(np.float32)
         if whi.min() < 0.999:
             # the world texture, at a quarter of the screen, scaled up
-            ql, qn = lat[1::4, 1::4], lon[1::4, 1::4]
+            ql, qn = lat, lon      # the world texture is the main one here: sample it at full size
             G = LO
             lx = ((qn - G["lon0"]) * G["ppd"] - 0.5).astype(np.float32)
             ly = ((G["lat1"] - ql) * G["ppd"] - 0.5).astype(np.float32)
