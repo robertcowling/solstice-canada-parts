@@ -163,13 +163,24 @@ DURATION = round(P[10][1] + 2.4, 2)
 N_FRAMES = int(round(DURATION * FPS))
 
 
+DELAY = {7: 0.9}    # Natal/Ushuaia's last line lands late in its paragraph: Brasilia waits a little
+
+
 def S_(i):
     """Scene i runs from a little before paragraph i to a little before paragraph i + 1."""
-    return P[i][0] - 0.35
+    return P[i][0] - 0.35 + DELAY.get(i, 0.0)
 
 
 def E_(i):
-    return (P[i + 1][0] - 0.35) if i + 1 < len(P) else DURATION
+    return S_(i + 1) if i + 1 < len(P) else DURATION
+
+
+_WORDS = ([(a, norm(w)) for a, b, w in json.load(open(WORDS, encoding="utf-8"))] if os.path.exists(WORDS) else [])
+
+
+def at(word, after, guess=1.5):
+    """When the take says this word (first time after `after`); a guess before the take exists."""
+    return next((a for a, w in _WORDS if a >= after and w == word), after + guess)
 
 
 def utc(h, m=0):
@@ -190,6 +201,24 @@ SCENES = [
     ((-60.0, -23.0, 820.0), (-60.0, -23.0, 835.0), utc(17, 0), utc(17, 0)),         # 9 bands
 ]
 MOVE = 1.7   # seconds to fly between scenes
+
+
+def sun_keys():
+    """Per scene, (video seconds, UTC minutes): the sun lands on the words that describe it. Eased between keys,
+    so it settles on each one (sunset in Ushuaia, noon in Sao Paulo); the sweep runs at an even pace."""
+    K = {i: [(S_(i) + (MOVE if i else 0.0), sc[2]), (E_(i), sc[3])] for i, sc in enumerate(SCENES)}
+    p = [a for a, _ in P]
+    K[1] = [(S_(1) + MOVE, utc(24, 30)), (at("11", p[1]), utc(25, 11)), (at("17", p[1]), utc(25, 32)),
+            (at("midnight", p[1]), utc(27, 0)), (E_(1), utc(27, 6))]
+    K[2] = [(S_(2) + MOVE, utc(13, 40)), (at("overhead", p[2]), utc(15, 4)), (E_(2), utc(15, 7))]
+    K[3] = [(S_(3) + MOVE, utc(21, 40)), (E_(3), utc(23, 4))]
+    K[4] = [(S_(4) + MOVE, utc(21, 32)), (at("hours", p[4] + 3.0), utc(22, 11)), (E_(4), utc(22, 24))]
+    K[5] = [(S_(5) + MOVE, utc(20, 14)), (at("brazils", p[5]), utc(20, 33)), (at("fuego", p[5]), utc(25, 11)),
+            (E_(5), utc(25, 22))]
+    return K
+
+
+SUN_LINEAR = {(5, 1)}    # (scene, segment) that runs at an even pace
 MAP_CY = 930
 
 
@@ -511,11 +540,14 @@ class World:
                  + ((d1 ** 14) * (0.14 + 0.5 * sday + 0.35 * twi))[..., None] * np.array((60, 40, 46), np.float32)
                  + ((d1 ** 46) * (0.08 + 0.4 * sday + 0.75 * twi))[..., None] * np.array((150, 94, 84), np.float32)
                  + ((d1 ** 135) * (0.05 + 0.25 * sday + 0.95 * twi))[..., None] * np.array((226, 184, 156), np.float32))
+        lobes = lobes * np.clip(Z[1::2, 1::2] * 3.0 - 0.6, 0, 1)[..., None]    # the wave pattern squashes at the limb
         sea = sea + lobes + np.exp(-((a2 + 0.15) / 0.7) ** 2)[..., None] * np.array((54, 26, 22), np.float32)
         # summer sea: the swell itself shows in daylight (light crests, darker troughs) and the sun glints off it
         ripple = np.clip(nxv * -0.9 + nyv * 1.1, -0.6, 0.6)      # lit and shaded faces of the small waves
-        sea = sea * (1.0 + (0.22 * ripple * (0.25 + 0.75 * sday))[..., None])
+        sea = sea * (1.0 + (0.22 * ripple * (0.25 + 0.75 * sday) * np.clip(Z[1::2, 1::2] * 3.0 - 0.8, 0, 1))[..., None])
         glint = (d1 ** 320 * 0.85 + d2 ** 160 * 0.3) * sday * (0.55 + 0.45 * far)
+        glint = glint * np.clip(Z[1::2, 1::2] * 3.0 - 0.9, 0, 1)    # no glare piling up at the limb
+
         sea = sea + glint[..., None] * np.array((255, 246, 228), np.float32)
         sea = cv2.resize(sea.astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR)
 
@@ -678,21 +710,22 @@ def overlay(S, t, utc_min, cam, F, cover=False):
         F.text((W // 2, 384), "longest day.", GLOOCK, 92, GOLD, a, shadow=200)
         k = a if cover else a * ease((t - 1.2) / 0.6)
         parallel(F, cam, MIDNIGHT_SUN, k, GOLD, "No sunset south of here", -60.0)
-        k = a if cover else a * ease((t - P[0][0] - 2.4) / 0.5)
+        k = a if cover else a * ease((t - at("longest", 0.0, 2.4)) / 0.5)
         place(F, cam, SHOWN["Ushuaia"][:2], 170, -40, "Ushuaia", "17h 20m of light", k, True, 28)
-        place(F, cam, GALLINAS, 190, -40, "Colombia's northern tip", "11h 24m: its shortest day", k, False, 28)
+        k = a if cover else a * ease((t - at("shortest", 4.0, 2.5)) / 0.5)
+        place(F, cam, GALLINAS, 230, 60, "Colombia's northern tip", "11h 24m: its shortest day", k, False, 28)
     if cover:
         return
     s, e = S_(1), E_(1)
     a = window(t, s + 1.2, e)
     if a > 0:
         head(F, a, "Ushuaia, Argentina  \u00b7  54.8\u00b0S", "17h 20m", "sun up 4:51am  \u00b7  sets 10:11pm")
-        loc = utc_min - 180
+        q = shown_clock(t, utc_min)
         sr, ss = times(*SHOWN["Ushuaia"][:2], DAY)
-        up = sr <= utc_min <= ss
-        place(F, cam, SHOWN["Ushuaia"][:2], 180, 150, "Ushuaia", f"{fmt12(loc)}  \u00b7  {'sun up' if up else 'twilight'}",
-              a * ease((t - s - 0.8) / 0.5), up, 34)
-        k = a * ease((t - (P[1][0] + 0.72 * (P[1][1] - P[1][0]))) / 0.5)
+        state = "sunset" if abs(utc_min - ss) < 2.5 else ("sun up" if utc_min < ss else "twilight")
+        place(F, cam, SHOWN["Ushuaia"][:2], 180, 150, "Ushuaia", f"{fmt12(q - 180)}  \u00b7  {state}",
+              a * ease((t - s - 1.6) / 0.5), utc_min < ss + 2.5, 34)
+        k = a * ease((t - at("midnight", P[1][0], 11.0)) / 0.5)
         F.panel([150, 1290, 930, 1376], k, alpha=230)
         F.text((540, 1333), "At midnight the sun is only 12\u00b0 below the horizon", INTER_SB, 28, PAPER, k, shadow=0)
     s, e = S_(2), E_(2)
@@ -700,36 +733,35 @@ def overlay(S, t, utc_min, cam, F, cover=False):
     if a > 0:
         head(F, a, "S\u00e3o Paulo, Brazil  \u00b7  the noon sun today", "89.9\u00b0 up", "almost straight overhead at 12:04pm")
         parallel(F, cam, TROPIC, a * ease((t - s - 0.8) / 0.5), GOLD, "Tropic of Capricorn", -49.2)
-        loc = utc_min - 180
-        alt_now = float(solar(np.array([SHOWN["São Paulo"][0]]), np.array([SHOWN["São Paulo"][1]]), utc_min)[0])
-        place(F, cam, SHOWN["São Paulo"][:2], 150, -170, "S\u00e3o Paulo", f"{fmt12(loc)}  \u00b7  sun {max(alt_now, 0):.1f}\u00b0 up",
-              a * ease((t - s - 1.2) / 0.5), True, 34)
+        q = shown_clock(t, utc_min)
+        alt_q = float(solar(np.array([SHOWN["São Paulo"][0]]), np.array([SHOWN["São Paulo"][1]]), q)[0])
+        alt_s = f"{alt_q:.1f}" if abs(q - utc(15, 4)) < 3 else f"{alt_q:.0f}"
+        place(F, cam, SHOWN["São Paulo"][:2], 150, -170, "S\u00e3o Paulo", f"{fmt12(q - 180)}  \u00b7  sun {alt_s}\u00b0 up",
+              a * ease((t - s - 1.6) / 0.5), True, 34)
     s, e = S_(3), E_(3)
     a = window(t, s + 1.2, e)
     if a > 0:
         head(F, a, "Quito, Ecuador  \u00b7  on the equator", "12h 08m", "sun sets 6:16pm  \u00b7  12h 07m to 12h 08m all year",
              big_size=140)
         parallel(F, cam, 0.0, a * ease((t - s - 0.8) / 0.5), GOLD, "Equator", -75.6)
-        loc = utc_min - 300
-        sr, ss = times(*SHOWN["Quito"][:2], DAY)
-        up = sr <= utc_min <= ss
-        place(F, cam, SHOWN["Quito"][:2], -160, 160, "Quito", f"{fmt12(loc)}  \u00b7  {'sun up' if up else 'dark'}",
-              a * ease((t - s - 1.2) / 0.5), up, 34)
+        q = shown_clock(t, utc_min)
+        place(F, cam, SHOWN["Quito"][:2], -160, 160, "Quito", f"{fmt12(q - 300)}  \u00b7  sun up",
+              a * ease((t - s - 1.6) / 0.5), True, 34)
     s, e = S_(4), E_(4)
     a = window(t, s + 1.2, e)
     if a > 0:
         head(F, a, "Caracas, Venezuela  \u00b7  its shortest day", "11h 31m", "sun sets 6:11pm  \u00b7  5h 49m less than Ushuaia",
              big_size=140)
-        loc = utc_min - 240
+        q = shown_clock(t, utc_min)
         sr, ss = times(*SHOWN["Caracas"][:2], DAY)
-        up = sr <= utc_min <= ss
-        place(F, cam, SHOWN["Caracas"][:2], 150, 170, "Caracas", f"{fmt12(loc)}  \u00b7  {'sun up' if up else 'dark'}",
-              a * ease((t - s - 1.0) / 0.5), up, 34)
-        place(F, cam, GALLINAS, -120, -150, "Colombia's northern tip", "11h 24m", a * ease((t - s - 2.4) / 0.5), False, 28)
+        state = "sunset" if abs(utc_min - ss) < 2.5 else ("sun up" if utc_min < ss else "dusk")
+        place(F, cam, SHOWN["Caracas"][:2], 150, 170, "Caracas", f"{fmt12(q - 240)}  \u00b7  {state}",
+              a * ease((t - s - 1.6) / 0.5), utc_min < ss + 2.5, 34)
+        place(F, cam, GALLINAS, -120, -150, "Colombia's northern tip", "11h 24m", a * ease((t - s - 2.6) / 0.5), False, 28)
     s, e = S_(5), E_(5)
     a = window(t, s + 1.2, e)
     if a > 0:
-        head(F, a, "Sunset across South America  \u00b7  Bras\u00edlia time", fmt12(utc_min - 180), big_size=140)
+        head(F, a, "Sunset across South America  \u00b7  Bras\u00edlia time", fmt12(shown_clock(t, utc_min, 10) - 180), big_size=140)
         F.text((W // 2, 384), "Local clock times below. Chile is on summer time;", INTER_SB, 26, STONE, a, shadow=230)
         F.text((W // 2, 422), "Brazil and Argentina are not", INTER_SB, 26, STONE, a, shadow=230)
         for name, dx, dy in (("Natal", -60, -110), ("Brasília", 120, -40), ("Rio de Janeiro", 60, 110), ("Caracas", 110, 80),
@@ -741,14 +773,16 @@ def overlay(S, t, utc_min, cam, F, cover=False):
     a = window(t, s + 1.2, e)
     if a > 0:
         F.text((W // 2, 168), "Same clock: both on UTC\u22123", INTER_SB, 31, GOLD, a)
-        k1, k2 = ease((t - P[6][0] - 1.2) / 0.5), ease((t - P[6][0] - 3.6) / 0.5)
+        p6 = P[6][0]
+        n1, n2 = ease((t - at("natal", p6 - 0.5, 0.2)) / 0.5), ease((t - at("ushuaia", p6, 0.9)) / 0.5)
+        k1, k2 = ease((t - at("half", p6, 4.2)) / 0.5), ease((t - at("ushuaias", p6, 5.6)) / 0.5)
         F.text((290, 282), "5:32pm", GLOOCK, 112, PAPER, a * k1)
         F.text((790, 282), "10:11pm", GLOOCK, 112, GOLD, a * k2)
         F.text((290, 378), "Natal sunset", INTER_SB, 30, STONE, a * k1)
         F.text((790, 378), "Ushuaia sunset", INTER_SB, 30, STONE, a * k2)
-        F.text((W // 2, 430), "4h 39m apart, on the same clock", INTER_B, 29, COPPER_L, a * ease((t - P[6][0] - 4.4) / 0.5))
-        place(F, cam, SHOWN["Natal"][:2], -80, -120, "Natal", tagline("Natal"), a * k1, True, 28)
-        place(F, cam, SHOWN["Ushuaia"][:2], 150, -60, "Ushuaia", tagline("Ushuaia"), a * k2, True, 28)
+        F.text((W // 2, 430), "4h 39m apart, on the same clock", INTER_B, 29, COPPER_L, a * ease((t - at("after", p6 + 3, 6.3)) / 0.5))
+        place(F, cam, SHOWN["Natal"][:2], -80, -120, "Natal", "sunset 5:32pm" if k1 > 0.5 else "UTC\u22123", a * n1, True, 28)
+        place(F, cam, SHOWN["Ushuaia"][:2], 150, -60, "Ushuaia", "sunset 10:11pm" if k2 > 0.5 else "UTC\u22123", a * n2, True, 28)
     s, e = S_(7), E_(7)
     a = window(t, s + 1.2, e)
     if a > 0:
@@ -777,8 +811,9 @@ def overlay(S, t, utc_min, cam, F, cover=False):
                   (13, (e[13] + e[14]) / 2, -55.0, "13 hours"), (14, (e[14] + e[15]) / 2, -62.0, "14 hours"),
                   (15, (e[15] + e[16]) / 2, -67.0, "15 hours"), (16, (e[16] + e[17]) / 2, -70.0, "16 hours"),
                   (17, -54.4, -67.5, "17 hours"))
+        front = -58.0 + 74.0 * ease((t - S_(9) - 0.3) / 3.6)
         for i, (h, lat, lon, txt) in enumerate(reversed(labels)):
-            k = a * ease((t - s - 0.8 - i * 0.55) / 0.4)
+            k = a * ease((front - lat - 1.0) / 3.0)
             x, y, vis = to_xy(lat, lon, cam)
             if vis <= 0:
                 continue
@@ -818,29 +853,67 @@ def close_scene(S, t, rt=None):
     return frame
 
 
-def scene_state(t, cover=False):
-    """Camera and sun for video time t: each scene flies in from the last over MOVE seconds, then drifts."""
-    if cover:
-        c0, _c1, u0, _u1 = SCENES[0]
-        return c0, u0
+_KEYS = None
+
+
+def scene_index(t):
     i = 0
     while i + 1 < len(SCENES) and t >= S_(i + 1):
         i += 1
-    c0, c1, u0, u1 = SCENES[i]
-    s, e = (0.0 if i == 0 else S_(i)), E_(i) if i + 1 < len(SCENES) else DURATION
+    return i
+
+
+def sun_in(i, t):
+    global _KEYS
+    if _KEYS is None:
+        _KEYS = sun_keys()
+    k = _KEYS[i]
+    if t <= k[0][0]:
+        return k[0][1]
+    for j, (p, q) in enumerate(zip(k, k[1:])):
+        if p[0] <= t <= q[0]:
+            u = (t - p[0]) / max(1e-6, q[0] - p[0])
+            u = u if (i, j) in SUN_LINEAR else ease(u)
+            return p[1] + (q[1] - p[1]) * u
+    return k[-1][1]
+
+
+def scene_state(t, cover=False):
+    """Camera, sun and (for a long jump in the clock) the light to dissolve from, at video time t.
+    Each scene flies in from the last over MOVE seconds, then drifts."""
+    if cover:
+        return SCENES[0][0], SCENES[0][2], None
+    i = scene_index(t)
+    c0, c1, _u0, _u1 = SCENES[i]
+    s, e = (0.0 if i == 0 else S_(i)), E_(i)
     if i > 0 and t < s + MOVE:
-        pc, pu = SCENES[i - 1][1], SCENES[i - 1][3]
         k = ease5((t - s) / MOVE)
-        to = u0 if u0 >= pu else u0 + 1440    # the sun only runs forward (a day later is the same sun, to a minute)
-        return lerp(pc, c0, k), pu + (to - pu) * k
+        pc = SCENES[i - 1][1]
+        pu, u0 = sun_in(i - 1, s), sun_in(i, s + MOVE)
+        jump = (u0 - pu) % 1440
+        if jump <= 90:     # a short step forward: let the sun run
+            return lerp(pc, c0, k), pu + jump * k, None
+        return lerp(pc, c0, k), u0, (pu, k)     # a long one: dissolve the light instead of racing through a night
     u = min(1.0, max(0.0, (t - s - (MOVE if i else 0)) / max(0.5, e - s - (MOVE if i else 0))))
-    return lerp(c0, c1, ease(u) if i not in (1, 2, 3, 4, 5) else u), u0 + (u1 - u0) * u
+    return lerp(c0, c1, ease(u)), sun_in(i, t), None
+
+
+def shown_clock(t, utc_min, step=5):
+    """The clock a label shows: exact when the sun moves slowly, in whole steps when it races (no flicker)."""
+    rate = abs(scene_state(t + 1.0 / FPS)[1] - utc_min)
+    if rate < 0.5:
+        return round(utc_min)
+    return math.floor(utc_min / step) * step
 
 
 def map_scene(S, t, cover=False, rt=None):
-    cam, utc_min = scene_state(t, cover)
+    cam, utc_min, fade = scene_state(t, cover)
     bands = 0.0 if cover else ease((t - S_(9)) / 0.6)
-    rgb = S.base(t, utc_min, cam, bands=bands, sweep=ease((t - S_(9) - 0.3) / 3.6))
+    sweep = ease((t - S_(9) - 0.3) / 3.6)
+    rgb = S.base(t, utc_min, cam, bands=bands, sweep=sweep)
+    if fade is not None:
+        pu, k = fade
+        rgb = S.base(t, pu, cam, bands=bands, sweep=sweep) * (1 - k) + rgb * k
     if not cover:
         dim = window(t, S_(8), E_(8), 0.6)
         rgb *= 1 - 0.35 * dim
