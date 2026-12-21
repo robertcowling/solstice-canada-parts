@@ -115,6 +115,10 @@ GUESS = [(0.0, 4.8), (5.8, 17.0), (18.0, 25.6), (26.6, 32.4), (33.4, 39.6), (40.
          (55.8, 61.0), (62.0, 71.0), (72.0, 78.0), (79.0, 84.0)]
 
 
+OPEN = 3.0        # the cold open: a whole day spins past, then the two numbers land; the voice starts here
+SPIN_END = 2.1
+
+
 def norm(s):
     s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
     return re.sub(r"[^a-z0-9 ]", "", s)
@@ -123,9 +127,9 @@ def norm(s):
 def load_timing():
     """Paragraph (start, end) and caption (start, end, text) in video seconds, from voice/words.json."""
     if not os.path.exists(WORDS):
-        paras, words = GUESS, None
+        paras, words = [(a + OPEN, b + OPEN) for a, b in GUESS], None
     else:
-        words = [(a, b, norm(w)) for a, b, w in json.load(open(WORDS, encoding="utf-8"))]
+        words = [(a + OPEN, b + OPEN, norm(w)) for a, b, w in json.load(open(WORDS, encoding="utf-8"))]
         toks = [w for _, _, w in words]
         starts, i = [], 0
         for sig, _ in SCRIPT:
@@ -175,7 +179,7 @@ def E_(i):
     return S_(i + 1) if i + 1 < len(P) else DURATION
 
 
-_WORDS = ([(a, norm(w)) for a, b, w in json.load(open(WORDS, encoding="utf-8"))] if os.path.exists(WORDS) else [])
+_WORDS = ([(a + OPEN, norm(w)) for a, b, w in json.load(open(WORDS, encoding="utf-8"))] if os.path.exists(WORDS) else [])
 
 
 def at(word, after, guess=1.5):
@@ -189,16 +193,16 @@ def utc(h, m=0):
 
 # per scene: (camera at start, camera at end, utc at start, utc at end); camera = (lon, lat, radius px)
 SCENES = [
-    ((-62.0, -30.0, 590.0), (-62.0, -30.0, 625.0), utc(19, 30), utc(19, 40)),       # 0 opener
-    ((-68.6, -54.3, 2600.0), (-68.4, -54.5, 2760.0), utc(21, 50), utc(25, 50)),     # 1 Ushuaia, sun sets 01:11 UTC
-    ((-46.6, -23.0, 2800.0), (-46.8, -23.3, 2960.0), utc(14, 10), utc(16, 0)),      # 2 Sao Paulo, noon 15:04 UTC
-    ((-78.6, -0.6, 2500.0), (-78.6, -0.6, 2650.0), utc(21, 50), utc(23, 40)),       # 3 Quito, sun sets 23:16 UTC
-    ((-69.0, 8.8, 2300.0), (-69.0, 8.8, 2450.0), utc(20, 50), utc(22, 40)),         # 4 Caracas, sun sets 22:11 UTC
-    ((-60.0, -22.0, 840.0), (-60.0, -22.0, 855.0), utc(20, 10), utc(25, 30)),       # 5 the sweep
-    ((-60.0, -22.0, 855.0), (-60.0, -22.0, 865.0), utc(25, 30), utc(25, 40)),       # 6 Natal and Ushuaia
-    ((-52.0, -25.0, 1750.0), (-52.5, -25.5, 1880.0), utc(20, 40), utc(21, 50)),     # 7 Brasilia, Buenos Aires
-    ((-60.0, -24.0, 860.0), (-60.0, -24.0, 865.0), utc(19, 0), utc(19, 0)),         # 8 then it turns
-    ((-60.0, -23.0, 820.0), (-60.0, -23.0, 835.0), utc(17, 0), utc(17, 0)),         # 9 bands
+    ((-62.0, -30.0, 590.0), (-61.0, -30.6, 650.0), utc(19, 30), utc(19, 40)),       # 0 opener
+    ((-68.8, -54.2, 2560.0), (-68.2, -54.6, 2840.0), utc(21, 50), utc(25, 50)),     # 1 Ushuaia, sun sets 01:11 UTC
+    ((-46.3, -22.9, 2760.0), (-47.0, -23.4, 3040.0), utc(14, 10), utc(16, 0)),      # 2 Sao Paulo, noon 15:04 UTC
+    ((-78.9, -0.5, 2460.0), (-78.4, -0.8, 2720.0), utc(21, 50), utc(23, 40)),       # 3 Quito, sun sets 23:16 UTC
+    ((-69.3, 8.9, 2260.0), (-68.8, 8.6, 2500.0), utc(20, 50), utc(22, 40)),         # 4 Caracas, sun sets 22:11 UTC
+    ((-59.0, -21.5, 800.0), (-60.0, -23.0, 885.0), utc(20, 10), utc(25, 30)),       # 5 the sweep: a slow push in
+    ((-60.0, -23.0, 885.0), (-60.4, -23.0, 905.0), utc(25, 30), utc(25, 40)),       # 6 Natal and Ushuaia
+    ((-51.8, -24.8, 1730.0), (-52.7, -25.6, 1900.0), utc(20, 40), utc(21, 50)),     # 7 Brasilia, Buenos Aires
+    ((-60.0, -24.0, 855.0), (-60.5, -24.0, 875.0), utc(19, 0), utc(19, 0)),         # 8 then it turns
+    ((-59.5, -23.0, 815.0), (-60.3, -23.0, 850.0), utc(17, 0), utc(17, 0)),         # 9 bands
 ]
 MOVE = 1.7   # seconds to fly between scenes
 
@@ -494,7 +498,7 @@ class World:
             out["prov"] = out["prov"] * whi
         return out
 
-    def base(self, t, utc_min, cam, bands=0.0, sweep=1.0):
+    def base(self, t, utc_min, cam, bands=0.0, sweep=1.0, boost=0.0):
         lon0, lat0, R = cam
         xs = np.arange(W, dtype=np.float32) + 0.5
         ys = np.arange(H, dtype=np.float32) + 0.5
@@ -558,8 +562,9 @@ class World:
         on = np.clip((-alt + 0.05) / 1.75, 0, 1)
         on = on * on * (3 - 2 * on)
         strength = on * (0.35 + 0.65 * can)
-        land_rgb += strength * (S["glow"][..., None] / 255.0 * np.array((230, 146, 76), np.float32) * 1.4
-                                + S["lights"][..., None] / 255.0 * np.array((255, 232, 190), np.float32) * 1.7)
+        lights = strength * (S["glow"][..., None] / 255.0 * np.array((230, 146, 76), np.float32) * 1.4
+                             + S["lights"][..., None] / 255.0 * np.array((255, 232, 190), np.float32) * 1.7)
+        land_rgb += lights * (1.0 + 0.7 * boost)
         # everywhere that is not South America steps back
         grey = (land_rgb @ np.array((0.299, 0.587, 0.114), np.float32))[..., None]
         outside = (grey * 0.55 + land_rgb * 0.45) * 0.55 + np.array((14, 13, 26), np.float32) * 0.45
@@ -586,6 +591,10 @@ class World:
             sea = sea * (1 - 0.34 * bands) + np.array((34, 30, 62), np.float32) * 0.34 * bands
 
         rgb = sea * (1 - land) + land_rgb * land
+        if boost > 0.001:    # the cities glow as the dark reaches them
+            small = cv2.resize((lights * land).astype(np.float32), (W // 4, H // 4), interpolation=cv2.INTER_AREA)
+            bloom = cv2.GaussianBlur(small, (0, 0), 5) * 1.3 + cv2.GaussianBlur(small, (0, 0), 16) * 1.6
+            rgb = rgb + cv2.resize(bloom, (W, H), interpolation=cv2.INTER_LINEAR) * boost
         night_px = np.clip((-alt - 0.35) / 1.8, 0, 1)
         ccol = np.array((112, 114, 138), np.float32) * night_px + np.array((182, 170, 154), np.float32) * (1 - night_px)
         ck = coast * (0.22 + 0.35 * can)
@@ -613,8 +622,33 @@ BAND_COLOURS = [(246, 212, 142), (238, 178, 120), (214, 128, 112), (150, 108, 15
                 (92, 82, 158), (66, 58, 124), (38, 33, 70)]
 
 
-def head(F, a, kicker, big, sub=None, big_size=150, big_fill=PAPER):
+COUNT = 0.9    # seconds a big number takes to roll up to its value
+
+
+def counted(big, x):
+    """The big number part way through rolling up (x 0..1): it starts at 60% and eases into place."""
+    if x >= 1:
+        return big
+    u = 0.6 + 0.4 * (1 - (1 - max(0.0, x)) ** 3)
+    m = re.fullmatch(r"(\d+)h (\d+)m(.*)", big)
+    if m:
+        v = int(round((int(m[1]) * 60 + int(m[2])) * u))
+        return f"{v // 60}h {v % 60:02d}m{m[3]}"
+    m = re.match(r"(\d+)(\.\d+)?(.*)", big)
+    dp = len(m[2]) - 1 if m[2] else 0
+    return f"{float(m[1] + (m[2] or '')) * u:.{dp}f}{m[3]}"
+
+
+def punch(t, t0):
+    """Size factor: a small swell as a number lands."""
+    p = (t - t0 - COUNT) / 0.32
+    return 1.0 + 0.075 * math.sin(math.pi * p) if 0 < p < 1 else 1.0
+
+
+def head(F, a, kicker, big, sub=None, big_size=150, big_fill=PAPER, t=None, t0=None):
     F.text((W // 2, 168), kicker, INTER_SB, 31, GOLD, a)
+    if t0 is not None:
+        big, big_size = counted(big, (t - t0) / COUNT), int(round(big_size * punch(t, t0)))
     F.text((W // 2, 282), big, GLOOCK, big_size, big_fill, a)
     if sub:
         F.text((W // 2, 388), sub, INTER_SB, 33, PAPER, a, shadow=235)
@@ -698,17 +732,52 @@ def sunset_of(name):
     return times(lat, lon, DAY)[1]
 
 
+SWEEP = {"Natal": (-60, -110), "Brasília": (120, -40), "Rio de Janeiro": (60, 110), "Caracas": (110, 80),
+         "Bogotá": (-130, 70), "Quito": (-110, 90), "Lima": (-110, 70), "Asunción": (130, 30),
+         "Buenos Aires": (140, 50), "Santiago": (-130, 20), "Ushuaia": (170, -50)}
+
+
 def tagline(name):
     return f"{SHOWN[name][4]} \u00b7 {SHOWN[name][5]}"
 
 
+LAND0 = 1.0     # the cold-open numbers start rolling here and land COUNT later
+
+
+def cold_open(F, t, cam, a):
+    """Before the voice: the continent's longest and shortest day, side by side, as the day spins past."""
+    k = a * ease((t - LAND0 + 0.1) / 0.3)
+    if k <= 0.01:
+        return
+    sz = int(round(104 * punch(t, LAND0)))
+    F.text((290, 268), counted("11h 24m", (t - LAND0) / COUNT), GLOOCK, sz, PAPER, k, shadow=200)
+    F.text((790, 268), counted("17h 20m", (t - LAND0) / COUNT), GLOOCK, sz, GOLD, k, shadow=200)
+    F.text((290, 356), "Colombia's northern tip", INTER_SB, 29, STONE, k, shadow=220)
+    F.text((790, 356), "Ushuaia", INTER_SB, 29, STONE, k, shadow=220)
+    F.text((W // 2, 408), "hours of daylight, the same day", INTER_SB, 29, COPPER_L, a * ease((t - LAND0 - COUNT) / 0.4), shadow=220)
+    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    for (lat, lon), col in ((GALLINAS, PAPER), (SHOWN["Ushuaia"][:2], GOLD)):
+        x, y, vis = to_xy(lat, lon, cam)
+        if vis <= 0:
+            continue
+        pulse = 0.5 + 0.5 * math.sin((t - LAND0) * 5.0)
+        r = 16 + 8 * pulse
+        d.ellipse([x - r, y - r, x + r, y + r], outline=col + (int(150 * k),), width=3)
+        d.ellipse([x - 8, y - 8, x + 8, y + 8], fill=col + (int(255 * k),), outline=BG + (int(255 * k),), width=2)
+    F.ov.alpha_composite(lay)
+
+
 def overlay(S, t, utc_min, cam, F, cover=False):
     if cover or t < E_(0):
-        a = 1.0 if cover else ease((E_(0) - 0.1 - t) / 0.4)
-        F.text((W // 2, 170), "21 December 2026", INTER_SB, 34, GOLD, a)
+        a0 = 1.0 if cover else ease((E_(0) - 0.1 - t) / 0.4)
+        F.text((W // 2, 170), "21 December 2026", INTER_SB, 34, GOLD, a0 * (1.0 if cover else ease((t - 0.3) / 0.5)))
+        a = a0 if cover else a0 * ease((t - OPEN + 0.15) / 0.4)
+        if not cover and t < OPEN:
+            cold_open(F, t, cam, ease((OPEN - 0.2 - t) / 0.3))
         F.text((W // 2, 276), "South America's", GLOOCK, 92, PAPER, a, shadow=200)
         F.text((W // 2, 384), "longest day.", GLOOCK, 92, GOLD, a, shadow=200)
-        k = a if cover else a * ease((t - 1.2) / 0.6)
+        k = a if cover else a * ease((t - OPEN - 1.0) / 0.6)
         parallel(F, cam, MIDNIGHT_SUN, k, GOLD, "No sunset south of here", -60.0)
         k = a if cover else a * ease((t - at("longest", 0.0, 2.4)) / 0.5)
         place(F, cam, SHOWN["Ushuaia"][:2], 170, -40, "Ushuaia", "17h 20m of light", k, True, 28)
@@ -719,7 +788,7 @@ def overlay(S, t, utc_min, cam, F, cover=False):
     s, e = S_(1), E_(1)
     a = window(t, s + 1.2, e)
     if a > 0:
-        head(F, a, "Ushuaia, Argentina  \u00b7  54.8\u00b0S", "17h 20m", "sun up 4:51am  \u00b7  sets 10:11pm")
+        head(F, a, "Ushuaia, Argentina  \u00b7  54.8\u00b0S", "17h 20m", "sun up 4:51am  \u00b7  sets 10:11pm", t=t, t0=S_(1) + 1.2)
         q = shown_clock(t, utc_min)
         sr, ss = times(*SHOWN["Ushuaia"][:2], DAY)
         state = "sunset" if abs(utc_min - ss) < 2.5 else ("sun up" if utc_min < ss else "twilight")
@@ -731,7 +800,7 @@ def overlay(S, t, utc_min, cam, F, cover=False):
     s, e = S_(2), E_(2)
     a = window(t, s + 1.2, e)
     if a > 0:
-        head(F, a, "S\u00e3o Paulo, Brazil  \u00b7  the noon sun today", "89.9\u00b0 up", "almost straight overhead at 12:04pm")
+        head(F, a, "S\u00e3o Paulo, Brazil  \u00b7  the noon sun today", "89.9\u00b0 up", "almost straight overhead at 12:04pm", t=t, t0=S_(2) + 1.2)
         parallel(F, cam, TROPIC, a * ease((t - s - 0.8) / 0.5), GOLD, "Tropic of Capricorn", -49.2)
         q = shown_clock(t, utc_min)
         alt_q = float(solar(np.array([SHOWN["São Paulo"][0]]), np.array([SHOWN["São Paulo"][1]]), q)[0])
@@ -742,7 +811,7 @@ def overlay(S, t, utc_min, cam, F, cover=False):
     a = window(t, s + 1.2, e)
     if a > 0:
         head(F, a, "Quito, Ecuador  \u00b7  on the equator", "12h 08m", "sun sets 6:16pm  \u00b7  12h 07m to 12h 08m all year",
-             big_size=140)
+             big_size=140, t=t, t0=S_(3) + 1.2)
         parallel(F, cam, 0.0, a * ease((t - s - 0.8) / 0.5), GOLD, "Equator", -75.6)
         q = shown_clock(t, utc_min)
         place(F, cam, SHOWN["Quito"][:2], -160, 160, "Quito", f"{fmt12(q - 300)}  \u00b7  sun up",
@@ -751,7 +820,7 @@ def overlay(S, t, utc_min, cam, F, cover=False):
     a = window(t, s + 1.2, e)
     if a > 0:
         head(F, a, "Caracas, Venezuela  \u00b7  its shortest day", "11h 31m", "sun sets 6:11pm  \u00b7  5h 49m less than Ushuaia",
-             big_size=140)
+             big_size=140, t=t, t0=S_(4) + 1.2)
         q = shown_clock(t, utc_min)
         sr, ss = times(*SHOWN["Caracas"][:2], DAY)
         state = "sunset" if abs(utc_min - ss) < 2.5 else ("sun up" if utc_min < ss else "dusk")
@@ -764,9 +833,19 @@ def overlay(S, t, utc_min, cam, F, cover=False):
         head(F, a, "Sunset across South America  \u00b7  Bras\u00edlia time", fmt12(shown_clock(t, utc_min, 15) - 180), big_size=140)
         F.text((W // 2, 384), "Local clock times below. Chile is on summer time;", INTER_SB, 26, STONE, a, shadow=230)
         F.text((W // 2, 422), "Brazil and Argentina are not", INTER_SB, 26, STONE, a, shadow=230)
-        for name, dx, dy in (("Natal", -60, -110), ("Brasília", 120, -40), ("Rio de Janeiro", 60, 110), ("Caracas", 110, 80),
-                             ("Bogotá", -130, 70), ("Quito", -110, 90), ("Lima", -110, 70), ("Asunción", 130, 30),
-                             ("Buenos Aires", 140, 50), ("Santiago", -130, 20), ("Ushuaia", 170, -50)):
+        cross = sweep_crossings()
+        lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        d = ImageDraw.Draw(lay)
+        for name in SWEEP:      # a ring of light spreads from each city as its sun goes
+            ph = (t - cross.get(name, -99)) / 1.1
+            if 0 <= ph < 1:
+                x, y, vis = to_xy(*SHOWN[name][:2], cam)
+                r1, k = 10 + 74 * (1 - (1 - ph) ** 2.2), a * (1 - ph) ** 1.6 * min(1.0, vis / 0.2)
+                d.ellipse([x - r1, y - r1, x + r1, y + r1], outline=GOLD + (int(230 * k),), width=4)
+                r2 = 26 * (1 - ph)
+                d.ellipse([x - r2, y - r2, x + r2, y + r2], fill=(255, 226, 170, int(120 * k)))
+        F.ov.alpha_composite(lay.filter(ImageFilter.GaussianBlur(1.2)))
+        for name, (dx, dy) in SWEEP.items():
             ss = sunset_of(name)
             place(F, cam, SHOWN[name][:2], dx, dy, name, tagline(name), a * ease((utc_min - ss + 12) / 10), True, 24)
     s, e = S_(6), E_(6)
@@ -786,7 +865,7 @@ def overlay(S, t, utc_min, cam, F, cover=False):
     s, e = S_(7), E_(7)
     a = window(t, s + 1.2, e)
     if a > 0:
-        head(F, a, "Bras\u00edlia, the capital  \u00b7  daylight today", "13h 04m", "sun sets 6:41pm")
+        head(F, a, "Bras\u00edlia, the capital  \u00b7  daylight today", "13h 04m", "sun sets 6:41pm", t=t, t0=S_(7) + 1.2)
         place(F, cam, SHOWN["Brasília"][:2], 60, -130, "Bras\u00edlia", tagline("Brasília"), a * ease((t - s - 0.6) / 0.5), True, 30)
         place(F, cam, SHOWN["São Paulo"][:2], 150, 30, "S\u00e3o Paulo", tagline("São Paulo"), a * ease((t - s - 1.4) / 0.5), False, 26)
         place(F, cam, SHOWN["Rio de Janeiro"][:2], 150, -60, "Rio de Janeiro", tagline("Rio de Janeiro"),
@@ -878,6 +957,23 @@ def sun_in(i, t):
     return k[-1][1]
 
 
+_CROSS = None
+
+
+def sweep_crossings():
+    """Video time at which each city's sunset passes in the sweep (for the light pulse and its chime)."""
+    global _CROSS
+    if _CROSS is None:
+        _CROSS = {}
+        ts = np.arange(S_(5), E_(5), 1.0 / FPS / 4)
+        us = np.array([sun_in(5, x) for x in ts])
+        for name in SWEEP:
+            j = int(np.searchsorted(us, sunset_of(name)))
+            if 0 < j < len(ts):
+                _CROSS[name] = float(ts[j])
+    return _CROSS
+
+
 def scene_state(t, cover=False):
     """Camera, sun and (for a long jump in the clock) the light to dissolve from, at video time t.
     Each scene flies in from the last over MOVE seconds, then drifts."""
@@ -894,8 +990,12 @@ def scene_state(t, cover=False):
         if jump <= 90:     # a short step forward: let the sun run
             return lerp(pc, c0, k), pu + jump * k, None
         return lerp(pc, c0, k), u0, (pu, k)     # a long one: dissolve the light instead of racing through a night
-    u = min(1.0, max(0.0, (t - s - (MOVE if i else 0)) / max(0.5, e - s - (MOVE if i else 0))))
-    return lerp(c0, c1, ease(u)), sun_in(i, t), None
+    if i == 0 and t < SPIN_END:     # the cold open: a whole day passes as the camera closes in
+        k = ease5(t / SPIN_END)
+        return lerp((-58.0, -28.0, 470.0), c0, k), SCENES[0][2] - 1440.0 * (1 - k), None
+    s0 = SPIN_END if i == 0 else s + MOVE
+    u = min(1.0, max(0.0, (t - s0) / max(0.5, e - s0)))
+    return lerp(c0, c1, 0.5 * ease(u) + 0.5 * u), sun_in(i, t), None     # keeps moving to the very end
 
 
 def shown_clock(t, utc_min, step=10):
@@ -912,10 +1012,15 @@ def map_scene(S, t, cover=False, rt=None):
     cam, utc_min, fade = scene_state(t, cover)
     bands = 0.0 if cover else ease((t - S_(9)) / 0.6)
     sweep = ease((t - S_(9) - 0.3) / 3.6)
-    rgb = S.base(t, utc_min, cam, bands=bands, sweep=sweep)
+    boost = 0.0 if cover else window(t, S_(5) + MOVE * 0.5, E_(6), 1.0)
+    if not cover and t < SPIN_END:     # motion blur on the spinning day
+        r_ = abs(scene_state(t + 1.0 / FPS)[1] - utc_min)
+        rgb = sum(S.base(t, utc_min + r_ * f, cam) for f in (-0.33, 0.0, 0.33)) / 3.0
+    else:
+        rgb = S.base(t, utc_min, cam, bands=bands, sweep=sweep, boost=boost)
     if fade is not None:
         pu, k = fade
-        rgb = S.base(t, pu, cam, bands=bands, sweep=sweep) * (1 - k) + rgb * k
+        rgb = S.base(t, pu, cam, bands=bands, sweep=sweep, boost=boost) * (1 - k) + rgb * k
     if not cover:
         dim = window(t, S_(8), E_(8), 0.6)
         rgb *= 1 - 0.35 * dim
@@ -1034,43 +1139,196 @@ def parallel(F, cam, lat, a, colour, label=None, lx=None):
 
 
 # ---- sound -------------------------------------------------------------
-def build_audio(out_wav):
-    raw = subprocess.run([FF, "-v", "error", "-i", VOICE, "-f", "f32le", "-ac", "1", "-ar", str(SR), "-"],
-                         capture_output=True, check=True).stdout
-    voice = np.frombuffer(raw, np.float32).astype(np.float64)
-    n = int(DURATION * SR)
-    voice = np.pad(voice, (0, max(0, n - len(voice))))[:n]
-    speaking = voice[np.abs(voice) > 0.06 * np.abs(voice).max()]
-    voice *= 10 ** (-16 / 20) / (np.sqrt(np.mean(speaking ** 2)) + 1e-9)
+CHORDS = [(174.61, 220.00, 261.63, 329.63, 392.00), (196.00, 246.94, 293.66, 392.00),
+          (220.00, 261.63, 329.63, 440.00, 523.25), (174.61, 220.00, 261.63, 329.63, 392.00)]
+STEP = 9.0     # seconds per chord
+BEAT = 60.0 / 96 / 2   # quavers at 96 bpm
 
+
+def _env(n, att, dec):
+    x = np.arange(n) / SR
+    return np.clip(x / max(att, 1e-4), 0, 1) * np.exp(-x / dec)
+
+
+def _put(buf, t0, sig, pan=0.0, gain=1.0):
+    j = int(t0 * SR)
+    if j >= len(buf) or j + len(sig) <= 0:
+        return
+    sig = sig[max(0, -j):len(buf) - j] if j < 0 else sig[:len(buf) - j]
+    j = max(0, j)
+    buf[j:j + len(sig), 0] += sig * gain * math.sqrt(0.5 * (1 - pan))
+    buf[j:j + len(sig), 1] += sig * gain * math.sqrt(0.5 * (1 + pan))
+
+
+def _noise(n, seed):
+    return np.random.default_rng(seed).standard_normal(n)
+
+
+def _band(x, lo, hi):
+    return sosfilt(butter(2, [lo, hi], btype="band", fs=SR, output="sos"), x)
+
+
+def section_gain(t):
+    """How much of the pulse and bass is in: from the sunset sweep it builds; 'Then it turns' takes a breath;
+    the bands build again into the close."""
+    g = np.interp(t, [0, S_(3), S_(5), S_(5) + 2.0, E_(7), S_(8), S_(8) + 1.0, E_(8) - 0.8, S_(9), CLOSE_T, CLOSE_T + 1.2, DURATION],
+                  [0, 0.0, 0.15, 0.55, 1.0, 1.0, 0.15, 0.15, 0.6, 1.0, 0.75, 0.6])
+    return g
+
+
+def music(n):
     t = np.arange(n) / SR
+    out = np.zeros((n, 2))
+    # the pad: slow chords, as before, entering after the cold-open hit
     pad = np.zeros((n, 2))
-    chords = [(174.61, 220.00, 261.63, 329.63, 392.00), (196.00, 246.94, 293.66, 392.00),
-              (220.00, 261.63, 329.63, 440.00, 523.25), (174.61, 220.00, 261.63, 329.63, 392.00)]
-    step = 9.0
-    last = int(DURATION / step)
+    last = int(DURATION / STEP)
     for i in range(last + 1):
-        freqs = chords[i % 4] if i < last else (261.63, 329.63, 392.00, 523.25, 659.25)
-        j0, j1 = int(i * step * SR), min(n, int((i * step + step + 1.0) * SR))
+        freqs = CHORDS[i % 4] if i < last else (261.63, 329.63, 392.00, 523.25, 659.25)
+        j0, j1 = int(i * STEP * SR), min(n, int((i * STEP + STEP + 1.0) * SR))
         if j1 - j0 < SR:
             continue
         lt = np.arange(j1 - j0) / SR
-        env = np.sin(np.pi * np.clip(lt / (step + 1.0), 0, 1)) ** 0.85
+        env = np.sin(np.pi * np.clip(lt / (STEP + 1.0), 0, 1)) ** 0.85
         for fi, f in enumerate(freqs):
             det = 0.003 * (fi - 2)
             for ch, sign in ((0, -1), (1, 1)):
                 pad[j0:j1, ch] += env * 0.25 / len(freqs) * (np.sin(2 * np.pi * f * (1 + sign * det) * lt)
                                                              + 0.16 * np.sin(4 * np.pi * f * (1 + sign * det) * lt))
     pad = sosfilt(butter(4, 920.0, btype="low", fs=SR, output="sos"), pad, axis=0)
-    pad *= (np.clip(t / 0.3, 0, 1) * np.clip((DURATION - t) / 2.0, 0, 1))[:, None]
-    pad /= np.abs(pad).max() + 1e-9
+    pad *= np.clip((t - LAND0 - COUNT + 0.2) / 1.5, 0, 1)[:, None]
+    out += pad / (np.abs(pad).max() + 1e-9)
 
+    g = section_gain(t)
+    # a plucked pulse: the chord's notes in quavers, rising
+    pl = np.zeros((n, 2))
+    k = 0
+    tb = S_(3)
+    while tb < DURATION - 1.0:
+        gi = float(section_gain(np.array([tb]))[0])
+        if gi > 0.02:
+            ci = int(tb // STEP)
+            ch = CHORDS[ci % 4] if ci < int(DURATION / STEP) else (261.63, 329.63, 392.00, 523.25, 659.25)
+            notes = sorted(list(ch[:4]) + [f * 2 for f in ch[:3]])
+            f = notes[(k * 3) % len(notes)] * 2 if k % 8 not in (3, 7) else notes[k % len(notes)]
+            m = int(0.6 * SR)
+            x = np.arange(m) / SR
+            sig = (np.sin(2 * np.pi * f * x) + 0.25 * np.sin(4 * np.pi * f * x)) * _env(m, 0.004, 0.22)
+            _put(pl, tb, sig, pan=0.35 * math.sin(k * 0.9), gain=gi * (1.0 if k % 2 == 0 else 0.7))
+        tb += BEAT
+        k += 1
+    pl = sosfilt(butter(2, 2600.0, btype="low", fs=SR, output="sos"), pl, axis=0)
+    out += pl / (np.abs(pl).max() + 1e-9) * 0.55
+    # a soft bass under it: the chord's root, an octave down
+    bs = np.zeros(n)
+    for i in range(int(DURATION / STEP) + 1):
+        f = (CHORDS[i % 4] if i < int(DURATION / STEP) else (261.63,))[0] / 2
+        j0, j1 = int(i * STEP * SR), min(n, int((i + 1) * STEP * SR) + int(0.3 * SR))
+        lt = np.arange(j1 - j0) / SR
+        bs[j0:j1] += np.sin(2 * np.pi * f * lt) * np.clip(lt / 0.4, 0, 1) * np.clip((j1 - j0) / SR - lt, 0, 0.3) / 0.3
+    out += (bs * g * 0.5)[:, None]
+    return out
+
+
+def effects(n):
+    """The cold-open riser and hit, whooshes on the flights, a chime as each city's sun goes, ticks on the sweep
+    clock and a soft knock as each big number lands."""
+    fx = np.zeros((n, 2))
+    hit = LAND0 + COUNT
+    # riser: filtered noise opening up as the day spins
+    m = int(hit * SR)
+    x = np.arange(m) / SR
+    nz = _noise(m, 1)
+    lo = sosfilt(butter(2, 500, btype="low", fs=SR, output="sos"), nz)
+    hi = sosfilt(butter(2, 3000, btype="low", fs=SR, output="sos"), nz)
+    w = (x / hit) ** 2
+    riser = (lo * (1 - w) + hi * w) * (x / hit) ** 2.2
+    _put(fx, 0.0, riser, 0.0, 0.10)
+    # the hit: a deep, soft boom with a bright bell on top
+    m = int(3.0 * SR)
+    x = np.arange(m) / SR
+    boom = np.sin(2 * np.pi * (48 * x + 10 * (1 - np.exp(-x / 0.08)))) * _env(m, 0.005, 0.7)
+    _put(fx, hit, boom, 0.0, 0.3)
+    for f, p in ((523.25, -0.3), (783.99, 0.3), (1046.5, 0.0)):
+        bell = (np.sin(2 * np.pi * f * x) + 0.3 * np.sin(2 * np.pi * f * 2.76 * x)) * _env(m, 0.003, 0.9)
+        _put(fx, hit, bell, p, 0.06)
+    # whooshes on each flight between places
+    for i in range(1, 10):
+        m = int((MOVE + 0.4) * SR)
+        x = np.arange(m) / SR
+        u = x / (MOVE + 0.4)
+        nz = _noise(m, 10 + i)
+        sig = 0.5 * _band(nz, 250, 900) * (1 - u) + 0.5 * _band(nz, 900, 3200) * u
+        sig *= np.sin(np.pi * u) ** 2
+        L = sig * (1 - u)
+        R_ = sig * u
+        j = int((S_(i) - 0.1) * SR)
+        e = min(n, j + m)
+        fx[j:e, 0] += L[:e - j] * 0.05
+        fx[j:e, 1] += R_[:e - j] * 0.05
+    # chimes as each city's sun goes, rising up the scale as the dark moves south
+    cross = sorted(sweep_crossings().items(), key=lambda kv: kv[1])
+    scale = [392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51, 1567.98]
+    m = int(1.8 * SR)
+    x = np.arange(m) / SR
+    for k, (name, tc) in enumerate(cross):
+        f = scale[min(k, len(scale) - 1)]
+        bell = (np.sin(2 * np.pi * f * x) + 0.22 * np.sin(2 * np.pi * f * 2.0 * x) + 0.08 * np.sin(2 * np.pi * f * 3.01 * x)) \
+            * _env(m, 0.004, 0.55)
+        pan = float(np.clip((SHOWN[name][1] + 60) / 25, -0.8, 0.8))
+        _put(fx, tc, bell, pan, 0.075 if name != "Ushuaia" else 0.11)
+    # ticks: each time the sweep clock moves on
+    prev = None
+    for fi in range(int((S_(5) + 1.2) * FPS), int(E_(5) * FPS)):
+        tt = fi / FPS
+        u = scene_state(tt)[1]
+        c = shown_clock(tt, u, 15)
+        if prev is not None and c != prev:
+            m = int(0.03 * SR)
+            x = np.arange(m) / SR
+            tick = (np.sin(2 * np.pi * 2400 * x) * 0.6 + _band(_noise(m, fi), 2000, 6000) * 0.4) * _env(m, 0.0005, 0.006)
+            _put(fx, tt, tick, 0.2, 0.05)
+        prev = c
+    # a soft knock under each big number as it lands
+    m = int(0.5 * SR)
+    x = np.arange(m) / SR
+    knock = np.sin(2 * np.pi * (70 * x + 6 * (1 - np.exp(-x / 0.03)))) * _env(m, 0.003, 0.12)
+    for i in (1, 2, 3, 4, 7):
+        _put(fx, S_(i) + 1.2 + COUNT, knock, 0.0, 0.28)
+    # into the close: a swell, then a bell chord on 'A year of skies'
+    m = int(2.2 * SR)
+    x = np.arange(m) / SR
+    sw = _band(_noise(m, 99), 400, 2600) * (x / 2.2) ** 2 * np.clip((2.2 - x) / 0.15, 0, 1)
+    _put(fx, CLOSE_T - 1.9, sw, 0.0, 0.05)
+    m = int(4.0 * SR)
+    x = np.arange(m) / SR
+    for f, p in ((261.63, -0.3), (392.00, 0.3), (523.25, -0.1), (659.25, 0.2)):
+        bell = (np.sin(2 * np.pi * f * x) + 0.3 * np.sin(2 * np.pi * f * 2.0 * x)) * _env(m, 0.004, 1.4)
+        _put(fx, CLOSE_T + 0.3, bell, p, 0.05)
+    _put(fx, CLOSE_T + 0.3, boom[:int(2.0 * SR)], 0.0, 0.16)
+    return fx
+
+
+def build_audio(out_wav):
+    raw = subprocess.run([FF, "-v", "error", "-i", VOICE, "-f", "f32le", "-ac", "1", "-ar", str(SR), "-"],
+                         capture_output=True, check=True).stdout
+    voice = np.frombuffer(raw, np.float32).astype(np.float64)
+    n = int(DURATION * SR)
+    voice = np.pad(voice, (int(OPEN * SR), 0))
+    voice = np.pad(voice, (0, max(0, n - len(voice))))[:n]
+    speaking = voice[np.abs(voice) > 0.06 * np.abs(voice).max()]
+    voice *= 10 ** (-16 / 20) / (np.sqrt(np.mean(speaking ** 2)) + 1e-9)
+
+    t = np.arange(n) / SR
+    mus = music(n)
+    mus /= np.abs(mus).max() + 1e-9
+    mus *= (np.clip(t / 0.3, 0, 1) * np.clip((DURATION - t) / 2.0, 0, 1))[:, None]
     active = (np.abs(voice) > 0.02).astype(np.float32)
     env = gaussian_filter(active[::480].astype(np.float64), 30)
     env = np.interp(np.arange(n), np.arange(len(env)) * 480, np.clip(env * 1.6, 0, 1))
-    bed = pad * (0.20 - 0.13 * env)[:, None]
-    bed[int(CLOSE_T * SR):] *= 1.25
-    mix = np.tanh((voice[:, None] + bed) * 0.96) / np.tanh(0.96) * 0.9
+    bed = mus * (0.26 - 0.15 * env)[:, None]
+    bed[int(CLOSE_T * SR):] *= 1.3
+    fx = effects(n) * (1 - 0.3 * env)[:, None]
+    mix = np.tanh((voice[:, None] + bed + fx) * 0.96) / np.tanh(0.96) * 0.9
     with wave.open(out_wav, "wb") as wf:
         wf.setnchannels(2)
         wf.setsampwidth(2)
@@ -1154,6 +1412,9 @@ def main():
     print(f"duration {DURATION:.2f} s, close at {CLOSE_T:.2f} s, paragraphs from {'the take' if os.path.exists(WORDS) else 'guesses'}")
     if args[:1] == ["--chunk"]:
         render_chunk(int(args[1]), int(args[2]), args[3], int(args[4]) if len(args) > 4 else 1)
+        return
+    if args[:1] == ["--audio"]:
+        build_audio(args[1])
         return
     if args[:1] == ["--join"]:
         import glob
