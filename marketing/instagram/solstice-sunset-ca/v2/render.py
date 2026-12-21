@@ -44,11 +44,15 @@ INTER_SB = os.path.join(FONTS, "Inter-Bold.ttf")
 INTER_B = os.path.join(FONTS, "Inter-Bold.ttf")
 WORDMARK = os.path.join(ROOT, "marketing/instagram/ads/white-christmas/warm-sector-tight-white-800.png")
 PRINT = os.path.join(ROOT, "products/shop/skies-dusk-framed.jpg")
-VOICE = os.path.join(HERE, "voice/full_take.wav")
+VOICE = os.path.join(HERE, "voice/full_take_v2.wav")  # full_take.wav with the Vancouver line from vancouver_take.wav spliced in
 
 FF = imageio_ffmpeg.get_ffmpeg_exe()
 W, H, FPS = 1080, 1920, 30
-DURATION = 83.5
+# The picture is laid out on the first take's clock ("scene time"). The Vancouver line that replaced the Yukon one
+# runs 2.14 s longer, so real time is stretched over that scene and shifted after it (tau()).
+SHIFT = 2.14
+OLD_A, OLD_B = 38.0, 47.9
+DURATION = 83.5 + SHIFT
 N_FRAMES = int(round(DURATION * FPS))
 SR = 48000
 DAY = date(2026, 12, 21)
@@ -67,7 +71,9 @@ COPPER_L = (232, 170, 142)
 GOLD = (243, 199, 128)
 ICE = (150, 176, 240)
 
-# name: (lat, lon, utc offset h, zone, sunset, daylight), 21 December 2026, standard time
+# name: (lat, lon, utc offset h, zone, sunset, daylight), 21 December 2026, local clock time.
+# Since 1 November 2026 BC (UTC-7), Alberta and the NWT (UTC-6) and Manitoba (UTC-5) keep summer time all year;
+# Saskatchewan (UTC-6) and Yukon (UTC-7) already did. The east is on standard time. (timeanddate.com, 21 Dec 2026)
 SHOWN = {
     "Iqaluit": (63.75, -68.52, -5, "EST", "1:42pm", "4h 20m"),
     "St. John's": (47.56, -52.71, -3.5, "NST", "4:12pm", "8h 26m"),
@@ -75,13 +81,13 @@ SHOWN = {
     "Montreal": (45.50, -73.57, -5, "EST", "4:13pm", "8h 42m"),
     "Ottawa": (45.42, -75.70, -5, "EST", "4:22pm", "8h 43m"),
     "Toronto": (43.65, -79.38, -5, "EST", "4:43pm", "8h 56m"),
-    "Winnipeg": (49.90, -97.14, -6, "CST", "4:29pm", "8h 05m"),
+    "Winnipeg": (49.90, -97.14, -5, "", "5:29pm", "8h 05m"),
     "Regina": (50.45, -104.62, -6, "CST", "4:57pm", "8h 00m"),
-    "Yellowknife": (62.45, -114.37, -7, "MST", "3:04pm", "4h 57m"),
-    "Edmonton": (53.55, -113.49, -7, "MST", "4:16pm", "7h 27m"),
-    "Calgary": (51.05, -114.07, -7, "MST", "4:31pm", "7h 54m"),
+    "Yellowknife": (62.45, -114.37, -6, "", "4:04pm", "4h 57m"),
+    "Edmonton": (53.55, -113.49, -6, "", "5:16pm", "7h 27m"),
+    "Calgary": (51.05, -114.07, -6, "", "5:31pm", "7h 54m"),
     "Whitehorse": (60.72, -135.06, -7, "MST", "4:47pm", "5h 38m"),
-    "Vancouver": (49.28, -123.12, -8, "PST", "4:16pm", "8h 11m"),
+    "Vancouver": (49.28, -123.12, -7, "", "5:16pm", "8h 11m"),
     "Middle Island": (41.685, -82.68, -5, "EST", "5:03pm", "9h 09m"),
 }
 ALERT = (82.50, -62.35)
@@ -100,19 +106,28 @@ CAPTIONS = [
     (28.05, 31.65, "The sun sets at 1:42\nin the afternoon."),
     (31.95, 33.85, "Now watch the dark arrive."),
     (34.10, 37.75, "Not just from the east,\nbut down from the Arctic."),
-    (38.10, 40.45, "Yukon keeps one clock all year."),
-    (40.60, 44.05, "So Whitehorse's sun sets at 4:47,\nlater than Vancouver's,"),
-    (44.10, 47.70, "on a day two and a half\nhours shorter."),
-    (48.15, 50.95, "Ottawa gets 8 hours\nand 43 minutes."),
-    (51.00, 56.25, "Toronto a little more, and Canada's\nsouthern tip, in Lake Erie, just over 9."),
-    (56.40, 60.95, "From tomorrow, the light comes\nback, fastest in the north."),
-    (61.35, 64.95, "By the end of January, Iqaluit\ngains nearly three hours."),
-    (65.15, 67.15, "Toronto, just under one."),
-    (67.35, 70.95, "So here is the whole country\nin hours of daylight:"),
-    (71.10, 75.25, "from none at all in the Arctic,\nto 9 on Lake Erie."),
-    (75.55, 81.40, "Every sunrise and sunset of your\nyear, on one print. From Warm Sector."),
+    (38.15, 42.05, "This year, most of western Canada\nkept its summer clocks."),
+    (42.25, 46.95, "So in Vancouver, the sun\nnow sets at 5:16,"),
+    (47.35, 49.75, "an hour later than last winter."),
+    (50.29, 53.09, "Ottawa gets 8 hours\nand 43 minutes."),
+    (53.14, 58.39, "Toronto a little more, and Canada's\nsouthern tip, in Lake Erie, just over 9."),
+    (58.54, 63.09, "From tomorrow, the light comes\nback, fastest in the north."),
+    (63.49, 67.09, "By the end of January, Iqaluit\ngains nearly three hours."),
+    (67.29, 69.29, "Toronto, just under one."),
+    (69.49, 73.09, "So here is the whole country\nin hours of daylight:"),
+    (73.24, 77.39, "from none at all in the Arctic,\nto 9 on Lake Erie."),
+    (77.69, 83.54, "Every sunrise and sunset of your\nyear, on one print. From Warm Sector."),
 ]
 CLOSE_T = 75.30
+
+
+def tau(t):
+    """Real video seconds -> scene seconds."""
+    if t < OLD_A:
+        return t
+    if t < OLD_B + SHIFT:
+        return OLD_A + (t - OLD_A) * (OLD_B - OLD_A) / (OLD_B - OLD_A + SHIFT)
+    return t - SHIFT
 
 
 def utc(h, m=0):
@@ -803,28 +818,27 @@ def overlay(S, t, utc_min, cam, F, cover=False):
     a = window(t, 31.9, 38.05)
     if a > 0:
         head(F, a, "Sunset across Canada  \u00b7  Eastern Time", fmt12(utc_min - 300), big_size=140)
-        F.text((W // 2, 384), "Local standard time below: no daylight saving in December", INTER_SB, 26, STONE, a, shadow=230)
-        F.text((W // 2, 422), "Saskatchewan keeps CST and Yukon keeps MST all year", INTER_SB, 26, STONE, a, shadow=230)
+        F.text((W // 2, 384), "Local clock times below. The east is on standard time;", INTER_SB, 26, STONE, a, shadow=230)
+        F.text((W // 2, 422), "from Manitoba west, every province keeps one time all year", INTER_SB, 26, STONE, a, shadow=230)
         for name, dx, dy in (("Iqaluit", 120, -70), ("St. John's", -40, -110), ("Halifax", 60, 90), ("Ottawa", -150, 60),
                              ("Toronto", -60, 130), ("Winnipeg", -40, 120), ("Regina", -170, 80), ("Yellowknife", -60, -100)):
             lat, lon, off, zone, ss_s, len_s = SHOWN[name]
             ss = sunset_of(name)
-            city(F, cam, name, dx, dy, f"{ss_s} {zone} \u00b7 {len_s}", a * ease((utc_min - ss + 12) / 10), True, 24)
+            city(F, cam, name, dx, dy, f"{ss_s} \u00b7 {len_s}", a * ease((utc_min - ss + 12) / 10), True, 24)
     a = window(t, 38.1, 47.75)
     if a > 0:
-        F.text((W // 2, 168), "Yukon keeps Mountain Standard Time all year", INTER_SB, 31, GOLD, a)
-        k1, k2 = ease((t - 41.6) / 0.5), ease((t - 43.8) / 0.5)
-        F.text((290, 282), "4:47pm", GLOOCK, 112, PAPER, a * k1)
-        F.text((790, 282), "4:16pm", GLOOCK, 112, PAPER, a * k2)
-        F.text((290, 378), "Whitehorse sunset", INTER_SB, 33, STONE, a * k1)
-        F.text((790, 378), "Vancouver sunset", INTER_SB, 33, STONE, a * k2)
-        k3 = ease((t - 45.0) / 0.5)
-        F.text((290, 424), "5h 38m of light", INTER_B, 33, COPPER_L, a * k1 * k3)
-        F.text((790, 424), "8h 11m of light", INTER_B, 33, COPPER_L, a * k2 * k3)
-        city(F, cam, "Whitehorse", -40, -120, "4:47pm MST \u00b7 5h 38m", a * ease((utc_min - sunset_of("Whitehorse") + 12) / 10), True, 27)
-        city(F, cam, "Vancouver", 40, 120, "4:16pm PST \u00b7 8h 11m", a * ease((utc_min - sunset_of("Vancouver") + 12) / 10), True, 27)
-        city(F, cam, "Yellowknife", 150, -60, "3:04pm MST \u00b7 4h 57m", a, True, 25)
-        city(F, cam, "Calgary", 160, 40, "4:31pm MST \u00b7 7h 54m", a, True, 25)
+        F.text((W // 2, 168), "Since 1 November, BC keeps summer time all year", INTER_SB, 31, GOLD, a)
+        k1, k2 = ease((t - 43.2) / 0.5), ease((t - 45.6) / 0.5)
+        F.text((290, 282), "5:16pm", GLOOCK, 112, PAPER, a * k1)
+        F.text((790, 282), "4:16pm", GLOOCK, 112, STONE, a * k2)
+        F.text((290, 378), "Vancouver sunset today", INTER_SB, 30, STONE, a * k1)
+        F.text((790, 378), "a year ago, on PST", INTER_SB, 30, STONE, a * k2)
+        F.text((W // 2, 430), "Same sun, same 8h 11m of light. Only the clock moved.", INTER_B, 29, COPPER_L,
+               a * ease((t - 46.4) / 0.5))
+        city(F, cam, "Whitehorse", -40, -120, "4:47pm \u00b7 5h 38m", a * ease((utc_min - sunset_of("Whitehorse") + 12) / 10), True, 27)
+        city(F, cam, "Vancouver", 40, 120, "5:16pm \u00b7 8h 11m", a * ease((utc_min - sunset_of("Vancouver") + 12) / 10), True, 27)
+        city(F, cam, "Yellowknife", 150, -60, "4:04pm \u00b7 4h 57m", a, True, 25)
+        city(F, cam, "Calgary", 160, 40, "5:31pm \u00b7 7h 54m", a, True, 25)
     a = window(t, 48.0, 56.35)
     if a > 0:
         head(F, a, "Ottawa, the capital  \u00b7  daylight today", "8h 43m", "sun sets 4:22pm EST")
@@ -858,7 +872,7 @@ def overlay(S, t, utc_min, cam, F, cover=False):
             F.text((x + 18, y), txt, INTER_B, 34, PAPER, k, anchor="lm", shadow=235)
 
 
-def close_scene(S, t):
+def close_scene(S, t, rt=None):
     a = ease((t - CLOSE_T) / 0.6)
     frame = Image.new("RGBA", (W, H), BG + (255,))
     ux, uy = np.meshgrid(np.linspace(-1, 1, W // 4), np.linspace(-1, 1, H // 4))
@@ -883,7 +897,7 @@ def close_scene(S, t):
     wm = S.wm_lg.copy()
     wm.putalpha(wm.getchannel("A").point(lambda v: int(v * a)))
     F.ov.alpha_composite(wm, (W // 2 - wm.width // 2, 1626))
-    caption(F, t)
+    caption(F, t if rt is None else rt)
     frame.alpha_composite(F.ov)
     return frame
 
@@ -899,7 +913,7 @@ def scene_state(t, cover=False):
     return cam, keyed(TIME_KEYS, t)[0]
 
 
-def map_scene(S, t, cover=False):
+def map_scene(S, t, cover=False, rt=None):
     cam, utc_min = scene_state(t, cover)
     bands = 0.0 if cover else ease((t - 67.3) / 0.6)
     rgb = S.base(t, utc_min, cam, bands=bands, sweep=ease((t - 67.6) / 3.6))
@@ -912,18 +926,19 @@ def map_scene(S, t, cover=False):
     F = Frame()
     overlay(S, t, utc_min, cam, F, cover)
     if not cover:
-        caption(F, t)
+        caption(F, t if rt is None else rt)
     chrome(F, S)
     frame.alpha_composite(F.ov)
     return frame
 
 
-def render_frame(S, t):
+def render_frame(S, rt):
+    t = tau(rt)
     if t < CLOSE_T:
-        return map_scene(S, t).convert("RGB")
+        return map_scene(S, t, rt=rt).convert("RGB")
     if t < CLOSE_T + 0.7:
-        return Image.blend(map_scene(S, t), close_scene(S, t), ease5((t - CLOSE_T) / 0.7)).convert("RGB")
-    return close_scene(S, t).convert("RGB")
+        return Image.blend(map_scene(S, t, rt=rt), close_scene(S, t, rt), ease5((t - CLOSE_T) / 0.7)).convert("RGB")
+    return close_scene(S, t, rt).convert("RGB")
 
 
 # ---- sound -------------------------------------------------------------
@@ -962,7 +977,7 @@ def build_audio(out_wav):
     env = gaussian_filter(active[::480].astype(np.float64), 30)
     env = np.interp(np.arange(n), np.arange(len(env)) * 480, np.clip(env * 1.6, 0, 1))
     bed = pad * (0.20 - 0.13 * env)[:, None]
-    bed[int(CLOSE_T * SR):] *= 1.25
+    bed[int((CLOSE_T + SHIFT) * SR):] *= 1.25
     mix = np.tanh((voice[:, None] + bed) * 0.96) / np.tanh(0.96) * 0.9
     with wave.open(out_wav, "wb") as wf:
         wf.setnchannels(2)
@@ -1020,7 +1035,7 @@ def check_sheet(frames, path, cols=4):
     sheet.save(path, quality=92)
 
 
-SHEET_T = (1.0, 6.0, 11.0, 16.5, 22.0, 26.0, 29.5, 33.5, 37.5, 42.5, 46.5, 50.0, 54.5, 64.5, 70.0, 74.5)
+SHEET_T = (1.0, 6.0, 11.0, 16.5, 22.0, 26.0, 29.5, 33.5, 37.5, 43.5, 46.0, 48.5, 52.5, 66.5, 72.5, 79.5)
 
 
 def main():
