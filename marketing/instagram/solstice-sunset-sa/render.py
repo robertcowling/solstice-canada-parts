@@ -506,12 +506,17 @@ class World:
         sea = np.stack([np.interp(a2, xp, c).astype(np.float32) for c in ([18, 25, 34, 88, 136, 94, 72, 78, 84],
                                                                           [15, 21, 28, 60, 84, 84, 88, 98, 106],
                                                                           [29, 40, 52, 74, 92, 122, 146, 160, 170])], axis=-1)
-        far = min(1.0, max(0.35, (R - 500.0) / 1500.0))
+        far = min(1.0, max(0.7, (R - 500.0) / 1500.0))
         lobes = far * (((d2 ** 9) * (0.28 + 0.72 * sday))[..., None] * np.array((20, 28, 52), np.float32)
                  + ((d1 ** 14) * (0.14 + 0.5 * sday + 0.35 * twi))[..., None] * np.array((60, 40, 46), np.float32)
                  + ((d1 ** 46) * (0.08 + 0.4 * sday + 0.75 * twi))[..., None] * np.array((150, 94, 84), np.float32)
                  + ((d1 ** 135) * (0.05 + 0.25 * sday + 0.95 * twi))[..., None] * np.array((226, 184, 156), np.float32))
         sea = sea + lobes + np.exp(-((a2 + 0.15) / 0.7) ** 2)[..., None] * np.array((54, 26, 22), np.float32)
+        # summer sea: the swell itself shows in daylight (light crests, darker troughs) and the sun glints off it
+        ripple = np.clip(nxv * -0.9 + nyv * 1.1, -0.6, 0.6)      # lit and shaded faces of the small waves
+        sea = sea * (1.0 + (0.22 * ripple * (0.25 + 0.75 * sday))[..., None])
+        glint = (d1 ** 320 * 0.85 + d2 ** 160 * 0.3) * sday * (0.55 + 0.45 * far)
+        sea = sea + glint[..., None] * np.array((255, 246, 228), np.float32)
         sea = cv2.resize(sea.astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR)
 
         df = np.clip((alt + 0.85) / 3.4, 0, 1)
@@ -584,18 +589,18 @@ def head(F, a, kicker, big, sub=None, big_size=150, big_fill=PAPER):
 
 
 def turn_chart(F, t, a, t0):
-    """Daylight from today to the June solstice: Ushuaia, Buenos Aires, Caracas."""
+    """Daylight from today to the June solstice: Ushuaia, Buenos Aires, Caracas, drawn as the voice reaches them."""
     if a <= 0.02:
         return
-    F.panel([60, 500, 1020, 1395], a, alpha=238, radius=18)
-    x0, x1, y0, y1 = 150, 975, 570, 1262
-    lo_h, hi_h = 8, 18
+    F.panel([60, 500, 1020, 1400], a, alpha=238, radius=18)
+    x0, x1, y0, y1 = 150, 880, 590, 1250
+    lo_h, hi_h = 6, 18
 
     def Y(mins):
         return y1 - (mins / 60 - lo_h) / (hi_h - lo_h) * (y1 - y0)
 
-    for h in (8, 10, 12, 14, 16, 18):
-        F.d.line([(x0, Y(h * 60)), (x1, Y(h * 60))], fill=PAPER + (int(30 * a),), width=1)
+    for h in (6, 9, 12, 15, 18):
+        F.d.line([(x0, Y(h * 60)), (x1, Y(h * 60))], fill=PAPER + (int(34 * a),), width=1)
         F.text((x0 - 18, Y(h * 60)), f"{h}h", INTER_M, 26, DIM, a, anchor="rm", shadow=0)
     end = date(2027, 6, 21)
     span = (end - DAY).days
@@ -603,32 +608,35 @@ def turn_chart(F, t, a, t0):
     def X(d):
         return x0 + (d - DAY).days / span * (x1 - x0)
 
-    for lab, d in (("Dec", DAY), ("Feb", date(2027, 2, 1)), ("Apr", date(2027, 4, 1)), ("Jun", end)):
-        F.text((X(d), y1 + 34), lab, INTER_M, 26, DIM, a, shadow=0)
+    for lab, d in (("today", DAY), ("Feb", date(2027, 2, 1)), ("Apr", date(2027, 4, 1)), ("21 Jun", end)):
+        F.text((X(d), y1 + 36), lab, INTER_M, 26, DIM, a, shadow=0)
     jan = date(2027, 1, 31)
-    F.d.line([(X(jan), y0), (X(jan), y1)], fill=GOLD + (int(90 * a),), width=2)
-    F.text((X(jan) + 10, y0 + 18), "31 Jan", INTER_SB, 25, GOLD, a, anchor="lm", shadow=0)
-    grow = ease((t - t0 - 0.6) / 6.0)
+    F.d.line([(X(jan), y0 - 10), (X(jan), y1)], fill=GOLD + (int(110 * a),), width=2)
+    F.text((X(jan), y0 - 30), "31 Jan", INTER_SB, 25, GOLD, a, shadow=0)
+    grow = ease((t - t0 - 1.4) / 7.0)
     n = max(2, int(span * grow) + 1)
     U, BA, CA = SHOWN["Ushuaia"][:2], SHOWN["Buenos Aires"][:2], SHOWN["Caracas"][:2]
-    series = ((U, COPPER_L, 8), (BA, STONE, 5), (CA, ICE, 8))
+    series = ((U, COPPER_L, 8, "Ushuaia"), (BA, STONE, 6, "Buenos Aires"), (CA, ICE, 8, "Caracas"))
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(lay)
-    for (lat, lon), col, width in series:
+    for (lat, lon), col, width, _n in series:
         pts = [(X(DAY + timedelta(days=i)), Y(day_len(lat, lon, DAY + timedelta(days=i)))) for i in range(n)]
         d.line(pts, fill=col + (int(255 * a),), width=width, joint="curve")
         px_, py_ = pts[-1]
         d.ellipse([px_ - 9, py_ - 9, px_ + 9, py_ + 9], fill=col + (int(255 * a),))
     F.ov.alpha_composite(lay)
-    k = a * ease((t - t0 - 3.0) / 0.5)
-    for (lat, lon), col in ((U, COPPER_L), (CA, ICE)):
-        if (jan - DAY).days < n:
+    # each line's name rides at its head; at the end it rests just right of the line
+    for (lat, lon), col, _w, name in series:
+        dd = DAY + timedelta(days=n - 1)
+        F.text((X(dd) + 18, Y(day_len(lat, lon, dd))), name, INTER_B, 27, col, a, anchor="lm", shadow=0)
+    # the 31 January change, as the voice says it
+    if (jan - DAY).days < n:
+        k = a * ease((t - t0 - 4.0) / 0.5)
+        for (lat, lon), col, txt, dy in ((U, COPPER_L, "\u22121h 35m", -50), (CA, ICE, "+10m", 34)):
             yj = Y(day_len(lat, lon, jan))
-            F.d.ellipse([X(jan) - 8, yj - 8, X(jan) + 8, yj + 8], fill=col + (int(255 * k),))
-    F.text((330, 1362), "Ushuaia \u22121h 35m by 31 Jan", INTER_B, 29, COPPER_L, k, shadow=0)
-    F.text((810, 1362), "Caracas +10m", INTER_B, 29, ICE, k, shadow=0)
-    for (lat, lon), col, name, dy in ((U, COPPER_L, "Ushuaia", 30), (BA, STONE, "Buenos Aires", 30), (CA, ICE, "Caracas", -30)):
-        F.text((x0 + 22, Y(day_len(lat, lon)) - 28), name, INTER_SB, 26, col, a, anchor="lm", shadow=0)
+            F.d.ellipse([X(jan) - 10, yj - 10, X(jan) + 10, yj + 10], fill=col + (int(255 * k),), outline=BG + (int(255 * k),), width=3)
+            F.text((X(jan) - 16, yj + dy), txt, INTER_B, 30, col, k, anchor="rm", shadow=0)
+    F.text((W // 2, 1352), "The north gains light; the south gives it back.", INTER_SB, 28, STONE, a * ease((t - t0 - 2.0) / 0.6), shadow=0)
 
 
 def caption(F, t):
@@ -685,8 +693,8 @@ def overlay(S, t, utc_min, cam, F, cover=False):
         place(F, cam, SHOWN["Ushuaia"][:2], 180, 150, "Ushuaia", f"{fmt12(loc)}  \u00b7  {'sun up' if up else 'twilight'}",
               a * ease((t - s - 0.8) / 0.5), up, 34)
         k = a * ease((t - (P[1][0] + 0.72 * (P[1][1] - P[1][0]))) / 0.5)
-        F.panel([150, 1080, 930, 1176], k, alpha=230)
-        F.text((540, 1128), "At midnight the sun is only 12\u00b0 below the horizon", INTER_SB, 28, PAPER, k, shadow=0)
+        F.panel([150, 1290, 930, 1376], k, alpha=230)
+        F.text((540, 1333), "At midnight the sun is only 12\u00b0 below the horizon", INTER_SB, 28, PAPER, k, shadow=0)
     s, e = S_(2), E_(2)
     a = window(t, s + 1.2, e)
     if a > 0:
@@ -1020,7 +1028,7 @@ def encode(out_mp4, parts):
     wav = os.path.join(HERE, "_audio.wav")
     build_audio(wav)
     log = os.path.join(HERE, "_pass")
-    common = ["-c:v", "libx264", "-preset", "slow", "-b:v", "1500k", "-maxrate", "2600k", "-bufsize", "5200k",
+    common = ["-c:v", "libx264", "-preset", "slow", "-b:v", "1350k", "-maxrate", "2400k", "-bufsize", "5200k",
               "-profile:v", "high", "-level", "4.1", "-pix_fmt", "yuv420p", "-colorspace", "bt709",
               "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-passlogfile", log]
     concat = [FF, "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", lst]
@@ -1054,7 +1062,9 @@ def words():
     """voice/full_take.wav -> voice/words.json with faster-whisper (small.en), as the sister Reels."""
     from faster_whisper import WhisperModel
     m = WhisperModel("small.en", device="cpu", compute_type="int8")
-    segs, _ = m.transcribe(VOICE, word_timestamps=True, beam_size=5)
+    raw = subprocess.run([FF, "-v", "error", "-i", VOICE, "-f", "f32le", "-ac", "1", "-ar", "16000", "-"],
+                         capture_output=True, check=True).stdout   # decode here: this machine's PyAV is too new for faster-whisper
+    segs, _ = m.transcribe(np.frombuffer(raw, np.float32), word_timestamps=True, beam_size=5)
     out = [[round(w.start, 2), round(w.end, 2), w.word.strip()] for s in segs for w in s.words]
     json.dump(out, open(WORDS, "w", encoding="utf-8"))
     print(len(out), "words,", out[-1][1], "s")
