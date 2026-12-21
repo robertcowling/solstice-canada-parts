@@ -766,7 +766,7 @@ def overlay(S, t, utc_min, cam, F, cover=False):
         F.text((W // 2, 422), "Brazil and Argentina are not", INTER_SB, 26, STONE, a, shadow=230)
         for name, dx, dy in (("Natal", -60, -110), ("Brasília", 120, -40), ("Rio de Janeiro", 60, 110), ("Caracas", 110, 80),
                              ("Bogotá", -130, 70), ("Quito", -110, 90), ("Lima", -110, 70), ("Asunción", 130, 30),
-                             ("Buenos Aires", 140, 50), ("Santiago", -130, 20), ("Ushuaia", 130, 40)):
+                             ("Buenos Aires", 140, 50), ("Santiago", -130, 20), ("Ushuaia", 170, -50)):
             ss = sunset_of(name)
             place(F, cam, SHOWN[name][:2], dx, dy, name, tagline(name), a * ease((utc_min - ss + 12) / 10), True, 24)
     s, e = S_(6), E_(6)
