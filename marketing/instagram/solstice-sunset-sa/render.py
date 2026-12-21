@@ -735,7 +735,7 @@ def overlay(S, t, utc_min, cam, F, cover=False):
         parallel(F, cam, TROPIC, a * ease((t - s - 0.8) / 0.5), GOLD, "Tropic of Capricorn", -49.2)
         q = shown_clock(t, utc_min)
         alt_q = float(solar(np.array([SHOWN["São Paulo"][0]]), np.array([SHOWN["São Paulo"][1]]), q)[0])
-        alt_s = f"{alt_q:.1f}" if abs(q - utc(15, 4)) < 3 else f"{alt_q:.0f}"
+        alt_s = "89.9" if abs(q - utc(15, 4)) < 2 else f"{alt_q:.0f}"     # the noon figure, as timeanddate gives it
         place(F, cam, SHOWN["São Paulo"][:2], 150, -170, "S\u00e3o Paulo", f"{fmt12(q - 180)}  \u00b7  sun {alt_s}\u00b0 up",
               a * ease((t - s - 1.6) / 0.5), True, 34)
     s, e = S_(3), E_(3)
@@ -761,7 +761,7 @@ def overlay(S, t, utc_min, cam, F, cover=False):
     s, e = S_(5), E_(5)
     a = window(t, s + 1.2, e)
     if a > 0:
-        head(F, a, "Sunset across South America  \u00b7  Bras\u00edlia time", fmt12(shown_clock(t, utc_min, 10) - 180), big_size=140)
+        head(F, a, "Sunset across South America  \u00b7  Bras\u00edlia time", fmt12(shown_clock(t, utc_min, 15) - 180), big_size=140)
         F.text((W // 2, 384), "Local clock times below. Chile is on summer time;", INTER_SB, 26, STONE, a, shadow=230)
         F.text((W // 2, 422), "Brazil and Argentina are not", INTER_SB, 26, STONE, a, shadow=230)
         for name, dx, dy in (("Natal", -60, -110), ("Brasília", 120, -40), ("Rio de Janeiro", 60, 110), ("Caracas", 110, 80),
@@ -898,12 +898,14 @@ def scene_state(t, cover=False):
     return lerp(c0, c1, ease(u)), sun_in(i, t), None
 
 
-def shown_clock(t, utc_min, step=5):
-    """The clock a label shows: exact when the sun moves slowly, in whole steps when it races (no flicker)."""
-    rate = abs(scene_state(t + 1.0 / FPS)[1] - utc_min)
-    if rate < 0.5:
+def shown_clock(t, utc_min, step=10):
+    """The clock a label shows: exact when the sun is all but still, else in steps sized so the digits change
+    no more than about four times a second (no flicker)."""
+    rate = abs(scene_state(t + 1.0 / FPS)[1] - utc_min) * FPS      # clock minutes per video second
+    if rate < 2.5:
         return round(utc_min)
-    return math.floor(utc_min / step) * step
+    st = 5 if rate < 20 else step
+    return math.floor(utc_min / st) * st
 
 
 def map_scene(S, t, cover=False, rt=None):
