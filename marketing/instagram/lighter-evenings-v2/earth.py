@@ -115,7 +115,7 @@ S_DIR = ([-1.0, -.6, 0, 1, 3, 6, 12, 25], [(0, 0, 0), (.30, .07, .04), (1.05, .3
 S_AMB = ([-18, -10, -6, -3, 0, 5, 15], [(.030, .021, .046), (.040, .027, .058), (.075, .045, .085), (.13, .072, .12), (.24, .15, .20), (.34, .27, .32), (.36, .33, .38)])
 S_HAZE = ([-18, -10, -6, -3, -.5, 2, 6, 15], [(.045, .028, .062), (.085, .046, .095), (.25, .115, .17), (.62, .26, .25), (.95, .47, .33), (.95, .60, .46), (.80, .64, .58), (.66, .63, .66)])
 
-def shade(cam, day, m, T=0.0, SS=2, scale=1.0, sun_disc=1.0, lights=1.0, tau=.062, expo=1.25, ghosts=None, wave=1.0, skyw=.30, skyk=1.0, glint=1.0, seaq=220.0):
+def shade(cam, day, m, T=0.0, SS=2, scale=1.0, sun_disc=1.0, lights=1.0, tau=.062, expo=1.25, ghosts=None, wave=1.0, skyw=.30, skyk=1.0, glint=1.0, seaq=220.0, tint=None):
     """One frame. T is film time (moves the sea). ghosts: earlier sun directions to leave in the sky."""
     c, R, U, F, f, cy = cam; w, h = int(W * scale * SS), int(H * scale * SS); q = 1 / (scale * SS)
     A, B = grids(); S = sun_vec(day, m).astype(np.float32); f32 = np.float32
@@ -195,6 +195,7 @@ def shade(cam, day, m, T=0.0, SS=2, scale=1.0, sun_disc=1.0, lights=1.0, tau=.06
         am = 1 - np.exp(-tau / np.maximum(cosv, .035)); fwd = .75 + .8 * np.exp(-(1 - cosang) * 4)
         hz = ramp(alt, *S_HAZE) * fwd[..., None]; k = am[..., None]
         gnd = gnd * (1 - k * .92) + hz * k
+        if tint: gnd = gnd * A3(*tint)
         aa = np.clip((1 - per) * f / (nrm * 1.0) * scale * SS / max(math.sqrt(cc - 1), .05) + .5, 0, 1)[..., None] * ~back[..., None]
         out = gnd * aa + sky * (1 - aa)
     # the sun itself and its bloom
