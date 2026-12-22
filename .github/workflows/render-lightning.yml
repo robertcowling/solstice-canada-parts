@@ -1,0 +1,24 @@
+name: render-lightning
+on: {push: {branches: [lightning-lake]}}
+permissions: {contents: read}
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: {m: "${{ steps.a.outputs.m }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - id: a
+        run: python -c "import json;n=len([l for l in open('jobs.txt') if l.strip()]);print('m='+json.dumps(list(range(n))))" >> "$GITHUB_OUTPUT"
+  part:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy: {fail-fast: false, matrix: {i: "${{ fromJSON(needs.plan.outputs.m) }}"}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q numpy pillow scipy opencv-python-headless imageio-ffmpeg
+      - run: mkdir -p out && cd film && eval "$(sed -n "$(( ${{ matrix.i }} + 1 ))p" ../jobs.txt)"
+      - uses: actions/upload-artifact@v4
+        with: {name: "part-${{ matrix.i }}", path: out/*, retention-days: 3}
