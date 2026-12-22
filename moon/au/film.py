@@ -8,18 +8,18 @@ from scipy.spatial.transform import Rotation as Ro, Slerp
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, "..")); import moonsky as S, moonball as B  # noqa: E401,E402
 FPS = 30; W, H = 1080, 1920; FACT = json.load(open(os.path.join(HERE, "../facts.json"))); TOWN = FACT["au24"]
 TM = json.load(open(os.path.join(HERE, "times.json")))          # film seconds: l1..l7 line starts, end, and the moment each town is named
-l1, l2, l3, l4, l5, l6, l7 = (TM[f"l{i}"] for i in range(1, 8)); PLATE = l7 + .5; N = int(round(PLATE * FPS))
+l1, l2, l3, l4, l5, l6, l7 = (TM[f"l{i}"] for i in range(1, 8)); PLATE = l7 + 1.0; N = int(round(PLATE * FPS))
 UP, DOWN = l2 - .7, l3 - 1.3                                     # the camera looks up at the Moon, and back down at the map
 def ez(x): x = np.clip(x, 0, 1); return x * x * x * (x * (6 * x - 15) + 10)
 def ramp(t, a, b): return float(ez((t - a) / (b - a)))
 #       t           lat    lon  head tilt dist  cy (lens shift: larger looks up into the sky)
-KEYS = [(-.5, -27.5, 146.5, 57, 68, .27, 1330), (l2 - .8, -26.6, 148.5, 60, 70, .235, 1330), (UP + 1.6, -26.4, 149, 60, 70, .235, 2650), (DOWN, -33.2, 149.2, 12, 34, .56, 2650), (DOWN + 1.5, -34.6, 148.4, 4, 24, .53, 1010),
-        (TM["Melbourne"] + 1.0, -35.6, 147.6, 0, 22, .50, 990), (TM["Perth"] - .1, -27.4, 131.6, 0, 27, .94, 1010), (l5 - .6, -27.2, 131.2, 0, 28, .90, 1010),
+KEYS = [(-.5, -27.5, 146.5, 57, 68, .27, 1330), (l2 - .8, -26.6, 148.5, 60, 70, .235, 1330), (UP + 1.6, -26.4, 149, 60, 70, .235, 2650), (DOWN, -33.2, 149.2, 12, 34, .56, 2650), (DOWN + 1.5, -34.6, 148.4, 4, 24, .53, 950),
+        (TM["Melbourne"] + .3, -35.6, 147.6, 0, 22, .50, 930), (TM["Perth"] + .8, -27.4, 131.6, 0, 27, .94, 1010), (l5 - .6, -27.2, 131.2, 0, 28, .90, 1010),
         (l5 + 1.7, -18.2, 147.4, 50, 66, .17, 1330), (l6 - .3, -17.0, 149.0, 54, 67, .16, 1330), (l6 + 1.5, -16.8, 149.4, 55, 67, .16, 2650), (PLATE + 1, -16.8, 149.4, 55, 67, .16, 2650)]
 HOLD = [0, 4, 6, 8, 10]
 #        film time : hours after 00:00 GMT 23 December (24 December's evening is 32 to 37). It steps back only while the Earth is out of shot.
 R0 = {k: S.rise(v["lat"], v["lon"], 32.5, 37) for k, v in TOWN.items()}
-CLOCK = [(-1, 34.0), (l2 + .4, 34.6), (DOWN - .02, 34.6), (DOWN, 32.35), (TM["Brisbane"] + .3, R0["Brisbane"]), (TM["Sydney"] + .2, R0["Sydney"]), (TM["Canberra"] + .2, R0["Canberra"]), (TM["Melbourne"] + .2, R0["Melbourne"]), (TM["Melbourne"] + 1.1, R0["Hobart"]), (TM["Perth"] + .2, R0["Perth"]), (l5, 36.6), (PLATE + 1, 38.2)]
+CLOCK = [(-1, 34.0), (l2 + .4, 34.6), (DOWN - .02, 34.6), (DOWN, 32.35), (TM["Brisbane"] + .3, R0["Brisbane"]), (TM["Sydney"] + .2, R0["Sydney"]), (TM["Canberra"] + .2, R0["Canberra"]), (TM["Melbourne"] + .2, R0["Melbourne"]), (TM["Melbourne"] + .8, R0["Hobart"]), (TM["Perth"] + .45, R0["Perth"]), (l5, 36.6), (PLATE + 1, 38.2)]
 @lru_cache(None)
 def path():
     n = N + 60; T = np.arange(n) / FPS; k = np.array(KEYS, float); M = []
