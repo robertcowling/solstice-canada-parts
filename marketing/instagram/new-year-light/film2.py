@@ -116,7 +116,7 @@ def caps(im, t, C, V):
     for (a, s), (b, _) in zip(C, C[1:]):
         if s and (a + V - .08 if a else 0) <= t < b + V - .08: z = 36 if len(s) > 48 else 40; x = F(IB, z).getlength(s); L = Lay(); L.pill((540 - x / 2 - 30, 1528, 540 + x / 2 + 30, 1608), 30); L.text((540, 1568), s, IB, z); L.put(im, float(smooth(t, a + V - .1, a + V + .06)) if a else 1)
 def main(frame, here, END, DUR):
-    cv2.setNumThreads(1)
+    cv2.setNumThreads(1); DUR = float(os.environ.get("UNTIL", DUR))
     if sys.argv[1] == "still":
         os.makedirs(os.path.join(here, "data"), exist_ok=True)
         for s in sys.argv[2:]: Image.fromarray(frame(float(s))).save(os.path.join(here, "data", f"v{float(s):05.1f}.jpg"), quality=92)
@@ -124,7 +124,7 @@ def main(frame, here, END, DUR):
         from multiprocessing import Pool
         i, n, out = int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]; C = int(END * FPS); fr = range(C * i // n, C * (i + 1) // n) if i < n else range(C, int(DUR * FPS))
         p = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", "30", "-i", "-", "-c:v", "libx264", "-crf", "19", "-maxrate", "5M", "-bufsize", "10M", "-preset", "medium", "-pix_fmt", "yuv420p", out], stdin=subprocess.PIPE)
-        with Pool(4) as pool:
+        with Pool(int(os.environ.get("POOL", 4))) as pool:
             for f in pool.imap(frame, [k / FPS for k in fr]): p.stdin.write(f.tobytes())
         p.stdin.close(); sys.exit(p.wait())
 if __name__ == "__main__": main(frame, HERE, END, DUR)
