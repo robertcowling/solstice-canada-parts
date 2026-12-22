@@ -5,9 +5,19 @@ HERE = os.path.dirname(os.path.abspath(__file__)); NY = os.path.join(HERE, "../n
 import importlib.util as iu
 _s = iu.spec_from_file_location("film", os.path.join(NY, "film.py")); N = iu.module_from_spec(_s); sys.modules["film"] = N; _s.loader.exec_module(N)
 import film2 as M
-from earth2 import earth
-from film import Lay, F, fade, track, GL, IR, IB, INK, CREAM, PINK, SUN, smooth, A, W, H
-V, END, DUR = .3, 44.3, 53.2; ez = lambda t, a, b: float(smooth(t, a, b)); PINKD = (214, 40, 108); J1 = dt.datetime(2026, 1, 1); JUN, DEC = dt.datetime(2026, 6, 21), dt.datetime(2026, 12, 21)
+from film import F, fade, track, GL, IR, IB, SUN, smooth, A, W, H
+from PIL import ImageDraw, ImageFilter
+sys.path.insert(0, HERE); _r = iu.spec_from_file_location("real", os.path.join(HERE, "real.py")); RE = iu.module_from_spec(_r); _r.loader.exec_module(RE); earth = RE.earth
+CREAM, CORAL, PLUM, SOFT = (246, 240, 228), (240, 160, 136), (22, 19, 36), (190, 184, 204); INK = CREAM; PINK = CORAL
+class Lay(N.Lay):                                                                   # cream type on dark plum labels, as in the solstice films
+    def text(s, xy, x, f, z, fill=CREAM, a="mm"): s.d.text(xy, x, font=F(f, z), fill=fill, anchor=a)
+    def pill(s, b, rad=26, fill=PLUM + (226,)): s.d.rounded_rectangle([int(v) for v in b], rad, fill=fill, outline=(120, 112, 140, 150), width=2)
+    def shade(s):                                                                   # a soft dark glow behind the words
+        g = Image.new("L", (W, H), 0); g.paste(s.im.getchannel("A")); g = g.filter(ImageFilter.GaussianBlur(16)).point(lambda v: min(200, int(v * 1.3))); b = Image.new("RGBA", (W, H), PLUM + (0,)); b.putalpha(g); b.alpha_composite(s.im); s.im = b
+def caps(im, t):
+    for (a, s), (b, _) in zip(CAPS, CAPS[1:]):
+        if s and (a + V - .08 if a else 0) <= t < b + V - .08: x = F(IB, 40).getlength(s); L = Lay(); L.pill((540 - x / 2 - 30, 1528, 540 + x / 2 + 30, 1608), 24); L.text((540, 1567), s, IB, 40); L.put(im, float(smooth(t, a + V - .1, a + V + .06)) if a else 1)
+V, END, DUR = .3, 44.3, 53.2; ez = lambda t, a, b: float(smooth(t, a, b)); PINKD = CORAL; J1 = dt.datetime(2026, 1, 1); JUN, DEC = dt.datetime(2026, 6, 21), dt.datetime(2026, 12, 21)
 S = json.load(open(os.path.join(HERE, "series.json"))); CUM = {n: np.concatenate([[0], np.cumsum(S[n])]) for n in S}      # hours of daylight, day by day
 UT, MI = (-156.79, 71.29), (-80.19, 25.76); FINE = (("alaska_z6", 640), ("useast_z6", 640)); CU, CM = (232, 985), (790, 1420)
 WIDE = (-112., 51.5, 930.)
@@ -24,7 +34,7 @@ def view(t, sc):
 CUT = [(0, 0), (15.5, 1), (20.8, 2), (30.8, 3), (38.2, 4)]
 def pill(im, xy, ll, c, name, big, al, col=INK, w=370, z=68):
     if al < .01: return
-    x, y, _ = xy(*ll); L = Lay(); L.d.line([(x, y), c], fill=CREAM, width=4); L.pill((c[0] - w / 2, c[1] - 74, c[0] + w / 2, c[1] + 74), 28); L.text((c[0], c[1] - 40), name, IB, 36); L.text((c[0], c[1] + 24), big, GL, z, col); L.d.ellipse((x - 13, y - 13, x + 13, y + 13), fill=PINK, outline=CREAM, width=4); L.put(im, al)
+    x, y, _ = xy(*ll); L = Lay(); L.d.line([(x, y), c], fill=CREAM + (200,), width=3); L.pill((c[0] - w / 2, c[1] - 74, c[0] + w / 2, c[1] + 74), 28); L.text((c[0], c[1] - 40), name, IB, 36); L.text((c[0], c[1] + 24), big, GL, z, col); L.d.ellipse((x - 13, y - 13, x + 13, y + 13), fill=PINK, outline=CREAM, width=4); L.put(im, al)
 TITLES = [(-1, 5.7, ["No sunrise until", "January 23"], 126), (5.95, 9.2, ["More daylight", "than Miami"], 134), (9.5, 15.3, ["Utqiagvik,", "Alaska"], 124), (15.7, 20.7, ["December:", "no sun at all"], 128), (21.0, 27.0, ["In summer it", "never sets"], 130), (27.2, 30.7, ["Miami still", "gets dark"], 130), (38.4, END + .3, ["That's daylight,", "not sunshine"], 124)]
 CAPS = [(0, "This American town won't see the sun again"), (2.78, "until the twenty-third of January."), (5.6, "And it still gets more daylight than Miami."), (9.0, "This is Utqiagvik,"), (10.6, "at the very top of Alaska."), (13.25, "You might know it as Barrow."), (15.35, "In December, the sun never comes up."), (18.05, "Miami gets ten and a half hours."), (20.65, "But from the eleventh of May,"), (22.7, "the sun doesn't set."), (24.2, "Not once, until August."), (26.75, "Miami's longest day?"), (28.55, "Under fourteen hours."),
         (30.65, "Add up every day of 2026,"), (33.9, "and Alaska wins."), (35.0, "By a hundred and forty-nine hours."), (38.1, "That's daylight, mind you."), (40.2, "Not sunshine."), (41.55, "And definitely not warmth."), (43.9, None)]
@@ -43,10 +53,15 @@ def deco(im, xy, t, sc):
         if k > 0: z = int(188 * (.8 + .2 * k)); s = f"{round(149 * k)} hours"; ws, wp = F(GL, z).getlength(s), F(IB, int(z * .8)).getlength("+"); x0 = 540 - (ws + wp + 10) / 2; L = Lay(); L.text((x0, 322), "+", IB, int(z * .8), PINKD, a="lm"); L.text((x0 + wp + 10, 312), s, GL, z, a="lm"); L.text((540, 445), "more for Alaska: over six whole days", IB, 42); L.put(im, min(1, k * 2))
     return im
 def scene(t, sc): im, xy = view(t, sc); return deco(im, xy, t, sc)
-_pi = os.path.join(HERE, "print", "utqiagvik-framed.png")
-if os.path.exists(_pi): N.printim = lambda: (lambda im: im.crop(im.getbbox()))(Image.open(_pi).convert("RGBA"))
+def ctabg(): yy = np.linspace(0, 1, H)[:, None, None]; return Image.fromarray(((RE.BG0 * (1 - yy) + RE.BG1 * yy) * np.ones((H, W, 1))).astype(np.uint8)).convert("RGBA")
+def cta(im, t):
+    a = ez(t, 0, .8)
+    if a <= 0: return
+    bg = N.cached("cta", ctabg); im.alpha_composite(Image.merge("RGBA", bg.split()[:3] + (Image.new("L", (W, H), int(255 * a)),))); fr = N.cached("print", lambda: Image.open(os.path.join(HERE, "print", "utqiagvik-dusk-framed.png")).convert("RGBA"))
+    u = float(1 - (1 - smooth(t, .2, 1.6)) ** 2); hh = int(890 * (1 + .025 * t / 8)); ww = int(hh * fr.width / fr.height); y = int(980 - hh / 2 + 90 * (1 - u)); L = Lay(); m = Image.new("L", (W, H), 0); ImageDraw.Draw(m).rectangle((540 - ww // 2 + 8, y + 22, 540 + ww // 2 + 8, y + hh + 26), fill=170); L.im.paste((6, 5, 14), (0, 0), m.filter(ImageFilter.GaussianBlur(24))); L.im.alpha_composite(fr.resize((ww, hh), Image.LANCZOS), (540 - ww // 2, y)); L.put(im, u)
+    L = Lay(); L.text((540, 296), "Your whole year,", GL, 100); L.text((540, 402), "in light", GL, 100, CORAL); L.put(im, ez(t, .5, 1.1)); L = Lay(); L.text((540, 1484), "A Year of Skies: any place, any year from 1940", IB, 36); L.d.rounded_rectangle((290, 1522, 790, 1622), 50, fill=CREAM); L.text((540, 1571), "warmsector.com", IB, 46, PLUM); L.put(im, ez(t, 2.5, 3.1))
 def frame(t):
-    if t > END + .95: im = N.cached("cta", N.ctabg).copy()
+    if t > END + .95: im = N.cached("cta", ctabg).copy()
     else:
         k = max(i for i, c in enumerate(CUT) if c[0] <= t); im = scene(t, CUT[k][1]); u = (t - CUT[k][0]) / .5
         if k and u < 1: im = Image.blend(scene(t, CUT[k - 1][1]), im, float(smooth(u, 0, 1)))
@@ -54,7 +69,7 @@ def frame(t):
         al = fade(t, a_, b_, .35, .25)
         if al > 0:
             L = Lay()
-            for i, s in enumerate(rows): L.text((540, 288 + i * z * (1.1 if rows[0][0] == 'U' else .96)), s, GL, z)
-            L.put(im, al)
-    N.cta(im, t + 55.7 - END); L = Lay(); L.text((540, 190), "warmsector.com", IB, 30); L.put(im, 1 - ez(t, END, END + .5)); M.caps(im, t, CAPS, V); return np.asarray(im.convert("RGB"))
+            for i, s in enumerate(rows): L.text((540, 288 + i * z * (1.1 if rows[0][0] == 'U' else .96)), s, GL, z, CORAL if i else CREAM)
+            L.shade(); L.put(im, al)
+    cta(im, t - END); L = Lay(); L.text((540, 190), "warmsector.com", IB, 30, SOFT); L.put(im, 1 - ez(t, END, END + .5)); caps(im, t); return np.asarray(im.convert("RGB"))
 if __name__ == "__main__": M.main(frame, HERE, END, DUR)
