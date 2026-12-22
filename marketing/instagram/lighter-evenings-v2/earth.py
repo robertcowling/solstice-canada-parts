@@ -115,7 +115,7 @@ S_DIR = ([-1.0, -.6, 0, 1, 3, 6, 12, 25], [(0, 0, 0), (.30, .07, .04), (1.05, .3
 S_AMB = ([-18, -10, -6, -3, 0, 5, 15], [(.030, .021, .046), (.040, .027, .058), (.075, .045, .085), (.13, .072, .12), (.24, .15, .20), (.34, .27, .32), (.36, .33, .38)])
 S_HAZE = ([-18, -10, -6, -3, -.5, 2, 6, 15], [(.045, .028, .062), (.085, .046, .095), (.25, .115, .17), (.62, .26, .25), (.95, .47, .33), (.95, .60, .46), (.80, .64, .58), (.66, .63, .66)])
 
-def shade(cam, day, m, T=0.0, SS=2, scale=1.0, sun_disc=1.0, lights=1.0, tau=.062, expo=1.25, ghosts=None, wave=1.0, skyw=.30, skyk=1.0, glint=1.0, seaq=220.0, tint=None):
+def shade(cam, day, m, T=0.0, SS=2, scale=1.0, sun_disc=1.0, lights=1.0, tau=.062, expo=1.25, ghosts=None, wave=1.0, skyw=.30, skyk=1.0, glint=1.0, seaq=220.0, tint=None, grain=.010, lift=1.0, deep=0.0):
     """One frame. T is film time (moves the sea). ghosts: earlier sun directions to leave in the sky."""
     c, R, U, F, f, cy = cam; w, h = int(W * scale * SS), int(H * scale * SS); q = 1 / (scale * SS)
     A, B = grids(); S = sun_vec(day, m).astype(np.float32); f32 = np.float32
@@ -212,7 +212,7 @@ def shade(cam, day, m, T=0.0, SS=2, scale=1.0, sun_disc=1.0, lights=1.0, tau=.06
     # lens bloom, soft filmic curve, warm grade
     s = scale; br = np.maximum(im - .85, 0); im = im + cv2.GaussianBlur(br, (0, 0), 10 * s) * .35 + cv2.GaussianBlur(br, (0, 0), 46 * s) * .30
     im = 1 - np.exp(-im * expo * 1.35); im = np.clip(im, 0, 1) ** (1 / 1.95)
-    l = im.mean(-1, keepdims=True); im = im + (1 - sm(l, 0, .55)) * A3(.040, .012, .042); im = l + (im - l) * 1.08
+    l = im.mean(-1, keepdims=True); im = im + (1 - sm(l, 0, .55)) * A3(.040, .012, .042) * lift; im = im + deep * (im * im * (3 - 2 * im) - im) if deep else im; l = im.mean(-1, keepdims=True); im = l + (im - l) * 1.08
     yy, xx = np.mgrid[0:im.shape[0], 0:im.shape[1]].astype(np.float32); vg = ((xx / im.shape[1] - .5) ** 2 + (yy / im.shape[0] - .5) ** 2 * .7)[..., None]; im = im * (1 - .30 * vg)
-    im = im + np.random.default_rng(int(T * 30) + 1).normal(0, .010, im.shape[:2])[..., None].astype(np.float32)
+    im = im + np.random.default_rng(int(T * 30) + 1).normal(0, grain, im.shape[:2])[..., None].astype(np.float32)
     return np.clip(im * 255, 0, 255).astype(np.uint8)

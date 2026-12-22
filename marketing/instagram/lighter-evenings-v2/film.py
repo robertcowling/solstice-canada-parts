@@ -43,7 +43,8 @@ CAM = {0: (O, (54.9, -4.0, -8, 46, .37, 34, 1130), (53.9, -2.8, 4, 42, .255, 34,
        9: (O, (54.0, -2.4, -6, 44, .32, 34, 1130), (53.6, -1.8, 4, 41, .26, 34, 1130))}
 def scene(i, t):
     k, a, b = CAM[i]; u = (t - CUT[i]) / (CUT[i + 1] - CUT[i]); u = .75 * u + .25 * ez(u)
-    return (orbit if k == O else eye)(*mix(a, b, u)), (dict(skyw=.42, glint=.42, seaq=330.) if k == E else {})
+    clear = dict(grain=.003, lift=.25)                          # no veil: clean air, true darks, crisp ground
+    return (orbit if k == O else eye)(*mix(a, b, u)), (dict(skyw=.42, glint=.42, seaq=330., tau=.030, deep=.30, expo=1.35, **clear) if k == E else dict(tau=.012, deep=.45, expo=1.55, **clear))
 def plate(t, scale=1.0, SS=2):
     def one(i):
         if i == SLIDE: return np.zeros((int(H * scale), int(W * scale), 3), np.uint8)        # drawn in compose.py
