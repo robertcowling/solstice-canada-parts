@@ -1,0 +1,30 @@
+name: render-lighter-evenings
+on:
+  push:
+    branches: [lighter-evenings]
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: {m: "${{ steps.a.outputs.m }}", mode: "${{ steps.a.outputs.mode }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - id: a
+        run: python marketing/instagram/lighter-evenings-v2/job.py >> "$GITHUB_OUTPUT"
+  part:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix: {i: "${{ fromJSON(needs.plan.outputs.m) }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q numpy pillow opencv-python-headless imageio-ffmpeg
+      - run: |
+          mkdir out; cd marketing/instagram/lighter-evenings-v2
+          if [ "${{ needs.plan.outputs.mode }}" = full ]; then python film.py --chunk ${{ matrix.i }} 20 "$GITHUB_WORKSPACE/out/$(printf p%02d.mp4 ${{ matrix.i }})"
+          else python film.py --stills "$GITHUB_WORKSPACE/out" 1 2 ${{ matrix.i }}; fi
+      - uses: actions/upload-artifact@v4
+        with: {name: "part-${{ matrix.i }}", path: out/*, retention-days: 3}
