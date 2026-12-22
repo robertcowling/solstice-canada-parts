@@ -26,9 +26,9 @@ def when(i, t):
     if i == 0: return D22, 21 * 60 + 5 + 205 * u()             # dusk crosses the country: 4:05pm in New York to 4:30pm in Los Angeles
     if i == 1: return D8, 21 * 60 + 14 + 14.45 * soft(u(0, 1.2))
     if i == 2: return D4, 24 * 60 + 33 + 10.45 * soft(u(0, 1.0))
-    if i == 3: return D22, 21 * 60 + 8 + 14 * u()
+    if i == 3: return D22, 21 * 60 + 54 + 14 * u()          # the Sun low over the edge, clear of the words
     if i == 4: return D22, 17 * 60
-    if i == 5: return J4, 12 * 60 + 6 + 14.3 * soft(u(0, .8))
+    if i == 5: return J4, 12 * 60 + 6 + 14.45 * soft(u(0, 1.5))
     if i == 6: return J31, 21 * 60 + 40 + 205 * u()
 O, EY = "orbit", "eye"
 #    kind  region  from (lat, lon, heading, tilt, distance, fov, cy) or (lat, lon, height, azimuth, elevation, fov, cy)      to
@@ -41,7 +41,7 @@ CAM = {0: (O, "N", (37.5, -95.5, 0, 31, .74, 42, 1190), (37.8, -97.5, 0, 31, .70
 CLEAR = dict(grain=.003, lift=.25)
 def scene(i, t):
     k, reg, a, b = CAM[i]; u = ln(t, CUT[i] - X / 2, CUT[i + 1] + X / 2); q = tuple(p + (r - p) * u for p, r in zip(a, b))      # one steady speed, no start or stop
-    kw = dict(skyw=.42, glint=.42, seaq=330., tau=.030, deep=.30, expo=1.35, **CLEAR) if k == EY else dict(tau=.012, deep=.40, expo=1.45 if i in (0, 6) else 1.6, glint=.38, wave=.45, **CLEAR)
+    kw = dict(skyw=.42, glint=.42, seaq=330., wave=.25, lights=.4, tau=.030, deep=.30, expo=1.35, **CLEAR) if k == EY else dict(tau=.012, deep=.40, expo=1.45 if i in (0, 6) else 1.6, glint=.38, wave=.2, **CLEAR)
     return (orbit if k == O else eye)(*q), reg, kw
 def plate(t, scale=1.0, SS=2):
     def one(i):

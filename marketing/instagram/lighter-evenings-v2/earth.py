@@ -75,6 +75,9 @@ class Grid:
         c_ = np.asarray(Image.open(os.path.join(D, "clouds.jpg")).convert("L"), np.float32) / 255; ch, cw = c_.shape
         xx = (lon0 + (np.arange(wid) + .5) / ppd + 180) / 360 * cw - .5; yy = (90 - lat1 + (np.arange(hgt) + .5) / ppd) / 180 * ch - .5; X, Y = np.meshgrid(xx.astype(np.float32), yy.astype(np.float32))
         cl = cv2.remap(c_, X, Y, cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP); far = cv2.GaussianBlur(cv2.dilate((land > .5).astype(np.float32)[::4, ::4], np.ones((3, 3))), (0, 0), .55 * ppd / 4)
+        if k == "U":                                                                                     # clear water around the two close-ups
+            lo_ = lon0 + (np.arange(wid) + .5) / ppd; la_ = (lat1 - (np.arange(hgt) + .5) / ppd)[:, None]
+            for a0, a1, b0, b1 in ((-126, -110, 22, 42), (-82, -64, 33, 48)): cl = cl * (1 - sm(lo_, a0 - 4, a0) * (1 - sm(lo_, a1, a1 + 4)) * sm(la_, b0 - 4, b0) * (1 - sm(la_, b1, b1 + 4)))
         cl = np.clip(cl, 0, 1) * (.8 if k == "U" else 0) * (1 - np.clip(cv2.resize(far, (wid, hgt)) * 1.6, 0, 1))               # cloud out at sea only, so the coast stays clear
         lum = ngt.max(-1); L = np.clip((lum - .30) / .7, 0, 1) ** 1.6 * np.clip(land * 1.5, 0, 1)
         lin = day ** 2.0
