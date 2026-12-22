@@ -43,10 +43,10 @@ def pill(im, xy, ll, c, name, big, al, col=INK, w=350):
 CL, CP = (838, 690), (232, 1230)
 def sunset(t):
     """Two suns set at the same speed: the path is flatter at Lerwick (90 minus latitude), so the sun takes longer to go."""
-    W, H = 1080, 1920; X, Y = np.meshgrid(np.arange(W, dtype=np.float32), np.arange(H, dtype=np.float32)); hz = 1120.; r = 72.; q = np.clip((Y - 520) / (hz - 520), 0, 1)[..., None]
-    A = N.A; img = A(254, 216, 226) * (1 - q) + A(255, 206, 158) * q; u = max(0., t - 31.6) * 94; sy = []
-    for cx0, la in ((60, 50.118), (590, 60.155)):
-        a = math.radians(90 - la); h0 = 250.; s = min(u, (h0 + r) / math.sin(a)); x0 = cx0 + (0 if la < 55 else -10) + 40; x, y = x0 + s * math.cos(a), hz - h0 + s * math.sin(a); sy.append((x0, hz - h0, x, y, a, s >= (h0 + r) / math.sin(a) - 9))
+    W, H = 1080, 1920; X, Y = np.meshgrid(np.arange(W, dtype=np.float32), np.arange(H, dtype=np.float32)); hz = 1120.; r = 60.; q = np.clip((Y - 520) / (hz - 520), 0, 1)[..., None]
+    A = N.A; img = A(254, 216, 226) * (1 - q) + A(255, 206, 158) * q; u = max(0., t - 31.6) * 72; sy = []
+    for cx0, la in ((90, 50.118), (580, 60.155)):
+        a = math.radians(90 - la); h0 = 170.; s = min(u, (h0 + r) / math.sin(a)); x0 = cx0 + (0 if la < 55 else -10) + 40; x, y = x0 + s * math.cos(a), hz - h0 + s * math.sin(a); sy.append((x0, hz - h0, x, y, a, s >= (h0 + r) / math.sin(a) - 9))
         d = np.hypot(X - x, Y - y); half = np.clip((X - 540 if la > 55 else 540 - X) + .5, 0, 1); up = np.clip(hz - Y + .5, 0, 1) * half; vis = np.clip((hz + r - y) / (2 * r), 0, 1)
         g = (np.exp(-np.clip(d - r, 0, None) / 120) * up * .85 * vis)[..., None]; img = img * (1 - g) + A(255, 236, 170) * g; k = (np.clip(r - d + .5, 0, 1) * up)[..., None]; v = np.clip((Y - y + r) / (2 * r), 0, 1)[..., None]; img = img * (1 - k) + (A(255, 206, 84) * (1 - v) + A(255, 104, 128) * v) * k
         dep = np.clip(Y - hz, 0, None); wv = np.sin(dep * .30 + 5 * np.sqrt(dep) - t * 2.6 + 1.1 * np.sin(X * .019 + t * .9 + dep * .05)); sea = np.clip(Y - hz + .5, 0, 1) * half; b = np.clip(dep / 700, 0, 1)[..., None]; col = A(150, 122, 206) * (1 - b) + A(62, 74, 168) * b
