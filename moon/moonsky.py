@@ -10,7 +10,7 @@ BOX = dict(world=(-180, 180, -90, 90, 30), uk=(-12, 8, 48, 62, 128), aus=(110, 1
 RISE = .178                                        # geocentric altitude of the Moon's centre when its upper edge clears a sea horizon (parallax 61.5', radius 17', refraction 34')
 A3 = lambda *c: np.array(c, f32)
 #          night tint     ambient          moonlit tint     edge silver      edge honey       city lights      air/limb         dusk             day tint
-PAL = dict(uk=dict(night=(.40, .36, .66), base=(.036, .028, .074), moon=(.80, .82, 1.12), silver=(.92, .95, 1.15), honey=(1.10, .66, .28), city=(1.35, .96, .50), air=(.34, .30, .72), dusk=(.62, .30, .42), day=(.98, .90, 1.10), sea=(.034, .036, .105), glint=(.62, .68, 1.0), sat=.30, top=(.018, .010, .040), bot=(.040, .026, .085)),
+PAL = dict(uk=dict(night=(.40, .36, .66), base=(.036, .028, .074), moon=(.80, .82, 1.12), silver=(.92, .95, 1.15), honey=(1.10, .66, .28), city=(1.35, .96, .50), air=(.27, .25, .52), dusk=(.62, .30, .42), day=(.98, .90, 1.10), sea=(.034, .036, .105), glint=(.62, .68, 1.0), sat=.30, top=(.018, .010, .040), bot=(.040, .026, .085)),
            au=dict(night=(.56, .34, .50), base=(.050, .024, .058), moon=(1.05, .84, .92), silver=(1.05, .96, 1.05), honey=(1.20, .64, .26), city=(1.40, .94, .46), air=(.52, .28, .58), dusk=(1.0, .34, .30), day=(1.18, .92, .86), sea=(.050, .032, .092), glint=(.92, .72, .86), sat=1.25, top=(.024, .009, .034), bot=(.062, .024, .070)))
 def sm(x, a, b): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 def pt(la, lo): return np.array([math.cos(r(la)) * math.cos(r(lo)), math.cos(r(la)) * math.sin(r(lo)), math.sin(r(la))])
@@ -87,7 +87,7 @@ def frame(cam, h, T, pal="uk", cloud=None, SS=1.25, scale=1., edge=1., lift=1., 
         px = np.maximum(fp, 1e-5) * 111000; gx, gy = cv2.Sobel(e, cv2.CV_32F, 1, 0, scale=.125), cv2.Sobel(e, cv2.CV_32F, 0, 1, scale=.125); ex = np.clip(2.5 + 7 * sm(np.log2(px / 250), 0, 4), 2.5, 10); sh = np.clip((gx * .75 + gy * .66) / px * ex * -1.5, -.8, 1.1)[..., None]
         lum = dy.mean(-1, keepdims=True); g = np.clip(lum + (dy - lum) * p_["sat"], 0, 1) ** .72
         dark = (g * p_["night"] * .27 + p_["base"] * .8) * (1 + 1.1 * sh); lit = (g ** 1.25) * p_["moon"] * 1.30 * lift * (1 + 1.25 * sh) + p_["base"]; day = g * p_["day"] * .82 * (1 + .55 * sh) + A3(.03, .025, .05)
-        gl = dark * (1 - ml) + lit * ml; gl = gl * (1 - .34 * D_) + day * .34 * D_ * (.45 + .75 * ml) + lit * ml * D_ * .30; gl = gl + p_["honey"] * warm * g * .42
+        gl = dark * (1 - ml) + lit * ml; gl = gl * (1 - .34 * D_) + day * .34 * D_ * (.45 + .75 * ml) + lit * ml * D_ * .52; gl = gl + p_["honey"] * warm * g * .42
         dep = np.clip(-e / 6000, 0, 1)[..., None]; shelf = np.exp(-np.clip(-e, 0, None) / 130)[..., None]; sn = p_["sea"] * (1 - .55 * dep) + p_["sea"] * shelf * .8
         C0 = c / math.sqrt(cc); ax = np.cross(Mo, C0); ax = (ax / (np.linalg.norm(ax) + 1e-9)).astype(f32); sd_ = sum(P[i] * ax[i] for i in range(3)); dist = math.sqrt(cc) - 1; wd = .16 * min(dist, 1.2) + .012; ku = 26 / wd
         gls = nz(noise(5, 1), sd_ * ku * .9 + T * 1.5, np.radians(ma) * ku * 4.2 - T * 5) * .6 + nz(noise(9, 2), sd_ * ku * .5 - T, np.radians(ma) * ku * 2.6 + T * 3) * .5; gls = sm(gls, -.2, 1.7)
@@ -101,8 +101,8 @@ def frame(cam, h, T, pal="uk", cloud=None, SS=1.25, scale=1., edge=1., lift=1., 
         nl = (1 - sm(alt, -7, 3))[..., None]; bl = cv2.GaussianBlur(lt, (0, 0), 2.6 * SS)[..., None]; bb = cv2.GaussianBlur(lt, (0, 0), 9 * SS)[..., None]; far = .55 + .45 * float(sm(math.log2(max(fm, 1e-4) / .008), 0, 3)); lights = (lt[..., None] * p_["city"] + bl * p_["city"] * A3(.38, .28, .19) + bb * p_["city"] * A3(.24, .16, .10)) * nl * .78 * far
         if cloud is not None:
             lo_, mi, hi = [np.asarray(a, f32) for a in cloud(lon, lat)]; uu, vv = lon * np.cos(np.radians(54)) * 26, lat * 26; tx = nz(fluff(), uu + T * 3.0, vv) * .6 + nz(fluff(), uu * 2.3 + T * 4.5, vv * 2.3 + 90) * .4; wisp = nz(fluff(), uu * .5 + T * 6, vv * 2.6 + 400)
-            body = lambda cvr, tx, s: np.where(cvr > .02, sm(tx, 1 - cvr * 1.12 - s, 1 - cvr * 1.12 + s), 0).astype(f32)
-            A = body(lo_, tx, .22); B = body(mi, tx * .5 + .5 * nz(fluff(), uu * 1.4 - 300, vv * 1.4 + T), .30); C_ = body(hi, wisp, .45); o_ = 1 - (1 - .93 * A) * (1 - .62 * B) * (1 - .36 * C_); dens = np.clip(A * .9 + B * .5 + C_ * .30, 0, 1.4)
+            body = lambda cvr, tx, s: (sm(tx, 1 - cvr * 1.12 - s, 1 - cvr * 1.12 + s) * sm(cvr, .02, .30)).astype(f32)
+            A = body(lo_, tx, .22); B = body(mi, tx * .5 + .5 * nz(fluff(), uu * 1.4 - 300, vv * 1.4 + T), .30); C_ = body(hi, wisp, .62); o_ = 1 - (1 - .93 * A) * (1 - .62 * B) * (1 - .30 * C_); dens = np.clip(A * .9 + B * .5 + C_ * .30, 0, 1.4)
             sd = cv2.GaussianBlur(dens, (0, 0), 5 * SS); rl = np.clip((cv2.Sobel(sd, cv2.CV_32F, 1, 0, scale=.125) * -.75 + cv2.Sobel(sd, cv2.CV_32F, 0, 1, scale=.125) * -.66) * 26, -.55, .8); cl_ = (p_["moon"] * (.26 + .22 * tx[..., None] + .16 * rl[..., None]) * (.35 + .65 * ml) + p_["base"]) * (1 - .3 * D_) + p_["day"] * .30 * D_
             lights = lights * (1 - .92 * o_[..., None]) + bb * o_[..., None] * p_["city"] * .05 * nl; gnd = gnd * (1 - o_[..., None]) + cl_ * o_[..., None]
         gnd = gnd + lights + ed

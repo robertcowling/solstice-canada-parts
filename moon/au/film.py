@@ -40,10 +40,18 @@ def ball(t):
         a = ramp(t, UP, UP + 1.7); v = ramp(t, DOWN - .1, DOWN + 1.4); up = 1 - (1 - np.clip((t + .3) / (UP + .9), 0, 1)) ** 1.5
         return 540, (1215 - 145 * up) * (1 - a) + 985 * a - 1700 * v, 405 + 10 * up + 5 * a + 8 * np.clip((t - UP) / 3, 0, 1), 1 - .72 * ez(t / (l3 - .6)), -121
     if t > l5 + .1: v = ramp(t, l6 - .3, l6 + 1.6); a = 1 - ramp(t, l5 + .1, l5 + 1.9); u = np.clip((t - l5) / (l6 - l5), 0, 1.3); return 540, (1060 - 60 * u - 1500 * a) * (1 - v) + 985 * v, 330 + 75 * v + 4 * max(0, t - l6), .10, -140 - 4 * u
+def glitter(im, x, r, earth, t, tint, scale):
+    """The Moon's path of light on the sea below it: broken, sideways-stretched sparkle, only where the picture is sea."""
+    h, w = earth.shape; im = im.astype(np.float32); top = int(np.argmax(earth[:, int(np.clip(x, 0, w - 1))] > .5))
+    if top <= 0 or top >= h - 4: return im
+    Y, X = np.mgrid[0:h, 0:w].astype(np.float32); d = (Y - top) / scale; k = np.exp(-((X - x) / (r * (.30 + np.clip(d, 0, None) / 900))) ** 2) * np.clip(d / 10, 0, 1) * np.exp(-np.clip(d, 0, None) / 420) * earth; sea = cv2.GaussianBlur(np.clip((im[..., 2] - im[..., 0] - 14) / 30, 0, 1), (0, 0), 1.2 * scale); q = 1 / scale / (.35 + np.clip(d, 0, None) / 420)
+    n = S.nz(S.noise(2.2, 21), (X - x) * q * .55 + t * 9, (Y - top) * q * 2.4 - t * 6) + S.nz(S.noise(2.2, 22), (X - x) * q * .8 - t * 11, (Y - top) * q * 3.1 + t * 4); sp = np.clip(n * .5 + .15, 0, 2) ** 1.6
+    return im + (k * sea * (.22 + .95 * sp))[..., None] * (np.array((255, 236, 226), np.float32) * (1 - tint) + np.array((255, 178, 84), np.float32) * tint) * .62
 def frame(t, SS=1.25, scale=1.):
     c = cam(t); b = ball(t); im = S.frame(c, hours(t), t, "au", None, SS=SS, scale=scale, lift=.62)
     if b is None: return im
     x, y, r, tint, roll = (float(v) for v in b); m = 1 - S.mask(c, 1., scale)
+    im = glitter(im, x * scale, r * scale, 1 - m, t, tint, scale)
     return np.clip(B.draw(im, x * scale, y * scale, r * scale, tint=tint, glow=1.0, mask=m, roll=roll) + .5, 0, 255).astype(np.uint8)
 if __name__ == "__main__":
     a = sys.argv[1:]
