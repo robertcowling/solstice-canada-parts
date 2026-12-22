@@ -1,4 +1,4 @@
-"""film.py: the globe shots of the recut, as clean plates. One new picture about every three seconds, each cut on a phrase.
+"""film.py: the globe shots of the recut, as clean plates. One flowing shot for each thought, about five seconds, cut on the phrase.
 
     py film.py --stills OUT SCALE SS t t t     look at frames
     py film.py --chunk I N OUT.mp4             one part, for the GitHub runners"""
@@ -8,9 +8,9 @@ import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../v2"))
 from earth import eye, orbit, project, pt, shade, daynum, W, H  # noqa: E402
-FPS = 30; X = .3                                               # X: dissolve, centred on each cut
-#       0    1     2    3    4      5      6     7     8      9     10    11    12     13 = the print
-CUT = [0.0, 3.35, 5.9, 9.5, 12.95, 15.75, 18.2, 21.1, 24.05, 29.35, 32.5, 35.0, 37.65, 40.6]; SLIDE, LAST = 8, 13
+FPS = 30; X = .5                                               # X: dissolve, centred on each cut
+#      dusk sunset 22Dec 8am   sunrise noon slider light  Jan   bars  the print
+CUT = [0.0, 3.9, 10.95, 15.1, 18.3, 24.5, 27.9, 33.85, 37.5, 43.4, 46.8]; SLIDE, LAST = 6, 10
 PLATE_END = CUT[LAST] + X; N = int(round(PLATE_END * FPS))
 D = lambda y, m, d: daynum(date(y, m, d))
 D1, D13, D22, D30, J15, J31 = D(2026, 12, 1), D(2026, 12, 13), D(2026, 12, 22), D(2026, 12, 30), D(2027, 1, 15), D(2027, 1, 31)
@@ -21,33 +21,29 @@ def soft(x): return 1 - (1 - x) ** 1.8                          # quick away, ea
 def mix(a, b, u): return tuple(p + (q - p) * u for p, q in zip(a, b))
 def when(i, t):
     """(day number, UTC minute) in shot i at film time t. The titles read their dates and clocks from here."""
-    if i == 0: return D22, 15 * 60 + 25 + 100 * ln(t, -.3, 3.6)
-    if i in (1, 2): return D13, 15 * 60 + 21 + 30 * soft(ln(t, 3.3, 8.45))
-    if i == 3: return D22, 15 * 60 + 36 + 18 * soft(ln(t, 9.4, 11.5))
-    if i == 4: return D13 + 17 * ez(ln(t, 13.1, 15.1)), 8 * 60
-    if i in (5, 6): return D30, 7 * 60 + 36 + 30 * soft(ln(t, 15.7, 20.1))
-    if i == 7: return D1, 720
-    if i == 8: return D1 + 45 * ez(ln(t, 24.3, 28.5)), 720
-    if i in (9, 10): return D13 + 49 * ln(t, 29.6, 34.6), 16 * 60 + 47
-    if i == 11: return J31, 16 * 60 + 47
-    if i == 12: return D30 + 32 * ez(ln(t, 37.8, 39.6)), 7 * 60 + 40
+    if i == 0: return D22, 15 * 60 + 32 + 82 * ln(t, -.3, 4.2)
+    if i == 1: return D13, 15 * 60 + 33 + 18 * soft(ln(t, 3.7, 9.6))
+    if i == 2: return D22, 15 * 60 + 44 + 10 * soft(ln(t, 10.8, 13.9))
+    if i == 3: return D13 + 17 * ez(ln(t, 15.1, 17.7)), 8 * 60
+    if i == 4: return D30, 7 * 60 + 46 + 20 * soft(ln(t, 18.2, 23.4))
+    if i == 5: return D1, 720
+    if i == 6: return D1 + 45 * ez(ln(t, 28.1, 33.0)), 720
+    if i in (7, 8): return D13 + 49 * soft(ln(t, 33.9, 41.0)), 16 * 60 + 47
+    if i == 9: return D30 + 32 * ez(ln(t, 43.5, 46.2)), 7 * 60 + 40
 O, E = "orbit", "eye"
 #    kind  from (lat, lon, heading, tilt, distance, fov, cy) or (lat, lon, height, azimuth, elevation, fov, cy)       to
-CAM = {0: (O, (54.9, -4.2, -10, 47, .40, 34, 1130), (53.6, -2.4, 6, 41, .235, 34, 1130)),
-       1: (O, (51.75, -.2, -78, 60, .085, 40, 1060), (51.6, -.5, -66, 56, .058, 40, 1060)),
-       2: (E, (54.2, 5.2, .040, 232, -10.4, 46, 900), (53.3, 3.4, .030, 232, -9.2, 46, 900)),
-       3: (O, (51.7, -1.6, 28, 50, .165, 38, 1080), (51.6, -.6, 8, 45, .115, 38, 1080)),
-       4: (O, (54.2, -2.8, 14, 44, .33, 34, 1130), (53.3, -1.4, 0, 41, .235, 34, 1130)),
-       5: (O, (52.6, -2.6, 118, 62, .11, 40, 1080), (51.9, -1.0, 104, 60, .078, 40, 1080)),
-       6: (E, (54.3, -7.4, .048, 132, -10.6, 46, 900), (53.4, -5.6, .038, 131, -9.6, 46, 900)),
-       7: (O, (52.2, -3.2, -16, 46, .22, 36, 1080), (53.2, -2.2, 4, 40, .27, 36, 1080)),
-       9: (E, (54.4, 3.6, .036, 236, -9.8, 46, 900), (53.4, 2.0, .029, 238, -9.0, 46, 900)),
-       10: (O, (54.6, -5.0, 10, 45, .36, 34, 1130), (53.8, -3.2, -4, 41, .26, 34, 1130)),
-       11: (O, (51.75, .4, -40, 58, .10, 40, 1080), (51.6, -.1, -24, 52, .075, 40, 1080)),
-       12: (O, (54.0, -2.4, -6, 44, .32, 34, 1130), (53.6, -1.8, 4, 41, .26, 34, 1130))}
+CAM = {0: (O, (54.9, -4.0, -8, 46, .37, 34, 1130), (53.9, -2.8, 4, 42, .255, 34, 1130)),
+       1: (E, (54.6, 6.4, .095, 236, -19.5, 46, 900), (53.3, 3.4, .031, 232, -9.3, 46, 900)),
+       2: (O, (51.7, -1.5, 24, 49, .165, 38, 1080), (51.6, -.6, 8, 45, .120, 38, 1080)),
+       3: (O, (54.1, -2.7, 12, 44, .32, 34, 1130), (53.5, -1.7, 2, 42, .255, 34, 1130)),
+       4: (E, (54.7, -8.6, .095, 127, -19.5, 46, 900), (53.4, -5.6, .038, 131, -9.7, 46, 900)),
+       5: (O, (52.4, -3.0, -12, 45, .225, 36, 1080), (53.1, -2.3, 3, 41, .265, 36, 1080)),
+       7: (E, (54.4, 3.6, .036, 236, -9.8, 46, 900), (53.4, 2.0, .029, 238, -9.0, 46, 900)),
+       8: (O, (54.7, -5.0, 10, 45, .36, 34, 1130), (52.5, -1.6, -8, 45, .175, 36, 1100)),
+       9: (O, (54.0, -2.4, -6, 44, .32, 34, 1130), (53.6, -1.8, 4, 41, .26, 34, 1130))}
 def scene(i, t):
     k, a, b = CAM[i]; u = (t - CUT[i]) / (CUT[i + 1] - CUT[i]); u = .75 * u + .25 * ez(u)
-    return (orbit if k == O else eye)(*mix(a, b, u)), (dict(skyw=.42, glint=.42, seaq=330.) if k == E else dict(seaq=700.) if i in (1, 5, 11) else {})
+    return (orbit if k == O else eye)(*mix(a, b, u)), (dict(skyw=.42, glint=.42, seaq=330.) if k == E else {})
 def plate(t, scale=1.0, SS=2):
     def one(i):
         if i == SLIDE: return np.zeros((int(H * scale), int(W * scale), 3), np.uint8)        # drawn in compose.py
