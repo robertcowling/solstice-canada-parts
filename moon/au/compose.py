@@ -62,11 +62,11 @@ def overlay(im, t):
     im = im.astype(np.float32); yy = np.arange(H, dtype=np.float32)[:, None, None]; sh = .34 * np.clip((yy - 1330) / 240, 0, 1) + .30 * np.clip((620 - yy) / 420, 0, 1); im = im * (1 - sh) + np.array((22, 9, 34), np.float32) * sh; line(im, "warmsector.com", 214, 32, 1, blur=10, dark=150)
     a = 1 - ez((t - l2 + .55) / .35)                                                             # the hook is there on frame 0
     line(im, "Tonight, the closest", 316, 88, a, GL, blur=26); line(im, "full moon", 446, 178, a, GL, HONEY, blur=30); line(im, "since January 2018", 582, 92, a, GL, blur=26)
-    a = win(t, l2 + .05, l3 - .75); line(im, "Look north-east", 352, 128, a, GL, HONEY, blur=28); line(im, "about half an hour after sunset", 470, 50, a, blur=16, dark=215)
+    a = win(t, l2 - .05, l3 - 1.05); line(im, "Look north-east", 352, 128, a, GL, HONEY, blur=28); line(im, "about half an hour after sunset", 470, 50, a, blur=16, dark=215)
     a = win(t, l3 - .35, l4 - .1); line(im, "Moonrise, Christmas Eve", 326, 84, a, GL, blur=26); line(im, "Local time, with GMT in brackets", 418, 40, a, blur=14, dark=220)
     a = win(t, l4 + .05, l5 - .05); line(im, "2h 48m later", 340, 136, a, GL, HONEY, blur=28); line(im, "Perth, after Brisbane", 452, 46, a, blur=16, dark=220)
-    a = win(t, l5 + .15, l6 - .2); line(im, "The next full moon", 334, 76, a, GL, blur=24); line(im, "on Christmas Eve", 424, 76, a, GL, blur=24); line(im, "2045", 578, 214, win(t, Y45 - .1, l6 + .3), GL, HONEY, blur=32)
-    a = win(t, l6 + .1, l7 + .75); line(im, "Send this to someone", 352, 98, a, GL, blur=26); line(im, "who'd want to see it", 462, 98, a, GL, HONEY, blur=26)
+    a = win(t, l5 + 1.4, l6 + .3); line(im, "The next full moon", 334, 76, a, GL, blur=24); line(im, "on Christmas Eve", 424, 76, a, GL, blur=24); line(im, "2045", 578, 214, win(t, Y45 - .1, l6 + .3), GL, HONEY, blur=32)
+    a = win(t, l6 + .3, l7 + .75); line(im, "Send this to someone", 352, 98, a, GL, blur=26); line(im, "who'd want to see it", 462, 98, a, GL, HONEY, blur=26)
     pins(im, t); return im
 def caption(im, t, dark=False):
     for a, b, s in CAPS:
