@@ -19,7 +19,7 @@ def view(t, sc):
     if sc == 0: return earth(t, lon_(t), lat_(t), R_(t), 11 + t * .1, fine=FINE, day0=JUN)
     if sc == 1: return earth(t, -3.6, 55.2, 4250 + 12 * t, dusk(t), fine=FINE, day0=DEC)
     if sc == 2: return earth(t, -3.6, 55.2, 4250 + 12 * (t - 7), dawn(t) - 1, fine=FINE, day0=JUN)
-    if sc == 3: return earth(t, -3.6, 55.2, 4250, 12.2, fine=FINE, day0=J1 + dt.timedelta(days=min(364, total(t))))
+    if sc == 3: return earth(t, -3.6, 55.2, 4250, 12.2, fine=FINE, day0=J1 + dt.timedelta(days=int(min(364, total(t)))))
     if sc == 5: return earth(t, -3.6, 55.2, 4250 + 14 * (t - 39), 11.5 + (t - 39) * .1, fine=FINE, day0=JUN)
     return sunset(t), None
 dusk = track([(9.2, 14.2), (12.6, 15.45), (16.6, 16.0)]); dawn = track([(16.2, 20.7), (19.4, 21.85), (23.2, 22.2)])     # GMT in December, BST in June
@@ -34,7 +34,7 @@ def sunset(t):
     W, H = 1080, 1920; X, Y = np.meshgrid(np.arange(W, dtype=np.float32), np.arange(H, dtype=np.float32)); hz = 1130.; r = 54.; q = np.clip((Y - 520) / (hz - 520), 0, 1)[..., None]
     A = N.A; img = A(254, 216, 226) * (1 - q) + A(255, 206, 158) * q; u = max(0., t - 31.6) * 78; sy = []
     for cx0, la in ((60, 50.118), (590, 60.155)):
-        a = math.radians(90 - la); h0 = 215.; s = min(u, (h0 + r) / math.sin(a)); x0 = cx0 + (0 if la < 55 else -10) + 40; x, y = x0 + s * math.cos(a), hz - h0 + s * math.sin(a); sy.append((x0, hz - h0, x, y, a, s >= (h0 + r) / math.sin(a) - .5))
+        a = math.radians(90 - la); h0 = 215.; s = min(u, (h0 + r) / math.sin(a)); x0 = cx0 + (0 if la < 55 else -10) + 40; x, y = x0 + s * math.cos(a), hz - h0 + s * math.sin(a); sy.append((x0, hz - h0, x, y, a, s >= (h0 + r) / math.sin(a) - 9))
         d = np.hypot(X - x, Y - y); half = np.clip((X - 540 if la > 55 else 540 - X) + .5, 0, 1); up = np.clip(hz - Y + .5, 0, 1) * half; vis = np.clip((hz + r - y) / (2 * r), 0, 1)
         g = (np.exp(-np.clip(d - r, 0, None) / 70) * up * .75 * vis)[..., None]; img = img * (1 - g) + A(255, 236, 170) * g; k = (np.clip(r - d + .5, 0, 1) * up)[..., None]; v = np.clip((Y - y + r) / (2 * r), 0, 1)[..., None]; img = img * (1 - k) + (A(255, 206, 84) * (1 - v) + A(255, 104, 128) * v) * k
         dep = np.clip(Y - hz, 0, None); wv = np.sin(dep * .30 + 5 * np.sqrt(dep) - t * 2.6 + 1.1 * np.sin(X * .019 + t * .9 + dep * .05)); sea = np.clip(Y - hz + .5, 0, 1) * half; b = np.clip(dep / 330, 0, 1)[..., None]; col = A(150, 122, 206) * (1 - b) + A(62, 74, 168) * b

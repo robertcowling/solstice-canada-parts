@@ -27,7 +27,7 @@ def plan():
     for n, la, lo, z, v in P:
         if n == "Auckland": continue
         t0 = when(gmt(z)); a, b, sa, sb = label(n, gmt(z), v); w = (max(F(IB, sa).getlength(a), F(IR, sb).getlength(b)) + 36, 88) if v else (F(IB, 27).getlength(a) + F(IR, 27).getlength(b) + 40, 46)
-        ts = np.arange(t0 - .3, min(t0 + 4.2, 40.6), .1); vis = [x for x in ts if proj(x, lo, la)[2] > .22 and proj(x, lo, la)[0] < 985]; L.append(dict(n=n, la=la, lo=lo, v=v, t0=t0, t1=(vis[-1] if vis else t0 + 1), a=a, b=b, w=w, seed=len(L)))
+        ts = np.arange(t0 - .3, min(t0 + (1.7 if n == "New Zealand" else 4.2), 40.6), .1); vis = [x for x in ts if proj(x, lo, la)[2] > .22 and proj(x, lo, la)[0] < 985]; L.append(dict(n=n, la=la, lo=lo, v=v, t0=t0, t1=(vis[-1] if vis else t0 + 1), a=a, b=b, w=w, seed=len(L)))
     done = []
     for q in sorted(L, key=lambda q: (-q["v"], q["t0"])):
         best = None
