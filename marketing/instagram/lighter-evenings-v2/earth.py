@@ -67,16 +67,15 @@ class Grid:
         day = rd(f"day{k}.jpg").astype(np.float32) / 255; h = rd(f"hgt{k}.png").astype(np.float32) / 8
         land = rd(f"land{k}.png").astype(np.float32) / 255; ngt = rd(f"night{k}.jpg").astype(np.float32) / 255
         hgt, wid = h.shape
-        if k == "A":       # the join between two satellite passes over Brittany: lift the darker western one to match
-            yy, xx = np.mgrid[0:hgt, 0:wid].astype(np.float32); w = (4579.85 - .40612 * yy) - xx
-            tp = np.clip(1 - w / 900, 0, 1) * np.clip((yy - 2400) / 300, 0, 1); ln = (land > .5)[..., None]
-            day = np.clip(day + ln * (np.clip(w / 5 + .5, 0, 1) * tp)[..., None] * A3(23, 27, 20) / 255 + ~ln * (np.clip(w / 30 + .5, 0, 1) * tp)[..., None] * A3(-4, -3, 8) / 255, 0, 1)
-        # land: the clearer of two real days, per place (April is browner, closer to midwinter)
-        apr = rd(f"apr{k}.jpg").astype(np.float32) / 255; q = ppd / 40
-        c0, c1 = (cv2.GaussianBlur(cv2.dilate(np.clip((z.min(-1) - .24) / .5, 0, 1), np.ones((3, 3))), (0, 0), 3 * q) for z in (day, apr))
-        k1 = sm(c0 + .10 - c1 * 1.6, 0, .10) * cv2.GaussianBlur((land > .5).astype(np.float32), (0, 0), .6); day = day + (apr - day) * k1[..., None]; del apr
-        if k == "A": h = cv2.GaussianBlur(h, (0, 0), .8)
-        w = day.min(-1); cl = np.clip((w - .24) / .62, 0, 1) ** 1.15 * (1 - sm(h, 450, 800) * (land > .5))     # cloud; high white ground is snow
+        day, ngt = (cv2.resize(z, (wid, hgt), interpolation=cv2.INTER_AREA) if z.shape[:2] != (hgt, wid) else z for z in (day, ngt))
+        sea = np.clip(1 - land * 1.3, 0, 1)[..., None]; shal = np.clip(day * 2.2, 0, 1); g_ = day.mean(-1, keepdims=True)
+        ground = np.clip(g_ + (day - g_) * .80, 0, 1) ** .72 * A3(1.10, .96, .82)                      # winter-brown, brighter than the August picture
+        day = np.clip(ground * (1 - sea) + (A3(.05, .10, .19) + shal * A3(.25, .42, .40)) * sea, 0, 1)
+        if k == "U": h = cv2.GaussianBlur(h, (0, 0), .6)
+        c_ = np.asarray(Image.open(os.path.join(D, "clouds.jpg")).convert("L"), np.float32) / 255; ch, cw = c_.shape
+        xx = (lon0 + (np.arange(wid) + .5) / ppd + 180) / 360 * cw - .5; yy = (90 - lat1 + (np.arange(hgt) + .5) / ppd) / 180 * ch - .5; X, Y = np.meshgrid(xx.astype(np.float32), yy.astype(np.float32))
+        cl = cv2.remap(c_, X, Y, cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP); far = cv2.GaussianBlur(cv2.dilate((land > .5).astype(np.float32)[::4, ::4], np.ones((3, 3))), (0, 0), .55 * ppd / 4)
+        cl = np.clip(cl, 0, 1) * (.8 if k == "U" else 0) * (1 - np.clip(cv2.resize(far, (wid, hgt)) * 1.6, 0, 1))               # cloud out at sea only, so the coast stays clear
         lum = ngt.max(-1); L = np.clip((lum - .30) / .7, 0, 1) ** 1.6 * np.clip(land * 1.5, 0, 1)
         lin = day ** 2.0
         lat = lat1 - (np.arange(hgt) + .5) / ppd; my = 111200 / ppd; mx = my * np.cos(np.radians(lat))[:, None].astype(np.float32)
@@ -98,10 +97,14 @@ class Grid:
             v = cv2.remap(t, ((lon - s.lon0) * q - .5).astype(np.float32), ((s.lat1 - lat) * q - .5).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
             v = v * (w[..., None] if v.ndim == 3 else w); out = v if out is None else out + v
         return out
-_G = {}
+_G = {}; REG = "N"; BOX = {"N": (-80, -68, 36, 46), "L": (-124, -112, 30, 40)}
+def region(k):
+    global REG
+    REG = k
 def grids():
-    if not _G: _G["A"] = Grid("A", -16, 62, 256); _G["B"] = Grid("B", -60, 80, 40)
-    return _G["A"], _G["B"]
+    if "B" not in _G: _G["B"] = Grid("U", -140, 85, 48)
+    if REG not in _G: b = BOX[REG]; _G[REG] = Grid(REG, b[0], b[3], 256)
+    return _G[REG], _G["B"]
 def noise(s, seed):
     n = np.random.default_rng(seed).standard_normal((1024, 1024)).astype(np.float32); f = np.fft.rfft2(n)
     k = np.hypot(np.fft.fftfreq(1024)[:, None], np.fft.rfftfreq(1024)[None]); a = np.fft.irfft2(f * np.exp(-(k * s * 6.283) ** 2 / 2) * (1 - np.exp(-(k * s * 25) ** 2 / 2)))
@@ -140,7 +143,7 @@ def shade(cam, day, m, T=0.0, SS=2, scale=1.0, sun_disc=1.0, lights=1.0, tau=.06
         cosv = np.clip(-(d[0] * P[0] + d[1] * P[1] + d[2] * P[2]), .02, 1)
         fp = np.degrees(t * nrm / (f * scale * SS)) / np.maximum(cosv, .12) ** .7
         la, lb = np.log2(np.maximum(fp * A.ppd, 1e-3)), np.log2(np.maximum(fp * B.ppd, 1e-3))
-        inA = sm(np.minimum(np.minimum(lon + 16, 12 - lon), np.minimum(lat - 47, 62 - lat)), .1, .9)
+        b0, b1, b2, b3 = BOX[REG]; inA = sm(np.minimum(np.minimum(lon - b0, b1 - lon), np.minimum(lat - b2, b3 - lat)), .1, .9)
         def tex(n):
             v = None
             if inA.max() > 0: v = A.get(n, lon, lat, la)
