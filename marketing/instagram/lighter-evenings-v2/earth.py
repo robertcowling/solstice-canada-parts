@@ -115,7 +115,7 @@ S_DIR = ([-1.0, -.6, 0, 1, 3, 6, 12, 25], [(0, 0, 0), (.30, .07, .04), (1.05, .3
 S_AMB = ([-18, -10, -6, -3, 0, 5, 15], [(.030, .021, .046), (.040, .027, .058), (.075, .045, .085), (.13, .072, .12), (.24, .15, .20), (.34, .27, .32), (.36, .33, .38)])
 S_HAZE = ([-18, -10, -6, -3, -.5, 2, 6, 15], [(.045, .028, .062), (.085, .046, .095), (.25, .115, .17), (.62, .26, .25), (.95, .47, .33), (.95, .60, .46), (.80, .64, .58), (.66, .63, .66)])
 
-def shade(cam, day, m, T=0.0, SS=2, scale=1.0, sun_disc=1.0, lights=1.0, tau=.062, expo=1.25, ghosts=None, wave=1.0, skyw=.30, skyk=1.0):
+def shade(cam, day, m, T=0.0, SS=2, scale=1.0, sun_disc=1.0, lights=1.0, tau=.062, expo=1.25, ghosts=None, wave=1.0, skyw=.30, skyk=1.0, glint=1.0, seaq=220.0):
     """One frame. T is film time (moves the sea). ghosts: earlier sun directions to leave in the sky."""
     c, R, U, F, f, cy = cam; w, h = int(W * scale * SS), int(H * scale * SS); q = 1 / (scale * SS)
     A, B = grids(); S = sun_vec(day, m).astype(np.float32); f32 = np.float32
@@ -174,13 +174,13 @@ def shade(cam, day, m, T=0.0, SS=2, scale=1.0, sun_disc=1.0, lights=1.0, tau=.06
         fres = (.02 + .98 * (1 - cosv) ** 5)[..., None]
         ca = np.clip(cosang * -1, -1, 1)
         refl = ramp(alt, [-14, -7, -3, 0, 4, 12, 25], [(.035, .024, .055), (.08, .045, .085), (.30, .14, .18), (.62, .33, .29), (.60, .44, .40), (.44, .42, .46), (.36, .40, .48)])
-        q_ = 220.0; u, v = lon * np.cos(r(54)) * q_, lat * q_
+        q_ = seaq; u, v = lon * np.cos(r(54)) * q_, lat * q_
         n1 = nz(N1, u + T * 5, v - T * 3) + nz(N1, u * .73 - T * 4 + 300, v * .73 + T * 5 + 90); n2 = nz(N2, u * .31 + T * 2, v * .31 + T * 1.5)
         far = np.exp(-np.maximum(la, 0) * .55); wx = (n1 * .9 * far + n2 * .16) * .07 * wave
         hv = [S[i] - d[i] for i in range(3)]; hn = np.sqrt(hv[0] ** 2 + hv[1] ** 2 + hv[2] ** 2) + 1e-6
         nh = np.clip((hv[0] * P[0] + hv[1] * P[1] + hv[2] * P[2]) / hn, .02, 1); tt = np.sqrt(np.maximum(1 / nh ** 2 - 1, 0))
         def lobe(s2): return np.exp(-np.maximum(tt + wx, 0) ** 2 / s2)
-        spec = (lobe(.022) * 1.6 + lobe(.10) * .42 + lobe(.55) * .40) * (1 + .55 * np.clip(n1 * far, -1, 3) + 2.4 * np.maximum(n1 * far - 1.5, 0)) * sm(alt, -1.2, 1.5) / np.maximum(cosv, .22) ** .8 * .8
+        spec = (lobe(.022) * 1.6 + lobe(.10) * .42 + lobe(.55) * .40) * (1 + .55 * np.clip(n1 * far, -1, 3) + 2.4 * np.maximum(n1 * far - 1.5, 0)) * sm(alt, -1.2, 1.5) / np.maximum(cosv, .22) ** .8 * .8 * glint
         sea = (rgb * 1.7 + A3(.008, .014, .030)) * (dirc * .55 + amb * 1.5) + refl * (fres * 1.0 + .07) * (1 + .22 * np.clip(wx * 6, -1, 1.5))[..., None] + dirc * spec[..., None]
         lm = np.clip(land * 1.0, 0, 1)[..., None]; gnd = sea * (1 - lm) + gl * lm
         # city lights, each coming on as its own dusk falls
