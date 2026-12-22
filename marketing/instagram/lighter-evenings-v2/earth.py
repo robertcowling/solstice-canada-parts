@@ -69,7 +69,8 @@ class Grid:
         hgt, wid = h.shape
         if k == "A":       # the join between two satellite passes over Brittany: lift the darker western one to match
             yy, xx = np.mgrid[0:hgt, 0:wid].astype(np.float32); w = (4579.85 - .40612 * yy) - xx
-            w = np.clip(w / 5 + .5, 0, 1) * np.clip(1 - w / 800, 0, 1) * np.clip((yy - 2650) / 350, 0, 1); day = day + w[..., None] * A3(23, 27, 20) / 255
+            tp = np.clip(1 - w / 900, 0, 1) * np.clip((yy - 2400) / 300, 0, 1); ln = (land > .5)[..., None]
+            day = np.clip(day + ln * (np.clip(w / 5 + .5, 0, 1) * tp)[..., None] * A3(23, 27, 20) / 255 + ~ln * (np.clip(w / 30 + .5, 0, 1) * tp)[..., None] * A3(-4, -3, 8) / 255, 0, 1)
         # land: the clearer of two real days, per place (April is browner, closer to midwinter)
         apr = rd(f"apr{k}.jpg").astype(np.float32) / 255; q = ppd / 40
         c0, c1 = (cv2.GaussianBlur(cv2.dilate(np.clip((z.min(-1) - .24) / .5, 0, 1), np.ones((3, 3))), (0, 0), 3 * q) for z in (day, apr))
@@ -179,7 +180,7 @@ def shade(cam, day, m, T=0.0, SS=2, scale=1.0, sun_disc=1.0, lights=1.0, tau=.06
         hv = [S[i] - d[i] for i in range(3)]; hn = np.sqrt(hv[0] ** 2 + hv[1] ** 2 + hv[2] ** 2) + 1e-6
         nh = np.clip((hv[0] * P[0] + hv[1] * P[1] + hv[2] * P[2]) / hn, .02, 1); tt = np.sqrt(np.maximum(1 / nh ** 2 - 1, 0))
         def lobe(s2): return np.exp(-np.maximum(tt + wx, 0) ** 2 / s2)
-        spec = (lobe(.022) * 1.6 + lobe(.10) * .42 + lobe(.55) * .22) * (1 + .55 * np.clip(n1 * far, -1, 3) + 1.6 * np.maximum(n1 * far - 1.5, 0)) * sm(alt, -1.2, 1.5) / np.maximum(cosv, .22) ** .8 * .8
+        spec = (lobe(.022) * 1.6 + lobe(.10) * .42 + lobe(.55) * .40) * (1 + .55 * np.clip(n1 * far, -1, 3) + 2.4 * np.maximum(n1 * far - 1.5, 0)) * sm(alt, -1.2, 1.5) / np.maximum(cosv, .22) ** .8 * .8
         sea = (rgb * 1.7 + A3(.008, .014, .030)) * (dirc * .55 + amb * 1.5) + refl * (fres * 1.0 + .07) * (1 + .22 * np.clip(wx * 6, -1, 1.5))[..., None] + dirc * spec[..., None]
         lm = np.clip(land * 1.0, 0, 1)[..., None]; gnd = sea * (1 - lm) + gl * lm
         # city lights, each coming on as its own dusk falls
