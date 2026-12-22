@@ -1,8 +1,20 @@
-python cover_plate.py
-python film.py --at 1 .1 1.0
-python film.py --at 1 2.4 24.0
-python film.py --at 1 13 44.5
-python film.py --at 1 19 31
-python film.py --at 1 36 41
-python film.py --at 1 48 53.8
-python film.py --at 1 58 60.3
+python film.py --part 0 20
+python film.py --part 1 20
+python film.py --part 2 20
+python film.py --part 3 20
+python film.py --part 4 20
+python film.py --part 5 20
+python film.py --part 6 20
+python film.py --part 7 20
+python film.py --part 8 20
+python film.py --part 9 20
+python film.py --part 10 20
+python film.py --part 11 20
+python film.py --part 12 20
+python film.py --part 13 20
+python film.py --part 14 20
+python film.py --part 15 20
+python film.py --part 16 20
+python film.py --part 17 20
+python film.py --part 18 20
+python film.py --part 19 20

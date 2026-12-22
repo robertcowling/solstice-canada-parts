@@ -156,11 +156,11 @@ def render(cam, h, T, near, far=None, marks=None, SS=1.25, scale=1., CS=.6, STEP
     out = cv2.resize(out.astype(f32), (int(W * scale), int(H * scale)), interpolation=cv2.INTER_AREA)
     # the cloud: walk each ray down through the air
     w2, h2 = int(W * scale * CS), int(H * scale * CS); q2 = W / w2; d, nr, b = rays(cam, w2, h2, q2); d = [a for a in d]; R1 = 1 + TOP * 1.12; d1 = b * b - (cc - R1 * R1); on = (d1 > 0) & ((b < 0) | (cc < R1 * R1)); s1 = np.sqrt(np.maximum(d1, 0)); ta = np.maximum(-b - s1, 0); d0 = b * b - (cc - 1); tb = np.where((d0 > 0) & (b < 0), -b - np.sqrt(np.maximum(d0, 0)), -b + s1); col = np.zeros((h2, w2, 3), f32); tr = np.ones((h2, w2), f32); jit = (np.random.default_rng(3).random((h2, w2)) + T * 30 * .618) % 1; span = (tb - ta) * on
-    n = (STEPS if dist > .1 else 60) if dist < .6 else 14; near3 = dist < .6; zc = np.full((h2, w2), 9., f32)
+    n = (STEPS if dist > .1 else 84) if dist < .6 else 14; near3 = dist < .6; zc = np.full((h2, w2), 9., f32)
     for i in range(n):
         t = ta + span * (i + jit) / n; P, rr, lon, lat = ll(c, d, t); al = ((rr - 1) / (TOP)).astype(f32); w3 = 0
         if dist < .6:
-            X3, Y3, Z3 = lon * 109, lat * 111, al * 48; k3 = 1.15; w3 = n3(X3 * k3 + Y3 * .2, Y3 * k3 - X3 * .2, Z3 * k3); w4 = n3(X3 * k3 + 41, Y3 * k3 + 17, Z3 * k3 + 60); fine = n3(X3 * 3.3, Y3 * 3.3 + X3 * .5, Z3 * 3.3 + 9); lk = n3((X3 + 3.) * k3 + (Y3 + 2.) * .2, (Y3 + 2.) * k3 - (X3 + 3.) * .2, (Z3 + 4.) * k3); w3 = w3 * .85 + fine * .30; bump = np.clip(1 + (w3 - lk) * .42, .25, 2.1); m = at(NM, NEAR, lon + w3 * .050, lat + w4 * .050)
+            X3, Y3, Z3 = lon * 109, lat * 111, al * 48; k3 = 1.15; w3 = n3(X3 * k3 + Y3 * .2, Y3 * k3 - X3 * .2, Z3 * k3); w4 = n3(X3 * k3 + 41, Y3 * k3 + 17, Z3 * k3 + 60); fine = n3(X3 * 3.3, Y3 * 3.3 + X3 * .5, Z3 * 3.3 + 9); lk = n3((X3 + 3.) * k3 + (Y3 + 2.) * .2, (Y3 + 2.) * k3 - (X3 + 3.) * .2, (Z3 + 4.) * k3); w3 = w3 * .85 + fine * .30; bump = np.clip(1 + (w3 - lk) * .36, .25, 2.1); m = at(NM, NEAR, lon + w3 * .050, lat + w4 * .050)
         else: m = at(NM, NEAR, lon, lat)
         ew = sm(np.minimum(np.minimum(lon - NEAR[2], NEAR[3] - lon), np.minimum(lat - NEAR[0], NEAR[1] - lat)), 0, 1.2).astype(f32); L = at(LM, NEAR, lon, lat); ht, shd, bh = m[..., 0] * ew, m[..., 1], m[..., 2] * ew
         if FM is not None: m2 = at(FM, FAR, lon, lat); ed = sm(np.minimum(np.minimum(lon - FAR[2], FAR[3] - lon), np.minimum(lat - FAR[0], FAR[1] - lat)), 0, 9).astype(f32); wn = ew * (1 - wf); ht = m[..., 0] * wn + m2[..., 0] * ed * (1 - wn); shd = shd * wn + m2[..., 1] * (1 - wn)
@@ -171,7 +171,7 @@ def render(cam, h, T, near, far=None, marks=None, SS=1.25, scale=1., CS=.6, STEP
         dp = np.clip(1 - (ht - al) / .55, .25, 1); gl = (L[..., 0] * (.55 + .75 * (1 - np.abs(al - .5 * ht))) + L[..., 1] * .85 + L[..., 2] * .42) * gain; gl = gl / (1 + .55 * gl); inn = gl * dp * (.32 + .62 * shd) * (1 + .22 * np.clip(w3, -1.5, 2)); e_ = inn[..., None] * VIO + (np.maximum(inn - .75, 0) ** 1.25)[..., None] * HOT * .42
         if FL is not None and wf > 0: gg = at(FL, FAR, lon, lat); e_ = e_ * (1 - wf) + (gg[..., None] * VIO * .5 + (np.maximum(gg - .45, 0))[..., None] * HOT * .8) * wf
         col += (tr * a)[..., None] * (amb + e_); zc = np.where((tr > .5) & (tr * (1 - a) <= .5), t, zc).astype(f32); tr = tr * (1 - a)
-    up = lambda a: cv2.resize(a, (out.shape[1], out.shape[0]), interpolation=cv2.INTER_CUBIC); col = cv2.GaussianBlur(col, (0, 0), .7); tr = cv2.GaussianBlur(tr, (0, 0), .7); im = out * np.clip(up(tr), 0, 1)[..., None] + np.maximum(up(col), 0)
+    up = lambda a: cv2.resize(a, (out.shape[1], out.shape[0]), interpolation=cv2.INTER_CUBIC); col = cv2.GaussianBlur(col, (0, 0), .95); tr = cv2.GaussianBlur(tr, (0, 0), .95); im = out * np.clip(up(tr), 0, 1)[..., None] + np.maximum(up(col), 0)
     if near3: im = bolts(im, cam, near, zc, scale, gain)
     if marks is not None and len(marks[0]):                                 # every flash so far, a spark that stays
         la, lo, al = marks; v = np.stack([np.cos(np.radians(la)) * np.cos(np.radians(lo)), np.cos(np.radians(la)) * np.sin(np.radians(lo)), np.sin(np.radians(la))], 1); u = v - c; z = u @ F; sx, sy = (W / 2 + f * (u @ R) / z) * scale, (cy - f * (u @ U) / z) * scale; ok = (z > 0) & (sx > 1) & (sx < im.shape[1] - 2) & (sy > 1) & (sy < im.shape[0] - 2) & (((c - v) * v).sum(1) > 0); s = np.zeros(im.shape[:2], f32); X, Y = sx[ok], sy[ok]; xi, yi = X.astype(int), Y.astype(int); fx, fy = X - xi, Y - yi; A = al[ok]
