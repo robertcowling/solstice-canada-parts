@@ -9,7 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.jo
 FPS = 30; W, H = 1080, 1920; FACT = json.load(open(os.path.join(HERE, "../facts.json"))); TOWN = FACT["uk23"]
 TM = json.load(open(os.path.join(HERE, "times.json")))          # film seconds: l1..l9 line starts, end, and the moment each town is named
 l1, l2, l3, l4, l5, l6, l7, l8, l9 = (TM[f"l{i}"] for i in range(1, 10)); PLATE = l9 + .5; N = int(round(PLATE * FPS))
-UP, DOWN = l3 - .9, l4 - 1.5                                     # the camera looks up at the Moon, and back down at the map
+UP, DOWN = l3 - .9, l4 - 1.0                                     # the camera looks up at the Moon, and back down at the map
 def ez(x): x = np.clip(x, 0, 1); return x * x * x * (x * (6 * x - 15) + 10)
 def ramp(t, a, b): return float(ez((t - a) / (b - a)))
 #       t           lat    lon  head tilt dist  cy (lens shift: larger looks up into the sky)
