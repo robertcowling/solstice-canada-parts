@@ -14,12 +14,12 @@ def ez(x): x = np.clip(x, 0, 1); return x * x * x * (x * (6 * x - 15) + 10)
 def ramp(t, a, b): return float(ez((t - a) / (b - a)))
 #       t           lat    lon  head tilt dist  cy (lens shift: larger looks up into the sky)
 KEYS = [(-.5, -27.5, 146.5, 57, 68, .27, 1330), (l2 - .8, -26.6, 148.5, 60, 70, .235, 1330), (UP + 1.6, -26.4, 149, 60, 70, .235, 2650), (DOWN, -33.2, 149.2, 12, 34, .56, 2650), (DOWN + 1.5, -34.6, 148.4, 4, 24, .53, 950),
-        (TM["Melbourne"] + .3, -35.6, 147.6, 0, 22, .50, 930), (TM["Perth"] + .8, -27.4, 131.6, 0, 27, .94, 1010), (l5 - .6, -27.2, 131.2, 0, 28, .90, 1010),
+        (TM["Melbourne"], -35.4, 149.6, 0, 22, .51, 930), (TM["Perth"] - .75, -35.5, 149.3, 0, 22, .515, 930), (TM["Perth"] + 1.25, -27.4, 131.8, 0, 27, .94, 930), (l5 - .6, -27.2, 131.4, 0, 28, .91, 930),
         (l5 + 1.7, -18.2, 147.4, 50, 66, .17, 1330), (l6 - .3, -17.0, 149.0, 54, 67, .16, 1330), (l6 + 1.5, -16.8, 149.4, 55, 67, .16, 2650), (PLATE + 1, -16.8, 149.4, 55, 67, .16, 2650)]
 HOLD = [0, 4, 6, 8, 10]
 #        film time : hours after 00:00 GMT 23 December (24 December's evening is 32 to 37). It steps back only while the Earth is out of shot.
 R0 = {k: S.rise(v["lat"], v["lon"], 32.5, 37) for k, v in TOWN.items()}
-CLOCK = [(-1, 34.0), (l2 + .4, 34.6), (DOWN - .02, 34.6), (DOWN, 32.35), (TM["Brisbane"] + .3, R0["Brisbane"]), (TM["Sydney"] + .2, R0["Sydney"]), (TM["Canberra"] + .2, R0["Canberra"]), (TM["Melbourne"] + .2, R0["Melbourne"]), (TM["Melbourne"] + .8, R0["Hobart"]), (TM["Perth"] + .45, R0["Perth"]), (l5, 36.6), (PLATE + 1, 38.2)]
+CLOCK = [(-1, 34.0), (l2 + .4, 34.6), (DOWN - .02, 34.6), (DOWN, 32.35), (TM["Brisbane"] + .3, R0["Brisbane"]), (TM["Sydney"] + .2, R0["Sydney"]), (TM["Canberra"] + .2, R0["Canberra"]), (TM["Melbourne"] + .2, R0["Melbourne"]), (TM["Melbourne"] + .8, R0["Hobart"]), (TM["Perth"] + .95, R0["Perth"]), (l5, 36.6), (PLATE + 1, 38.2)]
 @lru_cache(None)
 def path():
     n = N + 60; T = np.arange(n) / FPS; k = np.array(KEYS, float); M = []
