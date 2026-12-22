@@ -23,11 +23,11 @@ def earth(t, lon0, lat0, R, hours, CY=1000, fine=(), light=None, band=1., day0=d
     ws = np.exp(-((alt - 3) / 16) ** 2) if light is None else 0 * alt
     sh = np.clip((-gx * .8 - gy * .8) * gain * (1 - ws) - (gx * lx + gy * ly) * gain * 1.9 * ws, -1, 1)                       # low sun: long light and shadow
     day = ramp(q, [0, 12, 25, 42, 62, 80], [(248, 128, 132), (252, 148, 126), (255, 176, 128), (255, 204, 148), (255, 230, 196), (255, 247, 236)])
-    ngt = ramp(q, [0, 25, 50, 80], [(146, 138, 222), (164, 156, 230), (194, 186, 240), (228, 222, 252)])
-    ice = np.clip(smooth(-lat, 63, 67) + smooth(lat, 60, 62) * ((lon > -60) & (lon < -18)), 0, 1)[..., None]; day = day * (1 - ice) + A(255, 240, 236) * ice; ngt = ngt * (1 - ice) + A(184, 186, 238) * ice
+    ngt = ramp(q, [0, 25, 50, 80], [(186, 172, 236), (200, 188, 242), (220, 210, 248), (242, 236, 255)])
+    ice = np.clip(smooth(-lat, 63, 67) + smooth(lat, 60, 62) * ((lon > -60) & (lon < -18)), 0, 1)[..., None]; day = day * (1 - ice) + A(255, 240, 236) * ice; ngt = ngt * (1 - ice) + A(214, 212, 248) * ice
     df = smooth(alt, -7, 5)[..., None]; D = df[..., 0]; lnd = np.clip(day * (1 + .5 * sh[..., None]), 0, 255) * df + np.clip(ngt * (1 + .55 * sh[..., None]), 0, 255) * (1 - df)
     dep = np.clip(-e, 0, 7000); st = [0, 150, 1500, 4000, 6500]
-    sd = ramp(dep, st, [(240, 186, 214), (234, 174, 212), (222, 156, 210), (204, 138, 206), (182, 122, 202)]); sn = ramp(dep, st, [(70, 84, 180), (64, 78, 172), (54, 68, 160), (45, 57, 146), (36, 47, 130)])
+    sd = ramp(dep, st, [(240, 186, 214), (234, 174, 212), (222, 156, 210), (204, 138, 206), (182, 122, 202)]); sn = ramp(dep, st, [(118, 126, 212), (110, 118, 207), (98, 107, 199), (88, 97, 190), (78, 87, 179)])
     lv = max(0., math.log2(R / 485)); l0 = int(lv); fr = S01(lv - l0, .2, .8); hh = 0
     for i, wt in ((l0, 1 - fr), (l0 + 1, fr)):
         if wt < .01: continue
@@ -41,7 +41,7 @@ def earth(t, lon0, lat0, R, hours, CY=1000, fine=(), light=None, band=1., day0=d
     # land lifted off the sea: a soft shadow on the water, then a clean bright coastline
     near = cv2.GaussianBlur(lb, (0, 0), 5 * SS); sea *= (1 - .26 * near)[..., None]; lm = land[..., None]; rgb = sea * (1 - lm) + lnd * lm
     T = band * 1.; k1 = (.90 * T * np.exp(-((alt - 1.5) / 4.2) ** 2))[..., None]; k2 = (.74 * T * np.exp(-((alt + 6) / 5.0) ** 2))[..., None]; tex = np.clip(1 + .1 * lm + .5 * sh[..., None] * lm, .55, 1.35)
-    if c > 0: k1, k2 = k1 * (1 - .35 * c), k2 * (1 - .35 * c)
+    if c > 0: fz = S01(R, 6000, 16000); k1, k2 = k1 * (1 - .3 * c) * (1 - .62 * fz), k2 * (1 - .3 * c) * (1 - .4 * fz)
     rgb = rgb * (1 - k2) + A(255, 84, 150) * tex * k2; rgb = rgb * (1 - k1) + np.minimum(A(255, 186, 104) * tex, 255) * k1
     b = cv2.GaussianBlur(lb, (0, 0), .85 * SS); edge = np.clip(4 * b * (1 - b), 0, 1) ** 1.3 * smooth(Z, .08, .35); ec = (A(255, 250, 240) * df + A(232, 228, 255) * (1 - df)); rgb = rgb * (1 - .82 * edge[..., None]) + ec * .82 * edge[..., None]
     glow, L = N.cached("lights", N.lights); hL, wL = L.shape; mx, my = ((lon + 180) / 360 * wL - .5).astype(np.float32), ((90 - lat) / 180 * hL - .5).astype(np.float32); nk = smooth(-alt, 1, 9)
@@ -53,7 +53,7 @@ def earth(t, lon0, lat0, R, hours, CY=1000, fine=(), light=None, band=1., day0=d
         s = cv2.resize((np.exp(-((alt - 0) / 3.2) ** 2) * disc[..., 0]).astype(np.float32), (w // 6, h // 6), interpolation=cv2.INTER_AREA); s = cv2.resize(cv2.GaussianBlur(s, (0, 0), 7) + .8 * cv2.GaussianBlur(s, (0, 0), 20), (w, h))[..., None] * (1 - c) * band
         rgb = 255 - (255 - np.clip(rgb, 0, 255)) * (1 - np.clip(s * A(255, 170, 110) / 255 * .62, 0, .9)); out = 255 - (255 - out) * (1 - np.clip(s * A(255, 214, 150) / 255 * .8, 0, .9))
     out = np.clip(rgb, 0, 255) * disc + out * (1 - disc); im = cv2.resize(out.astype(np.float32), (W, H), interpolation=cv2.INTER_AREA)
-    y = np.arange(H, dtype=np.float32); wash = np.clip(smooth(-y, -610, -450) + smooth(y, 1440, 1590) * .9, 0, .985) * S01(R, 506, 580); wash = wash[:, None, None]; im = im * (1 - wash) + A(254, 220, 224) * wash
+    y = np.arange(H, dtype=np.float32); wash = smooth(-y, -730, -430) * .97 * S01(R, 506, 580); wash = wash[:, None, None]; im = im * (1 - wash) + A(254, 220, 224) * wash
     im *= 1 + N.cached("grain", lambda: np.random.default_rng(5).normal(0, .012, (H, W, 1)).astype(np.float32))
     def xy(lo, la_):
         a, b = r(la_), r(lo - lon0); z = math.sin(p) * math.sin(a) + math.cos(p) * math.cos(a) * math.cos(b)
