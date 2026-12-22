@@ -17,6 +17,20 @@ def noise(n, s, seed):
     a = np.random.default_rng(seed).standard_normal((n, n)).astype(f32); k = np.hypot(np.fft.fftfreq(n)[:, None], np.fft.rfftfreq(n)[None]); a = np.fft.irfft2(np.fft.rfft2(a) * np.exp(-(k * s * 6.283) ** 2 / 2) * (1 - np.exp(-(k * s * 22) ** 2 / 2))); return (a / a.std()).astype(f32)
 def nz(n, u, v): return cv2.remap(n, (u % n.shape[1]).astype(f32), (v % n.shape[0]).astype(f32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
 @lru_cache(None)
+def puffs(n=96):
+    """A repeating block of rounded billows (n cubed), its slices laid out on one sheet so cv2 can read it."""
+    fn = os.path.join(D, "puffs.npy")
+    if os.path.exists(fn): return np.load(fn)
+    from scipy.spatial import cKDTree
+    g = np.random.default_rng(8); z, y, x = np.mgrid[0:n, 0:n, 0:n]; p = np.stack([x, y, z], -1).reshape(-1, 3) / n; v = 0
+    for m, k in ((5, .60), (10, .27), (20, .13)):
+        j = np.stack(np.meshgrid(*[np.arange(m)] * 3, indexing="ij"), -1).reshape(-1, 3); d = cKDTree(((j + g.random(j.shape)) / m) % 1, boxsize=1).query(p)[0] * m; v = v + k * (1 - d)
+    v = ((v - v.mean()) / v.std()).reshape(n, n, n).astype(f32); v = np.pad(v, ((0, 0), (1, 1), (1, 1)), mode="wrap"); N2 = n + 2; at_ = np.zeros((10 * N2, 10 * N2), f32)
+    for i in range(n): at_[i // 10 * N2:(i // 10 + 1) * N2, i % 10 * N2:(i % 10 + 1) * N2] = v[i]
+    np.save(f'{fn}.{os.getpid()}.npy', at_); os.replace(f'{fn}.{os.getpid()}.npy', fn); return at_
+def n3(x, y, z, n=96):
+    x, y, z = x % n, y % n, z % n; k = np.minimum(np.floor(z), n - 1); u = (z - k).astype(f32); k2 = (k + 1) % n; N2 = n + 2; g = lambda k: cv2.remap(puffs(), (k % 10 * N2 + 1 + x).astype(f32), (k // 10 * N2 + 1 + y).astype(f32), cv2.INTER_LINEAR); return g(k) * (1 - u) + g(k2) * u
+@lru_cache(None)
 def stars(): g = np.random.default_rng(5); v = g.normal(size=(6000, 3)); v /= np.linalg.norm(v, axis=1)[:, None]; return v, g.pareto(2.2, 6000) * .15 + .05
 
 # ---- the ground
@@ -72,7 +86,7 @@ def light_maps(items):
         if not (NEAR[0] < la < NEAR[1] and NEAR[2] < lo < NEAR[3]) or a < .004: continue
         x, y = (lo - NEAR[2]) * Q, (NEAR[1] - la) * Q; xi, yi = int(x / 4), int(y / 4)
         if 0 <= xi < w // 4 and 0 <= yi < h // 4: g[yi, xi] += a * sz
-        if sd is not None and a > .05:
+        if False:
             p = fork(sd, sz); R = int(sz * 1.6 * q) + 3; x0, y0 = int(x) - R, int(y) - R
             if x0 < 0 or y0 < 0 or x0 + 2 * R >= w or y0 + 2 * R >= h: continue
             c = np.zeros((2 * R, 2 * R), np.uint8)
@@ -87,6 +101,33 @@ def far_light(items):
         if 0 <= x < b.shape[1] and 0 <= y < b.shape[0]: b[y, x] += a
     return cv2.GaussianBlur(b, (0, 0), 1.0) * 6.3 + cv2.GaussianBlur(b, (0, 0), 3.2) * 14
 def at(m, box, lon, lat): q = m.shape[1] / (box[3] - box[2]); return cv2.remap(m, ((lon - box[2]) * q - .5).astype(f32), ((box[1] - lat) * q - .5).astype(f32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+
+@lru_cache(4000)
+def bolt(seed, size):
+    """One lightning channel in space: jagged pieces (x, y, z, x, y, z, brightness); kilometres across, heights from 0 (ground) to 1 (cloud top)."""
+    g = np.random.default_rng(seed + 77); S = []
+    def go(p, a, n, w, dz, l):
+        for _ in range(n):
+            for _ in range(3):
+                b = a + g.normal(0, .75); q = p + np.array([l / 3 * math.cos(b), l / 3 * math.sin(b), dz / 3 + g.normal(0, .010)]); q[2] = np.clip(q[2], .0, .97); S.append((*p, *q, w)); p = q
+            a += g.normal(0, .35); w *= .95
+            if g.random() < .34 and w > .22: go(p.copy(), a + g.choice([-1, 1]) * g.uniform(.5, 1.2), max(2, n // 2), w * .55, dz * .6 + g.normal(0, .012), l * .8)
+    a = g.uniform(0, 6.283); z = g.uniform(.74, .90); l = size * .085; go(np.array([0., 0., z]), a, 9, 1., .004, l); go(np.array([0., 0., z]), a + math.pi + g.normal(0, .5), 8, .9, .004, l)
+    if g.random() < .42: k = S[int(g.integers(4, 40)) % len(S)]; go(np.array([k[0], k[1], k[2]]), g.uniform(0, 6.283), 10, 1., -z / 9., size * .085)       # and down to the lake
+    return np.array(S)
+def bolts(im, cam, items, zc, scale, gain):
+    c, R, U, F, f, cy = cam; h, w = im.shape[:2]; m = np.zeros((h, w), f32); k = zc.shape[1] / w
+    for la, lo, a, sz, sd in items:
+        if sd is None or a < .05: continue
+        p = bolt(sd, sz); e, n, u = enu(la, lo); P = (u + (p[:, [0]] * e + p[:, [1]] * n) * KM); P2 = (u + (p[:, [3]] * e + p[:, [4]] * n) * KM); P = P / np.linalg.norm(P, axis=1)[:, None] * (1 + p[:, [2]] * TOP * .85); P2 = P2 / np.linalg.norm(P2, axis=1)[:, None] * (1 + p[:, [5]] * TOP * .85); q, q2 = P - c, P2 - c; z, z2 = q @ F, q2 @ F; dd = np.linalg.norm(q, axis=1)
+        if z.min() <= 0: continue
+        x, y, x2, y2 = (W / 2 + f * (q @ R) / z) * scale, (cy - f * (q @ U) / z) * scale, (W / 2 + f * (q2 @ R) / z2) * scale, (cy - f * (q2 @ U) / z2) * scale; L_ = np.zeros((h, w), np.uint8)
+        for i in range(len(p)):
+            if not (0 < x[i] < w - 1 and 0 < y[i] < h - 1 and 0 < x2[i] < w - 1 and 0 < y2[i] < h - 1): continue
+            deep = max(0., (dd[i] - float(zc[int(y[i] * k), int(x[i] * k)])) / (15 * KM)); vis = (.05 + .95 * math.exp(-deep)) * math.exp(-max(0., dd[i] - .075) / .05); b = p[i, 6]; cv2.line(L_, (int(x[i] * 16), int(y[i] * 16)), (int(x2[i] * 16), int(y2[i] * 16)), int(255 * min(1, b * vis)), max(1, round((2.6 if b > .8 else 1.6 if b > .4 else 1) * scale)), cv2.LINE_AA, 4)
+        m += L_.astype(f32) / 255 * min(a * 1.5, 1.2)
+    if m.max() <= 0: return im
+    g = lambda s: cv2.GaussianBlur(m, (0, 0), s * scale); return im + ((g(.8) * 2.0)[..., None] * A3(1.7, 1.55, 2.0) + (g(5) * 2.6)[..., None] * A3(.75, .50, 1.35) + (g(24) * 5.0)[..., None] * A3(.40, .20, .85)) * gain
 
 INK, VIO, HOT = A3(.018, .020, .060), A3(.62, .42, 1.25), A3(1.45, 1.25, 1.75)
 def rays(cam, w, h, q):
@@ -115,22 +156,23 @@ def render(cam, h, T, near, far=None, marks=None, SS=1.25, scale=1., CS=.6, STEP
     out = cv2.resize(out.astype(f32), (int(W * scale), int(H * scale)), interpolation=cv2.INTER_AREA)
     # the cloud: walk each ray down through the air
     w2, h2 = int(W * scale * CS), int(H * scale * CS); q2 = W / w2; d, nr, b = rays(cam, w2, h2, q2); d = [a for a in d]; R1 = 1 + TOP * 1.12; d1 = b * b - (cc - R1 * R1); on = (d1 > 0) & ((b < 0) | (cc < R1 * R1)); s1 = np.sqrt(np.maximum(d1, 0)); ta = np.maximum(-b - s1, 0); d0 = b * b - (cc - 1); tb = np.where((d0 > 0) & (b < 0), -b - np.sqrt(np.maximum(d0, 0)), -b + s1); col = np.zeros((h2, w2, 3), f32); tr = np.ones((h2, w2), f32); jit = (np.random.default_rng(3).random((h2, w2)) + T * 30 * .618) % 1; span = (tb - ta) * on
-    n = STEPS if dist < .6 else 14
+    n = (STEPS if dist > .1 else 60) if dist < .6 else 14; near3 = dist < .6; zc = np.full((h2, w2), 9., f32)
     for i in range(n):
         t = ta + span * (i + jit) / n; P, rr, lon, lat = ll(c, d, t); al = ((rr - 1) / (TOP)).astype(f32); w3 = 0
         if dist < .6:
-            u3, v3 = lon * 62 + al * 40, lat * 62 - al * 34; w3 = nz(noise(1024, 5, 11), u3, v3) * .65 + nz(noise(1024, 2.1, 12), u3 * 1.5 + al * 80, v3 * 1.5) * .35; w4 = nz(noise(1024, 5, 13), u3 + 300, v3 + 90) * .65 + nz(noise(1024, 2.1, 14), u3 * 1.5, v3 * 1.5 + al * 80) * .35; m = at(NM, NEAR, lon + w3 * .042, lat + w4 * .042)
+            X3, Y3, Z3 = lon * 109, lat * 111, al * 48; k3 = 1.15; w3 = n3(X3 * k3 + Y3 * .2, Y3 * k3 - X3 * .2, Z3 * k3); w4 = n3(X3 * k3 + 41, Y3 * k3 + 17, Z3 * k3 + 60); fine = n3(X3 * 3.3, Y3 * 3.3 + X3 * .5, Z3 * 3.3 + 9); lk = n3((X3 + 3.) * k3 + (Y3 + 2.) * .2, (Y3 + 2.) * k3 - (X3 + 3.) * .2, (Z3 + 4.) * k3); w3 = w3 * .85 + fine * .30; bump = np.clip(1 + (w3 - lk) * .42, .25, 2.1); m = at(NM, NEAR, lon + w3 * .050, lat + w4 * .050)
         else: m = at(NM, NEAR, lon, lat)
         ew = sm(np.minimum(np.minimum(lon - NEAR[2], NEAR[3] - lon), np.minimum(lat - NEAR[0], NEAR[1] - lat)), 0, 1.2).astype(f32); L = at(LM, NEAR, lon, lat); ht, shd, bh = m[..., 0] * ew, m[..., 1], m[..., 2] * ew
         if FM is not None: m2 = at(FM, FAR, lon, lat); ed = sm(np.minimum(np.minimum(lon - FAR[2], FAR[3] - lon), np.minimum(lat - FAR[0], FAR[1] - lat)), 0, 9).astype(f32); wn = ew * (1 - wf); ht = m[..., 0] * wn + m2[..., 0] * ed * (1 - wn); shd = shd * wn + m2[..., 1] * (1 - wn)
-        if dist < .6: hv = ht + w3 * .05 * sm(ht, .1, .5); lid = sm(hv - al, -.012, .07); sheet = lid * sm(al - hv + .17 + .10 * ht, 0, .09); col_ = lid * sm(bh + w3 * .05 - .52 - .10 * sm(al, .0, .35) * (1 - sm(al, .5, .85)), 0, .07) * sm(al + w3 * .02, .05, .11); dn = np.maximum(sheet, col_) * sm(ht, .03, .28) * on
+        if dist < .6: hv = ht + w3 * .055 * sm(ht, .1, .5); shd = shd * bump; lid = sm(hv - al, -.012, .07); sheet = lid * sm(al - hv + .17 + .10 * ht, 0, .09); col_ = lid * sm(bh + w3 * .05 - .52 - .10 * sm(al, .0, .35) * (1 - sm(al, .5, .85)), 0, .07) * sm(al + w3 * .02, .05, .11); dn = np.maximum(sheet, col_) * sm(ht, .03, .28) * on
         else: dn = sm(ht - al, -.015, .10) * sm(ht, .03, .28) * on
         ds = (span / n / (TOP)).astype(f32); a = (1 - np.exp(-dn * ds * (6.5 if dist < .6 else 7))) * cl
         up = np.clip(al / np.maximum(ht, .05), 0, 1); amb = (A3(.012, .012, .045) * (1 - day) + A3(.30, .26, .34) * day + (A3(.120, .125, .300) * (1 - day) + A3(1.05, .74, .55) * day) * (np.maximum(shd, 0) ** 1.7 * (.18 + .82 * up ** 1.5))[..., None] * (.30 + .70 * ht)[..., None])
-        dp = np.clip(1 - (ht - al) / .55, .25, 1); gl = (L[..., 0] * (.55 + .75 * (1 - np.abs(al - .5 * ht))) + L[..., 1] * .85 + L[..., 2] * .42) * gain; gl = gl / (1 + .55 * gl); inn = gl * dp * (.32 + .62 * shd) * (1 + .30 * np.clip(w3, -1.5, 2)); e_ = inn[..., None] * VIO + (np.maximum(inn - .75, 0) ** 1.25)[..., None] * HOT * .42 + (L[..., 3] * np.exp(-((al - .84 * ht + w3 * .035) / .055) ** 2))[..., None] * A3(1.7, 1.5, 2.1) * 3.6 * gain
+        dp = np.clip(1 - (ht - al) / .55, .25, 1); gl = (L[..., 0] * (.55 + .75 * (1 - np.abs(al - .5 * ht))) + L[..., 1] * .85 + L[..., 2] * .42) * gain; gl = gl / (1 + .55 * gl); inn = gl * dp * (.32 + .62 * shd) * (1 + .22 * np.clip(w3, -1.5, 2)); e_ = inn[..., None] * VIO + (np.maximum(inn - .75, 0) ** 1.25)[..., None] * HOT * .42
         if FL is not None and wf > 0: gg = at(FL, FAR, lon, lat); e_ = e_ * (1 - wf) + (gg[..., None] * VIO * .5 + (np.maximum(gg - .45, 0))[..., None] * HOT * .8) * wf
-        col += (tr * a)[..., None] * (amb + e_); tr = tr * (1 - a)
+        col += (tr * a)[..., None] * (amb + e_); zc = np.where((tr > .5) & (tr * (1 - a) <= .5), t, zc).astype(f32); tr = tr * (1 - a)
     up = lambda a: cv2.resize(a, (out.shape[1], out.shape[0]), interpolation=cv2.INTER_CUBIC); col = cv2.GaussianBlur(col, (0, 0), .7); tr = cv2.GaussianBlur(tr, (0, 0), .7); im = out * np.clip(up(tr), 0, 1)[..., None] + np.maximum(up(col), 0)
+    if near3: im = bolts(im, cam, near, zc, scale, gain)
     if marks is not None and len(marks[0]):                                 # every flash so far, a spark that stays
         la, lo, al = marks; v = np.stack([np.cos(np.radians(la)) * np.cos(np.radians(lo)), np.cos(np.radians(la)) * np.sin(np.radians(lo)), np.sin(np.radians(la))], 1); u = v - c; z = u @ F; sx, sy = (W / 2 + f * (u @ R) / z) * scale, (cy - f * (u @ U) / z) * scale; ok = (z > 0) & (sx > 1) & (sx < im.shape[1] - 2) & (sy > 1) & (sy < im.shape[0] - 2) & (((c - v) * v).sum(1) > 0); s = np.zeros(im.shape[:2], f32); X, Y = sx[ok], sy[ok]; xi, yi = X.astype(int), Y.astype(int); fx, fy = X - xi, Y - yi; A = al[ok]
         for ox, oy, ww in ((0, 0, (1 - fx) * (1 - fy)), (1, 0, fx * (1 - fy)), (0, 1, (1 - fx) * fy), (1, 1, fx * fy)): np.add.at(s, (yi + oy, xi + ox), ww * A)
