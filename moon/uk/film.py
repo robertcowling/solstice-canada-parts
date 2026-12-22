@@ -9,13 +9,13 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.jo
 FPS = 30; W, H = 1080, 1920; FACT = json.load(open(os.path.join(HERE, "../facts.json"))); TOWN = FACT["uk23"]
 TM = json.load(open(os.path.join(HERE, "times.json")))          # film seconds: l1..l9 line starts, end, and the moment each town is named
 l1, l2, l3, l4, l5, l6, l7, l8, l9 = (TM[f"l{i}"] for i in range(1, 10)); PLATE = l9 + .5; N = int(round(PLATE * FPS))
-UP, DOWN = l3 - .9, l4 - 2.1                                     # the camera looks up at the Moon, and back down at the map
+UP, DOWN = l3 - .9, l4 - 1.5                                     # the camera looks up at the Moon, and back down at the map
 def ez(x): x = np.clip(x, 0, 1); return x * x * x * (x * (6 * x - 15) + 10)
 def ramp(t, a, b): return float(ez((t - a) / (b - a)))
 #       t           lat    lon  head tilt dist  cy (lens shift: larger looks up into the sky)
 KEYS = [(-.5, 52.2, -3.6, 38, 69, .235, 1040), (l3 - 1.0, 53.4, -2.2, 41, 71, .20, 1040), (UP + 1.6, 53.8, -2, 41, 71, .20, 2650), (DOWN, 58.4, -3.2, 14, 40, .30, 2650), (DOWN + 1.7, 58.9, -3.0, 8, 36, .24, 1000),
         (TM["Lerwick"] + .9, 58.6, -3.0, 5, 34, .225, 1000), (TM["Edinburgh"] + .5, 56.0, -3.0, 2, 34, .235, 1000), (TM["London"] + .5, 52.9, -2.4, 0, 34, .24, 1000), (TM["Penzance"] + 1.3, 52.0, -3.6, -2, 34, .235, 1000),
-        (l5 + 1.5, 51.6, -2.6, 40, 69, .16, 1100), (l6 - .5, 51.9, -2.2, 42, 70, .15, 1120), (l6 + 1.3, 54.4, -3.4, 0, 30, .335, 1010), (l7 + .4, 54.4, -3.4, 0, 30, .325, 1010), (l8 - .3, 54.5, -3.4, 0, 31, .315, 1010), (l8 + 1.5, 54.8, -3, 14, 48, .30, 2650), (PLATE + 1, 54.8, -3, 14, 48, .30, 2650)]
+        (l5 + 1.5, 51.6, -2.6, 40, 69, .16, 1100), (l6 - .7, 51.9, -2.2, 42, 70, .15, 1120), (l6 + .8, 54.4, -3.4, 0, 30, .335, 1010), (l7 + .4, 54.4, -3.4, 0, 30, .325, 1010), (l8 - 1.1, 54.5, -3.4, 0, 31, .315, 1010), (l8 + .5, 54.8, -3, 14, 48, .30, 2650), (PLATE + 1, 54.8, -3, 14, 48, .30, 2650)]
 #        film time : hours after 00:00 GMT 23 December. It changes day only while the Earth is out of shot, or under the cloud.
 R0 = {k: S.rise(TOWN[k]["lat"], TOWN[k]["lon"], 11.5, 16.5) for k in TOWN}
 CLOCK = [(-1, 17.0), (l3 + .3, 17.5), (DOWN - .02, 17.5), (DOWN, 12.45), (TM["Lerwick"], R0["Lerwick"]), (TM["Edinburgh"], R0["Edinburgh"]), (TM["London"], R0["London"]), (TM["Penzance"], R0["Penzance"]), (l5 - .1, 15.75), (l5 + 1.6, 17.0), (l6 + 1.3, 17.3), (l7, 20.6), (l7 + .02, 41.4), (PLATE + 1, 44.8)]
@@ -36,7 +36,7 @@ def hours(t): h = clock(); x = min(max(t, 0) * FPS + 1e-6, len(h) - 1.001); a = 
 @lru_cache(None)
 def grid(): j = json.load(open(os.path.join(HERE, "../data/cloud_uk.json"))); return j, {k: np.array(v, np.float32) / 100 for k, v in j.items() if k[:2] in ("23", "24")}
 def cloud(t):
-    on, x = ramp(t, l6 + .1, l6 + 1.7), ramp(t, l7 - .5, l7 + 1.5)
+    on, x = ramp(t, l6 - .5, l6 + .9), ramp(t, l7 - .5, l7 + 1.5)
     if on <= 0: return None
     j, g = grid(); lo, la = np.array(j["lon"]), np.array(j["lat"])
     def at(k, u): u = min(max(u, 0), 3.999); i = int(u); return g[k][i] * (1 - u + i) + g[k][i + 1] * (u - i)
@@ -48,8 +48,8 @@ def ball(t):
     if t < DOWN + 2:
         a = ramp(t, UP, UP + 1.7); v = ramp(t, DOWN - .1, DOWN + 1.5); up = 1 - (1 - np.clip((t + .3) / (UP + .9), 0, 1)) ** 1.5
         return 540, (905 - 130 * up) * (1 - a) + 950 * a - 1700 * v, 325 + 25 * up + 55 * a + 10 * np.clip((t - UP) / 5, 0, 1), .95 * (1 - ez(t / (UP + 1.2))) ** 1.1, 1.
-    if l5 - .3 < t < l6 + 2: u = np.clip((t - l5 - .4) / (l6 - l5), 0, 1.4); v = ramp(t, l6 - .4, l6 + 1.1); return 690, 1000 - 190 * u - 1500 * v, 215, .9 - .45 * min(u, 1), ramp(t, l5 + .2, l5 + 1.2)
-    if t > l8 - .5: v = ramp(t, l8 - .3, l8 + 1.6); return 540, -500 + 1440 * v, 385 + 5 * (t - l8), .06, 1.
+    if l5 - .3 < t < l6 + 2: u = np.clip((t - l5 - .4) / (l6 - l5), 0, 1.4); v = ramp(t, l6 - .7, l6 + .7); return 690, 1000 - 190 * u - 1500 * v, 215, .9 - .45 * min(u, 1), ramp(t, l5 + .2, l5 + 1.2)
+    if t > l8 - 1.1: v = ramp(t, l8 - .9, l8 + .8); return 540, -500 + 1440 * v, 385 + 5 * (t - l8), .06, 1.
 def frame(t, SS=1.25, scale=1.):
     c = cam(t); b = ball(t); im = S.frame(c, hours(t), t, "uk", cloud(t), SS=SS, scale=scale)
     if b is None: return im
