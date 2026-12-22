@@ -47,9 +47,9 @@ def ball(t):
     """x, y, radius, honey, strength of the big Moon. Drawn far larger than life."""
     if t < DOWN + 2:
         a = ramp(t, UP, UP + 1.7); v = ramp(t, DOWN - .1, DOWN + 1.5); up = 1 - (1 - np.clip((t + .3) / (UP + .9), 0, 1)) ** 1.5
-        return 540, (905 - 130 * up) * (1 - a) + 950 * a - 1700 * v, 325 + 25 * up + 55 * a + 10 * np.clip((t - UP) / 5, 0, 1), .95 * (1 - ez(t / (UP + 1.2))) ** 1.1, 1.
+        return 540, (905 - 85 * up) * (1 - a) + 950 * a - 1700 * v, 325 + 25 * up + 55 * a + 10 * np.clip((t - UP) / 5, 0, 1), .95 * (1 - ez(t / (UP + 1.2))) ** 1.1, 1.
     if l5 - .3 < t < l6 + 2: u = np.clip((t - l5 - .4) / (l6 - l5), 0, 1.4); v = ramp(t, l6 - .7, l6 + .7); return 690, 1000 - 190 * u - 1500 * v, 215, .9 - .45 * min(u, 1), ramp(t, l5 + .2, l5 + 1.2)
-    if t > l8 - 1.1: v = ramp(t, l8 - .9, l8 + .8); return 540, -500 + 1440 * v, 385 + 5 * (t - l8), .06, 1.
+    if t > l8 - 1.1: v = ramp(t, l8 - .9, l8 + .8); return 540, -500 + 1520 * v, 385 + 5 * (t - l8), .06, 1.
 def frame(t, SS=1.25, scale=1.):
     c = cam(t); b = ball(t); im = S.frame(c, hours(t), t, "uk", cloud(t), SS=SS, scale=scale)
     if b is None: return im
