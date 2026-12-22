@@ -25,7 +25,8 @@ class Ink:
     def image(s):
         t = np.linspace(0, 1, h, dtype=np.float32)[:, None, None]; o = (A(252, 224, 231) * (1 - t) + A(254, 234, 216) * t) / 255
         for k, c, d in ((s.y, A(255, 206, 40), (-1, 2)), (s.p, A(255, 72, 150), (2, 1)), (s.b, A(42, 72, 158), (0, 0))):
-            o = o * (1 - np.clip(np.roll(k, d[::-1], (0, 1)) * (1 + .07 * _g), 0, 1)[..., None] * (1 - c / 255))
+            k = np.roll(k, d[::-1], (0, 1)); k[:, :3] = k[:, 3:4]; k[:, -3:] = k[:, -4:-3]
+            o = o * (1 - np.clip(k * (1 + .07 * _g), 0, 1)[..., None] * (1 - c / 255))
         o *= 1 + .012 * _g[..., None]; return Image.fromarray((cv2.resize(o, (W, H), interpolation=cv2.INTER_AREA).clip(0, 1) * 255).astype(np.uint8)).convert("RGBA")
 def box(cx, cy, r): return np.s_[max(0, int((cy - r) * SS)):max(0, min(h, int((cy + r) * SS))), max(0, int((cx - r) * SS)):max(0, min(w, int((cx + r) * SS)))]
 def dial(I, cx, cy, R, name, rot=0, upto=365, al=1., focus=None):
@@ -79,7 +80,7 @@ def frame(t):
             a = upto / 365 * 360; L.d.line([spot(cx, cy, .25 * R, a), spot(cx, cy, R + 8, a)], fill=INK, width=6); r_, s_ = S["London"][0][i], S["London"][1][i]; m = .25 * R + .75 * R * s_ / 1440; x, y = spot(cx, cy, m, a); L.d.ellipse((x - 13, y - 13, x + 13, y + 13), fill=SUN, outline=CREAM, width=4)
             L.text((cx, cy - 22), f"{d.day} {MON[d.month - 1]}", IB, 36); L.text((cx, cy + 26), hm(S["London_dl"][i]), GL, 44)
         else: L.text((cx, cy), "London", GL, 46)
-        L.put(im, q); heads(im, t, 17.3, 25.4, ["A whole year,", "drawn in light"], 128)
+        L.put(im, q); heads(im, t, 17.3, 25.4, ["London's year,", "drawn in light"], 128)
     elif t < 31.9:
         q = ez(t, 25.6, 25.9) * (1 - ez(t, 31.5, 31.9)); n = 0
         for k in range(60):
@@ -113,7 +114,7 @@ if __name__ == "__main__":
     else:
         from multiprocessing import Pool
         i, n, out = int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]; C = int(END * FPS); fr = range(C * i // n, C * (i + 1) // n) if i < n else range(C, int(DUR * FPS))
-        p = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", "30", "-i", "-", "-c:v", "libx264", "-crf", "16", "-preset", "medium", "-pix_fmt", "yuv420p", out], stdin=subprocess.PIPE)
+        p = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", "30", "-i", "-", "-c:v", "libx264", "-crf", "19", "-maxrate", "6M", "-bufsize", "12M", "-preset", "slow", "-pix_fmt", "yuv420p", out], stdin=subprocess.PIPE)
         with Pool(4) as pool:
             for f in pool.imap(frame, [k / FPS for k in fr]): p.stdin.write(f.tobytes())
         p.stdin.close(); sys.exit(p.wait())
