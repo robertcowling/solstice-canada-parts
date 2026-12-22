@@ -79,7 +79,7 @@ def light_maps(items):
             for X0, Y0, X1, Y1, k in p: cv2.line(c, (int((X0 * q + x - x0) * 16), int((Y0 * q + y - y0) * 16)), (int((X1 * q + x - x0) * 16), int((Y1 * q + y - y0) * 16)), int(255 * min(k, 1)), 1, cv2.LINE_AA, 4)
             ch[y0:y0 + 2 * R, x0:x0 + 2 * R] += c.astype(f32) / 255 * a
     s = lambda k: cv2.GaussianBlur(g, (0, 0), k * q / 4); core = s(6) * (6 * q / 4) ** 2 * 6.283 * .11; mid = s(17) * (17 * q / 4) ** 2 * 6.283 * .050; wide = s(48) * (48 * q / 4) ** 2 * 6.283 * .014
-    up = lambda a: cv2.resize(a, (w, h), interpolation=cv2.INTER_CUBIC); return np.dstack([up(core), up(mid), up(wide), ch + cv2.GaussianBlur(ch, (0, 0), 1.6) * 1.2])
+    up = lambda a: cv2.resize(a, (w, h), interpolation=cv2.INTER_CUBIC); return np.dstack([up(core), up(mid), up(wide), cv2.GaussianBlur(ch, (0, 0), .7) * 1.6])
 def far_light(items):
     b = np.zeros(((FAR[1] - FAR[0]) * 10, (FAR[3] - FAR[2]) * 10), f32)
     for la, lo, a in items:
@@ -110,7 +110,7 @@ def render(cam, h, T, near, far=None, marks=None, SS=1.25, scale=1., CS=.6, STEP
         g = g / (1 + .55 * g); nland = (g * A3(.26, .34, .62) * .40 + A3(.008, .009, .034)) * (1 + .95 * sh); dep = np.clip(-e / 5000, 0, 1)[..., None]; nsea = A3(.012, .034, .098) * (1 - dep) + A3(.007, .013, .050) * dep
         mu = 300; n1 = nz(noise(1024, 1.4, 6), lon * mu + T * 6, lat * mu - T * 3); n2 = nz(noise(1024, 3.4, 7), lon * mu * .4 - T * 3, lat * mu * .4 + T * 2); rip = (n1 * .5 + n2 * .6) * float(1 - sm(math.log2(max(fm, 1e-5) / .002), 0, 4))
         nsea = nsea * (1 + .07 * rip)[..., None]; gnd = nland * land + nsea * (1 - land); gnd = gnd if day <= 0 else gnd * (1 - day) + day * (land * g * A3(1.02, .76, .50) * (1 + .9 * sh) + (1 - land) * A3(.09, .22, .37) * (1 + .10 * rip)[..., None]); gnd = gnd + glow * VIO * (land * (g * .9 + .08) * (1 + .8 * sh) + (1 - land) * (.40 + .09 * np.clip(rip, -1.2, 2.2))[..., None]) * .95
-        tw = sm(nz(noise(1024, 1.0, 21), lon * 260, lat * 260), -.1, 1.5) * 1.5; kz = float(1 - sm(math.log2(max(fm, 1e-5) / .0022), 0, 3)); lt = lt * (1 - kz + kz * (.10 + tw)) * (1 - .92 * day); bl = cv2.GaussianBlur(lt.astype(f32), (0, 0), 3 * SS); gnd = gnd + (lt[..., None] * A3(1.15, .74, .40) + bl[..., None] * A3(.42, .20, .10)) * cities
+        tw = sm(nz(noise(1024, 1.0, 21), lon * 700, lat * 700), .5, 2.0) * 3.2 + sm(nz(noise(1024, 1.0, 22), lon * 330, lat * 330), .9, 2.2) * 2.0; kz = float(1 - sm(math.log2(max(fm, 1e-5) / .0022), 0, 3)); lt = lt * (1 - kz + kz * (.07 + tw)) * (1 - .92 * day); bl = cv2.GaussianBlur(lt.astype(f32), (0, 0), 3 * SS); gnd = gnd + (lt[..., None] * A3(1.15, .74, .40) + bl[..., None] * A3(.42, .20, .10)) * cities
         am = (1 - np.exp(-.030 / np.maximum(cv, .03)))[..., None]; gnd = gnd * (1 - am * .8) + (A3(.022, .022, .100) * (1 - day) + A3(.42, .32, .34) * day) * am; aa = np.clip((1 - per) * f / nr * scale * SS / max(math.sqrt(cc - 1), .05) + .5, 0, 1)[..., None] * (b < 0)[..., None]; out = gnd * aa + sky * (1 - aa)
     out = cv2.resize(out.astype(f32), (int(W * scale), int(H * scale)), interpolation=cv2.INTER_AREA)
     # the cloud: walk each ray down through the air
@@ -127,7 +127,7 @@ def render(cam, h, T, near, far=None, marks=None, SS=1.25, scale=1., CS=.6, STEP
         else: dn = sm(ht - al, -.015, .10) * sm(ht, .03, .28) * on
         ds = (span / n / (TOP)).astype(f32); a = (1 - np.exp(-dn * ds * (6.5 if dist < .6 else 7))) * cl
         up = np.clip(al / np.maximum(ht, .05), 0, 1); amb = (A3(.012, .012, .045) * (1 - day) + A3(.30, .26, .34) * day + (A3(.120, .125, .300) * (1 - day) + A3(1.05, .74, .55) * day) * (np.maximum(shd, 0) ** 1.7 * (.18 + .82 * up ** 1.5))[..., None] * (.30 + .70 * ht)[..., None])
-        dp = np.clip(1 - (ht - al) / .55, .25, 1); gl = (L[..., 0] * (.55 + .75 * (1 - np.abs(al - .5 * ht))) + L[..., 1] * .85 + L[..., 2] * .42) * gain; gl = gl / (1 + .42 * gl); inn = gl * dp * (.32 + .62 * shd) * (1 + .30 * np.clip(w3, -1.5, 2)); e_ = inn[..., None] * VIO + (np.maximum(inn - .60, 0) ** 1.2)[..., None] * HOT * .62 + (L[..., 3] * np.exp(-((al - .80 * ht) / .16) ** 2))[..., None] * A3(1.9, 1.7, 2.1) * 3.4 * gain
+        dp = np.clip(1 - (ht - al) / .55, .25, 1); gl = (L[..., 0] * (.55 + .75 * (1 - np.abs(al - .5 * ht))) + L[..., 1] * .85 + L[..., 2] * .42) * gain; gl = gl / (1 + .55 * gl); inn = gl * dp * (.32 + .62 * shd) * (1 + .30 * np.clip(w3, -1.5, 2)); e_ = inn[..., None] * VIO + (np.maximum(inn - .75, 0) ** 1.25)[..., None] * HOT * .42 + (L[..., 3] * np.exp(-((al - .84 * ht + w3 * .035) / .055) ** 2))[..., None] * A3(1.7, 1.5, 2.1) * 3.6 * gain
         if FL is not None and wf > 0: gg = at(FL, FAR, lon, lat); e_ = e_ * (1 - wf) + (gg[..., None] * VIO * .5 + (np.maximum(gg - .45, 0))[..., None] * HOT * .8) * wf
         col += (tr * a)[..., None] * (amb + e_); tr = tr * (1 - a)
     up = lambda a: cv2.resize(a, (out.shape[1], out.shape[0]), interpolation=cv2.INTER_CUBIC); col = cv2.GaussianBlur(col, (0, 0), .7); tr = cv2.GaussianBlur(tr, (0, 0), .7); im = out * np.clip(up(tr), 0, 1)[..., None] + np.maximum(up(col), 0)

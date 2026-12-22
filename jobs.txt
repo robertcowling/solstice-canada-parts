@@ -1,1 +1,5 @@
 python cover_plate.py
+python film.py --at 1 .1 1.0
+python film.py --at 1 2.4 23.5
+python film.py --at 1 13 44.5
+python film.py --at 1 53.8 58
