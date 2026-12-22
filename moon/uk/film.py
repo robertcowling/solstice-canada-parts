@@ -41,13 +41,13 @@ def cloud(t):
     j, g = grid(); lo, la = np.array(j["lon"]), np.array(j["lat"])
     def at(k, u): u = min(max(u, 0), 3.999); i = int(u); return g[k][i] * (1 - u + i) + g[k][i + 1] * (u - i)
     a = {k: at(f"23_{k}", (t - l6) / (l7 + 1.5 - l6) * 4) * (1 - x) + at(f"24_{k}", (t - l7 + .5) / (PLATE - l7) * 4) * x for k in ("low", "mid", "high")}; a = {k: cv2.resize(v.astype(np.float32), None, fx=4, fy=4, interpolation=cv2.INTER_CUBIC) for k, v in a.items()}
-    def f(lon, lat): X, Y = ((lon - lo[0]) / (lo[1] - lo[0]) * 4 + 1.5).astype(np.float32), ((lat - la[0]) / (la[1] - la[0]) * 4 + 1.5).astype(np.float32); return [cv2.remap(a[k], X, Y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).clip(0, 1) * on for k in ("low", "mid", "high")]
+    def f(lon, lat): X, Y = ((lon - lo[0]) / (lo[1] - lo[0]) * 4 + 1.5).astype(np.float32), ((lat - la[0]) / (la[1] - la[0]) * 4 + 1.5).astype(np.float32); e = S.sm(np.minimum(np.minimum(lon - lo[0], lo[-1] - lon), np.minimum(lat - la[0], la[-1] - lat)), -.5, 2.5) * on; return [cv2.remap(a[k], X, Y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).clip(0, 1) * e for k in ("low", "mid", "high")]
     return f
 def ball(t):
     """x, y, radius, honey, strength of the big Moon. Drawn far larger than life."""
     if t < DOWN + 2:
         a = ramp(t, UP, UP + 1.7); v = ramp(t, DOWN - .1, DOWN + 1.5); up = 1 - (1 - np.clip((t + .3) / (UP + .9), 0, 1)) ** 1.5
-        return 540, (1040 - 235 * up) * (1 - a) + 950 * a - 1700 * v, 325 + 25 * up + 55 * a + 10 * np.clip((t - UP) / 5, 0, 1), .95 * (1 - ez(t / (UP + 1.2))) ** 1.1, 1.
+        return 540, (905 - 130 * up) * (1 - a) + 950 * a - 1700 * v, 325 + 25 * up + 55 * a + 10 * np.clip((t - UP) / 5, 0, 1), .95 * (1 - ez(t / (UP + 1.2))) ** 1.1, 1.
     if l5 - .3 < t < l6 + 2: u = np.clip((t - l5 - .4) / (l6 - l5), 0, 1.4); v = ramp(t, l6 - .4, l6 + 1.1); return 690, 1000 - 190 * u - 1500 * v, 215, .9 - .45 * min(u, 1), ramp(t, l5 + .2, l5 + 1.2)
     if t > l8 - .5: v = ramp(t, l8 - .3, l8 + 1.6); return 540, -500 + 1440 * v, 385 + 5 * (t - l8), .06, 1.
 def frame(t, SS=1.25, scale=1.):
