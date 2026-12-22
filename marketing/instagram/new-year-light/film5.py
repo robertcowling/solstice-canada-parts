@@ -9,9 +9,10 @@ from film import Lay, F, fade, tag, track, GL, IR, IB, INK, CREAM, PINK, SUN, sm
 from places import P, gmt
 W, H, FPS = 1080, 1920, 30
 E2.ZGOLD = (255, 214, 170)
-fire.AMBER = fire.C(255, 186, 104); fire.PAL = [(fire.ROSE, fire.GOLD), (fire.CREAM, fire.ROSE), (fire.LILAC, fire.CREAM), (fire.ROSE, fire.CREAM), (fire.GOLD, fire.CREAM), (fire.LILAC, fire.ROSE)]      # two clear colours in every shell, never plain orange
+fire.AMBER = fire.C(255, 186, 104); fire.PAL = [(fire.CREAM, fire.ROSE), (fire.GOLD, fire.ROSE), (fire.LILAC, fire.CREAM), (fire.CREAM, fire.LILAC), (fire.CREAM, fire.ROSE), (fire.LILAC, fire.ROSE)]      # two clear colours in every shell, never plain orange
 fire.KIND = ["peony", "chrys", "peony", "ring", "chrys", "peony", "chrys"]
 M.fireworks = fire.fireworks; M.show = lambda x, y, t, t0, seed, rad, n=5, gap=.4, spread=1.: fire.show(x, y, t, 63.5 if t0 > 60 else t0, seed, rad, 7 if t0 > 60 else 4, .36, spread)      # the second party starts as American Samoa strikes midnight
+_ck = M.clock; M.clock = lambda o: _ck(min(o, 64.25))            # film2's clock runs back to a sunrise after this; here it stops at the second midnight
 _f = N.fade; M.fade = lambda t, p, q, i=.35, o=.35: _f(t, p, 90 if 64 < q < 65 else q, i, o)                    # the Samoa cards stay up until the print
 K = json.load(open(os.path.join(HERE, "voice/v5/marks.json"))); a = lambda n, d=0.: K[n][0] + d; z = lambda n, d=0.: K[n][1] + d
 OFF = K["twice"][0] - K["twice"][2] - .5                       # film2's clock for the Samoa scene = this film's time - OFF
