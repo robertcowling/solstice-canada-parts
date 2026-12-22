@@ -38,9 +38,9 @@ def farlit(t):
 def frame(t, SS=1.25, scale=1.):
     c = cam(t); dist = math.sqrt(float(c[0] @ c[0])) - 1; mk = marks = None; cl = 1.
     if 14.98 <= t < 28.45: marks = L.marks(t, hour, -1); cl = 1 - .93 * ss(t, 24.6, 26.6)
-    if 28.45 <= t < 46.5: cl = 1 - .72 * day(t)
-    gain = 1.25 if t < 4.46 else 1.7 if t > 46.5 else 1.0
-    return S.render(c, hour(t), t, lit(t), farlit(t) if dist > .10 else None, marks, SS=SS, scale=scale, cl=cl, day=day(t), gain=gain, mk=1 if marks is None else (.40 + .75 * ss(t, 24.6, 26.4)), cities=.62 if marks is None else .62 * (1 - .75 * ss(t, 24.4, 26.2)))
+    if 28.45 <= t < 46.5: cl = 1 - .72 * (1 - ss(t, 39.3, 42.0))
+    gain = 1.08 if t < 4.46 else 1.35 if t > 46.5 else 1.0
+    return S.render(c, hour(t), t, lit(t), farlit(t) if dist > .10 else None, marks, SS=SS, scale=scale, cl=cl, day=day(t), gain=gain, mk=1 if marks is None else (.42 + 1.35 * ss(t, 24.6, 26.4)), cities=.62 if marks is None else .62 * (1 - .75 * ss(t, 24.4, 26.2)))
 def job(a): cv2.setNumThreads(1); return frame(*a)
 if __name__ == "__main__":
     a = sys.argv[1:]; os.makedirs(OUTD, exist_ok=True)

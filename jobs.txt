@@ -1,14 +1,20 @@
-python film.py --at .5 .03 .4
-python film.py --at .5 1.2 2
-python film.py --at .5 3 4.2
-python film.py --at .5 4.5 7
-python film.py --at .5 9 11
-python film.py --at .5 14 19
-python film.py --at .5 21 23
-python film.py --at .5 24.4 27.5
-python film.py --at .5 30 33
-python film.py --at .5 36 42
-python film.py --at .5 45 47
-python film.py --at .5 50 53
-python film.py --at .5 55 58
-python film.py --at .5 60 60.4
+python film.py --part 0 20
+python film.py --part 1 20
+python film.py --part 2 20
+python film.py --part 3 20
+python film.py --part 4 20
+python film.py --part 5 20
+python film.py --part 6 20
+python film.py --part 7 20
+python film.py --part 8 20
+python film.py --part 9 20
+python film.py --part 10 20
+python film.py --part 11 20
+python film.py --part 12 20
+python film.py --part 13 20
+python film.py --part 14 20
+python film.py --part 15 20
+python film.py --part 16 20
+python film.py --part 17 20
+python film.py --part 18 20
+python film.py --part 19 20
