@@ -13,9 +13,9 @@ UP, DOWN = l2 - .7, l3 - 1.3                                     # the camera lo
 def ez(x): x = np.clip(x, 0, 1); return x * x * x * (x * (6 * x - 15) + 10)
 def ramp(t, a, b): return float(ez((t - a) / (b - a)))
 #       t           lat    lon  head tilt dist  cy (lens shift: larger looks up into the sky)
-KEYS = [(-.5, -27.5, 146.5, 57, 68, .27, 1090), (l2 - .8, -26.6, 148.5, 60, 70, .235, 1090), (UP + 1.6, -26.4, 149, 60, 70, .235, 2650), (DOWN, -33.2, 149.2, 12, 34, .56, 2650), (DOWN + 1.5, -34.6, 148.4, 4, 24, .53, 1010),
+KEYS = [(-.5, -27.5, 146.5, 57, 68, .27, 1330), (l2 - .8, -26.6, 148.5, 60, 70, .235, 1330), (UP + 1.6, -26.4, 149, 60, 70, .235, 2650), (DOWN, -33.2, 149.2, 12, 34, .56, 2650), (DOWN + 1.5, -34.6, 148.4, 4, 24, .53, 1010),
         (TM["Melbourne"] + 1.0, -35.6, 147.6, 0, 22, .50, 990), (TM["Perth"] - .1, -27.4, 131.6, 0, 27, .94, 1010), (l5 - .6, -27.2, 131.2, 0, 28, .90, 1010),
-        (l5 + 1.7, -20.4, 144.6, 52, 68, .20, 1180), (l6 - .3, -19.4, 146.0, 56, 69, .185, 1180), (l6 + 1.5, -19.2, 146.4, 57, 69, .185, 2650), (PLATE + 1, -19.2, 146.4, 57, 69, .185, 2650)]
+        (l5 + 1.7, -18.2, 147.4, 50, 66, .17, 1330), (l6 - .3, -17.0, 149.0, 54, 67, .16, 1330), (l6 + 1.5, -16.8, 149.4, 55, 67, .16, 2650), (PLATE + 1, -16.8, 149.4, 55, 67, .16, 2650)]
 HOLD = [0, 4, 6, 8, 10]
 #        film time : hours after 00:00 GMT 23 December (24 December's evening is 32 to 37). It steps back only while the Earth is out of shot.
 R0 = {k: S.rise(v["lat"], v["lon"], 32.5, 37) for k, v in TOWN.items()}
@@ -38,10 +38,10 @@ def ball(t):
     """x, y, radius, honey, turn of the face. Drawn far larger than life."""
     if t < DOWN + 2:
         a = ramp(t, UP, UP + 1.7); v = ramp(t, DOWN - .1, DOWN + 1.4); up = 1 - (1 - np.clip((t + .3) / (UP + .9), 0, 1)) ** 1.5
-        return 540, (1090 - 265 * up) * (1 - a) + 960 * a - 1700 * v, 345 + 20 * up + 45 * a + 8 * np.clip((t - UP) / 3, 0, 1), 1 - .72 * ez(t / (l3 - .6)), -121
-    if t > l5 + .1: v = ramp(t, l6 - .3, l6 + 1.6); a = 1 - ramp(t, l5 + .1, l5 + 1.9); u = np.clip((t - l5) / (l6 - l5), 0, 1.3); return 540, (930 - 60 * u - 1500 * a) * (1 - v) + 960 * v, 270 + 110 * v + 4 * max(0, t - l6), .10, -140 - 4 * u
+        return 540, (1215 - 145 * up) * (1 - a) + 985 * a - 1700 * v, 405 + 10 * up + 5 * a + 8 * np.clip((t - UP) / 3, 0, 1), 1 - .72 * ez(t / (l3 - .6)), -121
+    if t > l5 + .1: v = ramp(t, l6 - .3, l6 + 1.6); a = 1 - ramp(t, l5 + .1, l5 + 1.9); u = np.clip((t - l5) / (l6 - l5), 0, 1.3); return 540, (1060 - 60 * u - 1500 * a) * (1 - v) + 985 * v, 330 + 75 * v + 4 * max(0, t - l6), .10, -140 - 4 * u
 def frame(t, SS=1.25, scale=1.):
-    c = cam(t); b = ball(t); im = S.frame(c, hours(t), t, "au", None, SS=SS, scale=scale)
+    c = cam(t); b = ball(t); im = S.frame(c, hours(t), t, "au", None, SS=SS, scale=scale, lift=.62)
     if b is None: return im
     x, y, r, tint, roll = (float(v) for v in b); m = 1 - S.mask(c, 1., scale)
     return np.clip(B.draw(im, x * scale, y * scale, r * scale, tint=tint, glow=1.0, mask=m, roll=roll) + .5, 0, 255).astype(np.uint8)

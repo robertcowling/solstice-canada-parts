@@ -10,7 +10,7 @@ BOX = dict(world=(-180, 180, -90, 90, 30), uk=(-12, 8, 48, 62, 128), aus=(110, 1
 RISE = .178                                        # geocentric altitude of the Moon's centre when its upper edge clears a sea horizon (parallax 61.5', radius 17', refraction 34')
 A3 = lambda *c: np.array(c, f32)
 #          night tint     ambient          moonlit tint     edge silver      edge honey       city lights      air/limb         dusk             day tint
-PAL = dict(uk=dict(night=(.40, .36, .66), base=(.036, .028, .074), moon=(.80, .82, 1.12), silver=(.92, .95, 1.15), honey=(1.10, .66, .28), city=(1.35, .96, .50), air=(.34, .30, .72), dusk=(.62, .30, .42), day=(.98, .90, 1.10), sea=(.034, .036, .105), glint=(.62, .68, 1.0), sat=.62, top=(.018, .010, .040), bot=(.040, .026, .085)),
+PAL = dict(uk=dict(night=(.40, .36, .66), base=(.036, .028, .074), moon=(.80, .82, 1.12), silver=(.92, .95, 1.15), honey=(1.10, .66, .28), city=(1.35, .96, .50), air=(.34, .30, .72), dusk=(.62, .30, .42), day=(.98, .90, 1.10), sea=(.034, .036, .105), glint=(.62, .68, 1.0), sat=.30, top=(.018, .010, .040), bot=(.040, .026, .085)),
            au=dict(night=(.56, .34, .50), base=(.050, .024, .058), moon=(1.05, .84, .92), silver=(1.05, .96, 1.05), honey=(1.20, .64, .26), city=(1.40, .94, .46), air=(.52, .28, .58), dusk=(1.0, .34, .30), day=(1.18, .92, .86), sea=(.050, .032, .092), glint=(.92, .72, .86), sat=1.25, top=(.024, .009, .034), bot=(.062, .024, .070)))
 def sm(x, a, b): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 def pt(la, lo): return np.array([math.cos(r(la)) * math.cos(r(lo)), math.cos(r(la)) * math.sin(r(lo)), math.sin(r(la))])
@@ -71,7 +71,7 @@ def frame(cam, h, T, pal="uk", cloud=None, SS=1.25, scale=1., edge=1., lift=1., 
     P = [(c[i] + t * d[i]) / np.where(hit, 1, per) for i in range(3)]; lat = np.degrees(np.arcsin(np.clip(P[2], -1, 1))).astype(f32); lon = np.degrees(np.arctan2(P[1], P[0])).astype(f32); P = [a.astype(f32) for a in P]; d = [a.astype(f32) for a in d]; t, per, b, nr = t.astype(f32), per.astype(f32), b.astype(f32), nr.astype(f32)
     al = lambda V: np.degrees(np.arcsin(np.clip(sum(P[i] * V[i] for i in range(3)), -1, 1))).astype(f32); alt, ma = al(S), al(Mo) - RISE
     lim = np.where(b < 0, per - 1, math.sqrt(cc) - 1 + b * .6); yy = np.linspace(0, 1, hh, dtype=f32)[:, None]; sky = (p_["top"] * (1 - yy)[..., None] + p_["bot"] * yy[..., None]) * np.ones((hh, w, 1), f32)
-    D_ = sm(alt, -7, 15)[..., None]; dusk = np.exp(-((alt + 1.5) / 4.5) ** 2)[..., None]; ml = sm(ma, 0, 9)[..., None]; warm = np.exp(-np.maximum(ma, 0) / 5)[..., None] * (ma > 0)[..., None]
+    D_ = sm(alt, -7, 15)[..., None]; dusk = np.exp(-((alt + 1.5) / 4.5) ** 2)[..., None]; ml = sm(ma, 0, 9)[..., None]; warm = np.exp(-np.maximum(ma, 0) / 1.8)[..., None] * (ma > 0)[..., None]
     sky = sky + np.exp(-np.maximum(lim, 0) / .010)[..., None] * p_["air"] * (.30 + .5 * D_ + .62 * ml) + np.exp(-np.maximum(lim, 0) / .010)[..., None] * (p_["dusk"] * dusk * .7 + p_["honey"] * warm * .28 * sm(ma, 0, 9)[..., None]) + np.exp(-np.maximum(lim, 0) / .05)[..., None] * p_["air"] * (.07 + .13 * D_ + .13 * ml)
     if not hit.all():
         V, mag = stars(); z = V @ F; k = z > .2; sx = (W / 2 + f * (V[k] @ R) / z[k]) / q; sy = (cy - f * (V[k] @ U) / z[k]) / q; m2 = mag[k] * (.8 + .2 * np.sin(T * 3 + np.arange(k.sum()))); ok = (sx > 2) & (sx < w - 3) & (sy > 2) & (sy < hh - 3); st = np.zeros((hh, w), f32); np.add.at(st, (sy[ok].astype(int), sx[ok].astype(int)), np.minimum(m2[ok], 1.4) * SS * SS * 1.7); st = cv2.GaussianBlur(st, (0, 0), .62 * SS); sky = sky + (st * (lim > .012))[..., None] * A3(.98, .94, 1.08)
@@ -92,7 +92,7 @@ def frame(cam, h, T, pal="uk", cloud=None, SS=1.25, scale=1., edge=1., lift=1., 
         C0 = c / math.sqrt(cc); ax = np.cross(Mo, C0); ax = (ax / (np.linalg.norm(ax) + 1e-9)).astype(f32); sd_ = sum(P[i] * ax[i] for i in range(3)); dist = math.sqrt(cc) - 1; wd = .16 * min(dist, 1.2) + .012; ku = 26 / wd
         gls = nz(noise(5, 1), sd_ * ku * .9 + T * 1.5, np.radians(ma) * ku * 4.2 - T * 5) * .6 + nz(noise(9, 2), sd_ * ku * .5 - T, np.radians(ma) * ku * 2.6 + T * 3) * .5; gls = sm(gls, -.2, 1.7)
         fall = np.where(ma > 0, np.exp(-np.maximum(ma, 0) / (4 + 16 * min(dist, 1))), 0); pathw = np.exp(-(sd_ / (wd * (1 + np.maximum(ma, 0) / 14))) ** 2) * fall * sm(ma, 0, .6)
-        sea = sn * (1 + .55 * D_) * (1 - .35 * (1 - ml)) + p_["glint"] * ml * .085 * (1 - .3 * D_) + (p_["glint"] * .62 + p_["honey"] * .22 * warm) * (pathw * (.30 + 1.0 * gls))[..., None] + p_["honey"] * warm * .05
+        sea = sn * (1 + .55 * D_) * (1 - .35 * (1 - ml)) + p_["glint"] * ml * .050 * (1 - .3 * D_) + (p_["glint"] * .62 + p_["honey"] * .22 * warm) * (pathw * (.42 + .42 * gls))[..., None] + p_["honey"] * warm * .05
         gnd = sea * (1 - land) + gl * land; gnd = gnd + p_["dusk"] * dusk * (.10 + .16 * land * g) * (1 - .4 * ml)
         # the moonrise line: a fine silver thread, honey just behind it, a breath of light ahead
         gr = np.hypot(cv2.Sobel(ma, cv2.CV_32F, 1, 0, scale=.125), cv2.Sobel(ma, cv2.CV_32F, 0, 1, scale=.125)) + 1e-6; px_ = np.clip(ma / gr * q, -2000, 2000); gate = sm(cv, .10, .34) * hit      # distance to the line in finished pixels
@@ -102,14 +102,14 @@ def frame(cam, h, T, pal="uk", cloud=None, SS=1.25, scale=1., edge=1., lift=1., 
         if cloud is not None:
             lo_, mi, hi = [np.asarray(a, f32) for a in cloud(lon, lat)]; uu, vv = lon * np.cos(np.radians(54)) * 26, lat * 26; tx = nz(fluff(), uu + T * 3.0, vv) * .6 + nz(fluff(), uu * 2.3 + T * 4.5, vv * 2.3 + 90) * .4; wisp = nz(fluff(), uu * .5 + T * 6, vv * 2.6 + 400)
             body = lambda cvr, tx, s: np.where(cvr > .02, sm(tx, 1 - cvr * 1.12 - s, 1 - cvr * 1.12 + s), 0).astype(f32)
-            A = body(lo_, tx, .22); B = body(mi, tx * .5 + .5 * nz(fluff(), uu * 1.4 - 300, vv * 1.4 + T), .30); C_ = body(hi, wisp, .45); o_ = 1 - (1 - .93 * A) * (1 - .62 * B) * (1 - .26 * C_); dens = np.clip(A * .9 + B * .5 + C_ * .22, 0, 1.4)
+            A = body(lo_, tx, .22); B = body(mi, tx * .5 + .5 * nz(fluff(), uu * 1.4 - 300, vv * 1.4 + T), .30); C_ = body(hi, wisp, .45); o_ = 1 - (1 - .93 * A) * (1 - .62 * B) * (1 - .36 * C_); dens = np.clip(A * .9 + B * .5 + C_ * .30, 0, 1.4)
             sd = cv2.GaussianBlur(dens, (0, 0), 5 * SS); rl = np.clip((cv2.Sobel(sd, cv2.CV_32F, 1, 0, scale=.125) * -.75 + cv2.Sobel(sd, cv2.CV_32F, 0, 1, scale=.125) * -.66) * 26, -.55, .8); cl_ = (p_["moon"] * (.26 + .22 * tx[..., None] + .16 * rl[..., None]) * (.35 + .65 * ml) + p_["base"]) * (1 - .3 * D_) + p_["day"] * .30 * D_
             lights = lights * (1 - .92 * o_[..., None]) + bb * o_[..., None] * p_["city"] * .05 * nl; gnd = gnd * (1 - o_[..., None]) + cl_ * o_[..., None]
         gnd = gnd + lights + ed
         am = (1 - np.exp(-.035 / np.maximum(cv, .03)))[..., None]; gnd = gnd * (1 - am * .72) + p_["air"] * (.12 + .45 * D_ + .40 * ml) * am + (p_["dusk"] * dusk * .4 + p_["honey"] * warm * .18) * am
         aa = np.clip((1 - per) * f / nr * scale * SS / max(math.sqrt(cc - 1), .05) + .5, 0, 1)[..., None] * (b < 0)[..., None]; out = gnd * aa + sky * (1 - aa)
     im = cv2.resize(out.astype(f32), (int(W * scale), int(H * scale)), interpolation=cv2.INTER_AREA); br = np.maximum(im - .75, 0); im = im + cv2.GaussianBlur(br, (0, 0), 7 * scale) * .45 + cv2.GaussianBlur(br, (0, 0), 34 * scale) * .30
-    im = 1 - np.exp(-im * 1.75); im = np.clip(im, 0, 1) ** (1 / 1.75); im = im + np.random.default_rng(int(T * 30) + 1).normal(0, .007 * grain, im.shape[:2])[..., None].astype(f32); return np.clip(im * 255, 0, 255).astype(np.uint8)
+    im = 1 - np.exp(-im * 1.75); im = np.clip(im, 0, 1) ** (1 / 1.75); im = np.clip(im - .055 * (1 - im) ** 3, 0, 1); im = im + .16 * im * (1 - im) * (im - .32) * 2; im = im + np.random.default_rng(int(T * 30) + 1).normal(0, .007 * grain, im.shape[:2])[..., None].astype(f32); return np.clip(im * 255, 0, 255).astype(np.uint8)
 if __name__ == "__main__":
     F = json.load(open(os.path.join(HERE, "facts.json"))); bad = 0
     for g, d0 in (("uk23", 0), ("uk24", 24), ("au24", 24)):
