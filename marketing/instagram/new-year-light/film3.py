@@ -76,7 +76,7 @@ def gmtclock(im, t):
     for ch in s: w = 50 if ch == ":" else 98; L.text((x + w / 2, 300), ch, GL, 168); x += w
     L.text((x + 22, 330), "GMT", IB, 50, a="lm"); L.text((540, 430), "New Year's Eve" if h < 23.99 else "1 January 2027", IB, 44, (214, 40, 108) if h >= 23.99 else INK); L.put(im, a)
 TITLES = [(0, 11.6, ["2027 starts", "at 10am"], 138), (11.9, 15.6, ["Follow midnight", "round the world"], 124), (51.6, END, ["The first sunrise", "in Britain"], 122)]
-CAPS = [(0, "This New Year's Eve,"), (1.35, "2027 starts at ten in the morning, UK time."), (5.6, "On Kiritimati, a coral island in the Pacific,"), (9.13, "it has just struck midnight."), (11.5, "From here, the new year heads west,"), (13.8, "through the night."), (15.6, None),
+CAPS = [(0, "This New Year's Eve,"), (1.35, "2027 starts at ten in the morning, UK time."), (6.05, "That's when midnight strikes on Kiritimati,"), (8.86, "a coral island in the Pacific."), (11.5, "From here, the new year heads west,"), (13.8, "through the night."), (15.6, None),
         (U(38.05) - V, "And last of all, American Samoa."), (50.7, "And the first sunrise of the year in Britain?"), (53.42, "Just before eight, on the Kent coast."), (56.17, None)]
 def frame(t):
     if t > END + .95: im, xy = N.cached("cta", N.ctabg).copy(), None
