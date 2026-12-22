@@ -173,9 +173,11 @@ def frame(t):
         if 1.8 < t < 13.4:
             x, y, z = xy(*K); burst(im, x, y, t, 3.4, 1, .8); burst(im, x, y, t, 10.9, 2, .9)
         tag(im, xy, K, (-150, 330), "Kiritimati, Kiribati", "midnight (10:00 GMT)", fade(t, 6.9, 13.3))
-        for nm, ll, off, g_, t0, t1 in (("New Zealand", (174.8, -41.3), (-60, -190), "11:00", 17.3, 19.2), ("Sydney", (151.2, -33.9), (-110, 150), "13:00", 18.6, 20.6), ("Tokyo", (139.7, 35.7), (90, -110), "15:00", 19.5, 21.7), ("Delhi", (77.2, 28.6), (60, 210), "18:30", 20.6, 22.9)):
+        for nm, ll, off, g_, t0, t1 in (("New Zealand", (174.8, -41.3), (-60, -190), "11:00", 17.3, 19.2), ("Canberra and Sydney", (149.13, -35.28), (-110, 150), "13:00", 18.6, 20.6), ("Tokyo", (139.7, 35.7), (90, -110), "15:00", 19.5, 21.7), ("Delhi", (77.2, 28.6), (60, 210), "18:30", 20.6, 22.9)):
             if t0 < t < t0 + 3.4: x, y, z = xy(*ll); z > .1 and burst(im, x, y, t, t0, int(ll[0]), .6)
             tag(im, xy, ll, off, nm, f"midnight ({g_} GMT)", fade(t, t0, t1, .2, .25))
+            if nm[0] == "C":                          # Canberra is always marked; Sydney is the one the voice names
+                x, y, z = xy(151.2, -33.9); L = Lay(); L.d.ellipse((x - 9, y - 9, x + 9, y + 9), fill=SUN, outline=CREAM, width=4); L.put(im, fade(t, t0, t1, .2, .25))
         samoa(im, xy, t)
         lx, ly, _ = xy(-.1, 51.5)
         if 46 < t < 51: burst(im, lx, ly, t, 46.9, 11, 1.1)
