@@ -6,14 +6,14 @@ import cv2, numpy as np
 from scipy.ndimage import gaussian_filter1d
 import storm as S, lights as L
 HERE = os.path.dirname(os.path.abspath(__file__)); OUTD = os.path.join(HERE, "../out"); FPS, END = 30, 60.6; N = int(END * FPS)
-CUTS = [14.98, 28.45, 46.5]
+CUTS = [4.46, 14.98, 28.45, 46.5]
 #        t     lat    lon    head tilt dist   cy
-KEYS = [(0, 9.62, -71.42, 8, 50, .040, 1010), (4.4, 9.62, -71.42, -3, 46, .052, 1010), (7.3, 9, -72, 0, 8, 1.42, 1010), (8.3, 9, -72, 0, 8, 1.36, 1010), (11.3, 9.75, -71.55, 0, 28, .105, 1030), (14.97, 9.75, -71.55, 5, 32, .088, 1030),
+KEYS = [(0, 9.62, -71.5, 204, 62, .046, 1010), (4.45, 9.58, -71.5, 192, 59, .054, 1010), (4.46, 7, -72, 0, 4, 1.62, 1010), (7.4, 9, -72, 0, 8, 1.25, 1010), (11.3, 9.75, -71.55, 0, 28, .105, 1030), (14.97, 9.75, -71.55, 5, 32, .088, 1030),
         (14.98, 9.75, -71.5, -8, 24, .088, 1010), (24.5, 9.75, -71.5, 4, 27, .080, 1010), (28.44, 9.72, -71.5, 8, 20, .072, 1010),
         (28.45, 9.5, -71.5, 176, 46, .074, 960), (34.0, 9.4, -71.5, 184, 50, .070, 960), (40.0, 9.3, -71.5, 190, 55, .066, 960), (46.49, 9.4, -71.5, 200, 60, .060, 1080),
-        (46.5, 9.75, -71.5, 180, 80.5, .122, 1000), (56.0, 9.75, -71.5, 178, 78, .092, 1000), (60.6, 9.7, -71.5, 172, 62, .062, 1010)]
+        (46.5, 9.9, -71.5, 183, 78.5, .080, 1010), (55.6, 9.75, -71.5, 178, 75, .058, 1010), (60.6, 9.6, -71.5, 170, 62, .048, 1010)]
 #        film second, GMT hour of 3 October 2026
-CLOCK = [(0, 2.9043), (4.4, 2.9043 + 4.4 / 3600), (5.6, 2.96), (14.97, 3.45), (14.98, -.55), (17.0, .7), (25.6, 6.6), (28.44, 7.1), (28.45, -1.9), (33.6, -.9), (40.8, 1.75), (44.0, 2.55), (46.49, 3.15), (46.5, 3.5), (60.7, 3.5 + 14.2 / 3600)]
+CLOCK = [(0, 3.2), (4.45, 3.2 + 4.45 * 4 / 3600), (4.46, 2.75), (14.97, 3.40), (14.98, -.55), (17.0, .7), (25.6, 6.6), (28.44, 7.1), (28.45, -1.9), (33.6, -.9), (40.8, 1.75), (44.0, 2.55), (46.49, 3.15), (46.5, 3.5), (60.7, 3.5 + 14.2 * 4 / 3600)]
 def hour(t): x, y = zip(*CLOCK); return float(np.interp(t, x, y))
 def e5(u): u = np.clip(u, 0, 1); return u * u * u * (u * (6 * u - 15) + 10)
 def ss(t, a, b): return float(S.sm(t, a, b))
@@ -27,18 +27,20 @@ def day(t): return float(ss(t, 28.4, 28.41) * (1 - ss(t, 32.2, 35.2))) if t > 28
 def hero(): return L.heroes(4.6, 14.9, hour, 5.0, 3), L.heroes(16.5, 25.6, hour, 5.5, 4), L.heroes(39.5, 46.4, hour, 4.5, 5)
 def scaled(items, k): return [(a, b, c * k, d, e) for a, b, c, d, e in items] if k > .001 else []
 def lit(t):
-    if t < 14.97: u = ss(t, 4.3, 5.3); return scaled(L.real(t, 2.9043) if t < 5.4 else [], 1 - u) + scaled(L.lapse(t, hour, hero()[0]), u)
+    if t < 4.46: return L.real(t + .02, 3.2, 4, .24)
+    if t < 14.97: return L.lapse(t, hour, hero()[0])
     if t < 28.44: return scaled(L.lapse(t, hour, hero()[1]), 1 - ss(t, 25.2, 26.4))
     if t < 46.49: return scaled(L.lapse(t, hour, hero()[2]), ss(t, 39.5, 41.5))
-    return L.real(t - 46.5, 3.5)
+    return L.real(t - 46.5, 3.5, 4, .24)
 def farlit(t):
     """Across the Americas: every flash in its place, popping at the pace of the clock."""
     F = S.flashes(); h, r = hour(t), max((hour(t + .1) - hour(t - .1)) / .2, 2e-3); a, b = np.searchsorted(F[:, 0], [h - 1.0 * r, h]); d = (h - F[a:b, 0]) / r; steady = L.farlapse(h, .05, .045); return np.concatenate([steady, np.stack([F[a:b, 1], F[a:b, 2], L.env(d, .22) * L.st(F[a:b, 3]) * .30], 1)])
 def frame(t, SS=1.25, scale=1.):
     c = cam(t); dist = math.sqrt(float(c[0] @ c[0])) - 1; mk = marks = None; cl = 1.
     if 14.98 <= t < 28.45: marks = L.marks(t, hour, -1); cl = 1 - .93 * ss(t, 24.6, 26.6)
-    gain = 1.0
-    return S.render(c, hour(t), t, lit(t), farlit(t) if dist > .10 else None, marks, SS=SS, scale=scale, cl=cl, day=day(t), gain=gain, mk=1 if marks is None else (.55 + .75 * ss(t, 24.6, 26.4)), cities=.62 if marks is None else .62 * (1 - .75 * ss(t, 24.4, 26.2)))
+    if 28.45 <= t < 46.5: cl = 1 - .72 * day(t)
+    gain = 1.25 if t < 4.46 else 1.7 if t > 46.5 else 1.0
+    return S.render(c, hour(t), t, lit(t), farlit(t) if dist > .10 else None, marks, SS=SS, scale=scale, cl=cl, day=day(t), gain=gain, mk=1 if marks is None else (.40 + .75 * ss(t, 24.6, 26.4)), cities=.62 if marks is None else .62 * (1 - .75 * ss(t, 24.4, 26.2)))
 def job(a): cv2.setNumThreads(1); return frame(*a)
 if __name__ == "__main__":
     a = sys.argv[1:]; os.makedirs(OUTD, exist_ok=True)

@@ -13,9 +13,9 @@ def lake():
 def st(E): return np.clip((E / 1.6e-13) ** .42, .30, 1.9)
 def size(A): return np.clip(np.sqrt(np.maximum(A, 1)) / 1000 * .75, 11, 30)
 def env(d, dec=.16): return np.where(d < 0, 0, np.clip(d / .035, 0, 1) * (np.exp(-np.maximum(d, 0) / dec) + .55 * np.exp(-((d - .20) / .045) ** 2) + .3 * np.exp(-((d - .34) / .05) ** 2)))
-def real(sec, h0):
-    """True speed: sec seconds after h0 (GMT hours)."""
-    F = fl(); d = sec - (F[:, 0] - h0) * 3600; k = np.where((d > 0) & (d < 1.4))[0]; return [(F[i, 1], F[i, 2], float(env(d[i]) * st(F[i, 3])), float(size(F[i, 4])), int(i)) for i in k]
+def real(sec, h0, speed=1., dec=.16):
+    """sec film seconds after h0 (GMT hours), the storm running at speed times life."""
+    F = fl(); d = sec - (F[:, 0] - h0) * 3600 / speed; k = np.where((d > 0) & (d < 1.4))[0]; return [(F[i, 1], F[i, 2], float(env(d[i], dec) * st(F[i, 3])), float(size(F[i, 4])), int(i)) for i in k]
 def heroes(t0, t1, hour, per=5.5, seed=1):
     """A few flashes a second to show whole; the rest keep the cloud glowing and leave their spark."""
     F = fl(); g = np.random.default_rng(seed); o = []; t = t0
@@ -26,8 +26,12 @@ def heroes(t0, t1, hour, per=5.5, seed=1):
     return o
 def lapse(t, hour, H, glow=1.):
     F = fl(); o = [(F[i, 1], F[i, 2], float(env(t - a, .20) * st(F[i, 3]) * .85), float(size(F[i, 4])), int(i)) for a, i in H if 0 < t - a < 1.4]; h = hour(t); a, b = np.searchsorted(F[:, 0], [h - .16, h + .16]); k = np.exp(-((F[a:b, 0] - h) / .07) ** 2); return o + [(F[a + j, 1], F[a + j, 2], float(k[j] * .0135 * glow * st(F[a + j, 3])), 18., None) for j in range(b - a) if k[j] > .03]
+@lru_cache(None)
+def spread():
+    """The satellite places a flash to within its 8 to 10 km pixel; scatter each one inside that, so the grid does not show."""
+    return np.random.default_rng(8).normal(0, .042, (len(fl()), 2))
 def marks(t, hour, h0=-9, a=1.):
-    F = fl(); h = hour(t); i, j = np.searchsorted(F[:, 0], [h0, h]); rate = max((hour(t + .05) - hour(t - .05)) * 10, 1e-4); age = (h - F[i:j, 0]) / rate; return F[i:j, 1], F[i:j, 2], a * (.16 + .9 * np.exp(-age / .5))
+    F = fl(); h = hour(t); i, j = np.searchsorted(F[:, 0], [h0, h]); rate = max((hour(t + .05) - hour(t - .05)) * 10, 1e-4); age = (h - F[i:j, 0]) / rate; J = spread(); return F[i:j, 1] + J[i:j, 0], F[i:j, 2] + J[i:j, 1], a * (.10 + .7 * np.exp(-age / .4))
 def farlapse(h, w=.05, g=.10): F = S.flashes(); a, b = np.searchsorted(F[:, 0], [h - 2 * w, h + 2 * w]); k = np.exp(-((F[a:b, 0] - h) / w) ** 2); return np.stack([F[a:b, 1], F[a:b, 2], k * g * st(F[a:b, 3])], 1)
 if __name__ == "__main__":
     o, km = lake(); F = fl(); print("lake area km2", round(km), "flashes over lake", o.sum(), "by hour", np.histogram(F[o, 0], np.arange(-2, 12))[0]); d = np.sort(F[o, 0]); print("first/last 0.5%", d[len(d) // 200], d[-len(d) // 200])
