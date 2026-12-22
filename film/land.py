@@ -34,12 +34,17 @@ def water():
     import json; g = [f["geojson"] for f in json.load(open(f"{D}/osm.json", encoding="utf8")) if f["geojson"]["type"] == "Polygon"][0]; sy, sx = w.shape; px = lambda la, lo: (((np.array(km_(la, lo)) - np.array([X0, Y1])) * np.array([sx / (X1 - X0), -sy / (Y1 - Y0)])))
     q = np.array([px(la, lo) for lo, la in g["coordinates"][0]]); m = np.zeros_like(w); cv2.fillPoly(m, [np.round(q).astype(np.int32)], 1); (ax, ay), (bx, by) = px(10.55, -73.2), px(8.4, -70.5); w[int(ay):int(by), int(ax):int(bx)] = m[int(ay):int(by), int(ax):int(bx)]      # the lake itself from its surveyed outline, so marsh stays land
     n, l, st, _ = cv2.connectedComponentsWithStats(1 - w); fill = np.zeros(n, np.uint8); fill[1:] = st[1:, 4] < 3000; w = np.maximum(w, fill[l]); return cv2.GaussianBlur(w.astype(f32), (0, 0), .9)
+def seam(s):
+    h, w = s.shape[:2]; f = w / 1250; yy, xx = np.mgrid[0:h, 0:w].astype(f32); L = np.interp(np.arange(h), [470 * f, 1000 * f, 1166 * f], [452 * f, 332 * f, 318 * f])[:, None]; g = np.ones_like(s); dx = xx - L; r = []
+    for y in range(h):
+        a = slice(max(y - 40, 0), y + 40); l, rr = s[a][(dx[a] < -3) & (dx[a] > -22)], s[a][(dx[a] > 3) & (dx[a] < 22)]; r.append(np.median(rr, 0) / np.maximum(np.median(l, 0), 1))
+    r = cv2.GaussianBlur(np.clip(np.array(r, f32), .8, 1.7)[:, None], (0, 0), 20); on = sm(yy, 430 * f, 520 * f)[..., None]; k = (dx < 0)[..., None] * np.exp(np.minimum(dx, 0) / (75 * f))[..., None]; return cv2.GaussianBlur((1 + (r - 1) * k * on).astype(f32), (0, 0), .8)
 @kept
 def base():
     """the ground's colour, 8 bits a channel; the lake's patchwork of dates smoothed to one water colour."""
-    a = cv2.imread(f"{D}/s2/s2.jpg")[..., ::-1]; h, w = a.shape[:2]; s = cv2.resize(a, (w // 8, h // 8), interpolation=cv2.INTER_AREA).astype(f32); ws = cv2.resize(water(), (w // 8, h // 8), interpolation=cv2.INTER_AREA)[..., None]; b = cv2.GaussianBlur(s * ws, (0, 0), 14) / np.maximum(cv2.GaussianBlur(ws, (0, 0), 14), 1e-3)[..., None]; out = np.empty_like(a)
+    a = cv2.imread(f"{D}/s2/s2.jpg")[..., ::-1]; h, w = a.shape[:2]; s = cv2.resize(a, (w // 8, h // 8), interpolation=cv2.INTER_AREA).astype(f32); ws = cv2.resize(water(), (w // 8, h // 8), interpolation=cv2.INTER_AREA)[..., None]; b = cv2.GaussianBlur(s * ws, (0, 0), 14) / np.maximum(cv2.GaussianBlur(ws, (0, 0), 14), 1e-3)[..., None]; out = np.empty_like(a); gain = seam(s)
     for y in range(0, h, 512):
-        e = min(y + 512, h); yy, xx = np.mgrid[y:e, 0:w].astype(f32); m = lambda M, k: cv2.remap(M, (xx + .5) / k - .5, (yy + .5) / k - .5, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); k = m(water(), 2)[..., None]; out[y:e] = np.clip(a[y:e] * (1 - k) + (m(b, 8) * .92 + 6) * k, 0, 255).astype(np.uint8)
+        e = min(y + 512, h); yy, xx = np.mgrid[y:e, 0:w].astype(f32); m = lambda M, k: cv2.remap(M, (xx + .5) / k - .5, (yy + .5) / k - .5, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); k = m(water(), 2)[..., None]; out[y:e] = np.clip(a[y:e] * m(gain, 8) * (1 - k) + (m(b, 8) * .92 + 6) * k, 0, 255).astype(np.uint8)
     return out
 @lru_cache(None)
 def colour():
@@ -64,6 +69,9 @@ def shade_(az, el):
 @kept
 def demw(): a = cv2.imread(f"{D}/s2/demw.png").astype(f32); return cv2.GaussianBlur(np.maximum(a[..., 2] * 256 + a[..., 1] + a[..., 0] / 256 - 32768, 0) / 1000, (0, 0), .7)
 @kept
+def seaw():
+    h = demw(); m = (h < .003).astype(np.uint8); m = cv2.morphologyEx(cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8)), cv2.MORPH_OPEN, np.ones((9, 9), np.uint8)); yy = np.linspace(WIDE[3], WIDE[2], h.shape[0]); m[yy < 110] = 0; return cv2.GaussianBlur(m.astype(f32), (0, 0), 1.0)
+@kept
 def shw():
     h = demw() * VE; k = (WIDE[1] - WIDE[0]) / h.shape[1]; gx, gy = cv2.Sobel(h, cv2.CV_32F, 1, 0, scale=.125) / k, -cv2.Sobel(h, cv2.CV_32F, 0, 1, scale=.125) / k; return np.clip((gx * .55 + gy * .35 + .75) / np.sqrt(1 + gx * gx + gy * gy) / .75, 0, 2)
 def hgt(x, y): e = edge(x, y); return (look(dem(), x, y) * e + lookw(demw(), x, y) * (1 - e)) * VE
@@ -87,7 +95,7 @@ def render(c, sun=(245, 24), night=0., sc=1., t=0., glint=1., lightk=1., wind=No
     for i, a in enumerate(lv):
         w = np.clip(1 - np.abs(L - i), 0, 1).astype(f32)
         if w.max() > 0: g = g + look(a, x, y, cv2.INTER_CUBIC).astype(f32) * w[..., None]
-    ed = edge(x, y)[..., None]; wl = wide(); wq = np.clip(np.log2(np.maximum(T / fs * wl[0].shape[1] / (WIDE[1] - WIDE[0]), 1e-3)), 0, 1.99); g2 = sum(lookw(a, x, y, cv2.INTER_CUBIC).astype(f32) * np.clip(1 - np.abs(wq - i), 0, 1).astype(f32)[..., None] for i, a in enumerate(wl)); g = g * ed + g2 * (1 - ed); g = np.clip(g / 255, 0, 1) ** 1.9; sea = np.maximum(sm(g[..., 2] - g[..., 0] * 1.15, .001, .012) * (1 - ed[..., 0]), look(water(), x, y) * ed[..., 0] * sm(y, 150, 215))[..., None] * .92; g = g * (1 - sea) + (A(.006, .034, .060) + .35 * np.minimum(g, .05)) * sea; wa = (look(water(), x, y) * ed[..., 0])[..., None]; l = g.mean(-1, keepdims=True); g = np.maximum(l + (g - l) * .86, 0); sd = (look(shade(*sun), x, y) * ed[..., 0] + lookw(shw(), x, y).astype(f32) * (1 - ed[..., 0]))[..., None]
+    ed = edge(x, y)[..., None]; wl = wide(); wq = np.clip(np.log2(np.maximum(T / fs * wl[0].shape[1] / (WIDE[1] - WIDE[0]), 1e-3)), 0, 1.99); g2 = sum(lookw(a, x, y, cv2.INTER_CUBIC).astype(f32) * np.clip(1 - np.abs(wq - i), 0, 1).astype(f32)[..., None] for i, a in enumerate(wl)); g = g * ed + g2 * (1 - ed); g = np.clip(g / 255, 0, 1) ** 1.9; sea = np.maximum(lookw(seaw(), x, y) * (1 - ed[..., 0]), look(water(), x, y) * ed[..., 0] * sm(y, 150, 215))[..., None] * .92; g = g * (1 - sea) + (A(.006, .034, .060) + .35 * np.minimum(g, .05)) * sea; wa = (look(water(), x, y) * ed[..., 0])[..., None]; l = g.mean(-1, keepdims=True); g = np.maximum(l + (g - l) * .86, 0); sd = (look(shade(*sun), x, y) * ed[..., 0] + lookw(shw(), x, y).astype(f32) * (1 - ed[..., 0]))[..., None]
     day = g * (A(1.36, 1.13, .88) * sd * 1.75 + A(.26, .42, .72) * .36); 
     # the sun on the water
     a, e = math.radians(sun[0]), math.radians(sun[1]); s = (math.sin(a) * math.cos(e), math.cos(a) * math.cos(e), math.sin(e)); n1 = noise(x * 5.1 + t * 3, y * 5.1 - t * 2); n2 = noise(x * 13 - t * 5, y * 13 + t * 4); fade = np.exp(-T / 260); nx, ny = (n1 * .05 + n2 * .06 * fade), (noise(x * 5.1 + 77, y * 5.1 + t * 3) * .05 + noise(x * 13 + 31, y * 13 - t * 5) * .06 * fade); hx, hy, hz = [s[i] - d[i] for i in range(3)]; hn = np.sqrt(hx * hx + hy * hy + hz * hz); k = np.clip((hx * nx + hy * ny + hz) / hn, 0, 1); gl = (np.exp((k - 1) * 260) * 1.6 + np.exp((k - 1) * 45) * .22)[..., None] * A(1.5, .95, .48) * glint; fr = ((1 - np.clip(-d[2], 0, 1)) ** 4)[..., None]; day = day * (1 - wa * fr * .5) + wa * (A(.004, .030, .055) + gl + fr * A(.20, .30, .42) * .45)
@@ -95,7 +103,7 @@ def render(c, sun=(245, 24), night=0., sc=1., t=0., glint=1., lightk=1., wind=No
     ms = (look(shade(120, 38), x, y) * ed[..., 0] + lookw(shw(), x, y).astype(f32) * (1 - ed[..., 0]))[..., None]; nt = (g * 1.0 + .010) * A(.20, .30, .42) * (.30 + .85 * ms) + wa * A(.002, .006, .011); li = look(lights(), x, y) * ed[..., 0]; bl = look(lightb(), x, y) * ed[..., 0]; nt = nt + (li[..., None] * A(1.5, .92, .42) * 1.15 + bl[..., None] * A(.55, .27, .09)) * lightk; col = day * (1 - night) + nt * night + (li[..., None] * A(1.5, .92, .42) + bl[..., None] * A(.6, .28, .10)) * lightk * (night * (1 - night) * 1.6)
     # air
     up = np.clip(d[2] + math.sqrt(2 * max(P[2], .1) / RE), -1, 1); hzn = np.exp(-np.maximum(up, 0) / .055)[..., None]; hzn2 = np.exp(-np.maximum(up, 0) / .20)[..., None]; az = np.clip((d[0] * s[0] + d[1] * s[1]) / np.maximum(np.sqrt(d[0] ** 2 + d[1] ** 2), 1e-4), -1, 1)[..., None]; warm = (.5 + .5 * az) ** 2; dsky = A(.10, .20, .40) * .75 + hzn2 * A(.24, .30, .36) + hzn * (A(.30, .30, .30) * (1 - warm) + A(1.05, .66, .34) * warm); nsky = A(.004, .008, .018) + hzn2 * A(.008, .020, .036) + hzn * A(.030, .062, .088); dusk = night * (1 - night) * 4; nsky = nsky + dusk * hzn * A(.55, .22, .10) * warm; sky = dsky * (1 - night) + nsky * night
-    fog = (1 - np.exp(-(np.maximum(T - P[2] * 1.15, 0) / (560 / haze)) ** 1.35))[..., None] * .9; hc = (dsky_h(warm) * (1 - night) + (A(.026, .054, .078) + dusk * A(.30, .12, .06) * warm) * night); m = hit[..., None].astype(f32); col = (col * (1 - fog) + hc * fog) * m + sky * (1 - m)
+    fog = (1 - np.exp(-(np.maximum(T - P[2] * 1.15, 0) / (560 / haze)) ** 1.35))[..., None] * .9; fog = np.maximum(fog, np.maximum(sm(T, 430, 640), sm(-y, -(WIDE[2] + 130), -(WIDE[2] + 25)))[..., None] * hit[..., None]); hc = (dsky_h(warm) * (1 - night) + (A(.026, .054, .078) + dusk * A(.30, .12, .06) * warm) * night); m = hit[..., None].astype(f32); col = (col * (1 - fog) + hc * fog) * m + sky * (1 - m)
     if night > .02: col = col + stars(c, sc) * ((1 - m) * night * sm(up, .05, .2)[..., None])
     if sheet is not None: ts = np.where(d[2] < -.01, (P[2] - 13 * 1.0) / np.maximum(-d[2], .01), 1e5); sx, sy = (P[0] + d[0] * ts).astype(f32), (P[1] + d[1] * ts).astype(f32); cc, al = sheet(sx, sy); al = (al * (ts < 2000))[..., None]; col = col * (1 - al) + cc
     if wind is not None: col = wind(col, c, sc, T)

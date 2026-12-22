@@ -65,6 +65,11 @@ if __name__ == "__main__":
         for t in map(float, a[2:]): cv2.imwrite(f"{OUTD}/t_{t:05.2f}.jpg", raw(t, float(a[1]))[..., ::-1], [1, 93]); print(t, flush=True)
     if a[0] == "--part":
         import imageio_ffmpeg; from multiprocessing import Pool
-        i, n = int(a[1]), int(a[2]); fr = list(range(i, N, n)); [getattr(G, k)() for k in ("dem", "water", "base", "lights", "lightb", "demw", "shw", "threads")]; G.shade(245, 24); G.shade(120, 38); os.makedirs(f"{OUTD}/f", exist_ok=True)
-        with Pool(min(3, os.cpu_count()), maxtasksperchild=40) as P:
-            for f, im in zip(fr, P.imap(job, [(f / FPS, 1.) for f in fr])): cv2.imwrite(f"{OUTD}/f/{f:05d}.jpg", im[..., ::-1], [1, 96]); (f // n % 10 == 0) and print(f, flush=True)
+        i, n = int(a[1]), int(a[2]); cost = np.cumsum([12 if 4.46 <= f / FPS < 9.9 else 11 if 14.98 <= f / FPS < 28.45 else 16 if 28.45 <= f / FPS < 41.35 else 3 for f in range(N)]); part = np.minimum((cost - 1) * n // cost[-1], n - 1); fr = [int(f) for f in np.flatnonzero(part == i)]; ts = [f / FPS for f in fr]
+        if any(4.46 <= t < 9.9 or 14.98 <= t < 41.35 for t in ts): [getattr(G, k)() for k in ("dem", "water", "base", "lights", "lightb", "demw", "shw", "seaw", "colour", "wide")]; G.shade(245, 24); G.shade(120, 38)
+        if any(34.3 < t < 41.35 for t in ts): G.threads()
+        if any(4.46 <= t < 9.9 for t in ts): S.puffs()
+        p = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "1080x1920", "-r", "30", "-i", "-", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:v", "libx264", "-preset", "medium", "-crf", "13", "-pix_fmt", "yuv420p", f"{OUTD}/p{i:02d}.mp4"], stdin=subprocess.PIPE)
+        with Pool(min(3, os.cpu_count())) as P:
+            for k, im in enumerate(P.imap(job, [(t, 1.) for t in ts])): p.stdin.write(im.tobytes()); (k % 10 == 0) and print(k, len(fr), flush=True)
+        p.stdin.close(); assert p.wait() == 0
