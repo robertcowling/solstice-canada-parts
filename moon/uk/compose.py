@@ -69,7 +69,7 @@ def overlay(im, t):
     b = min(a, ez((t - l3 - 1.5) / .4)); line(im, f"London moonrise today: {BEFORE} before", 1392, 44, b, dark=225); b = min(a, ez((t - l3 - 2.4) / .4)); line(im, f"On Christmas Eve: {AFTER} after", 1454, 44, b, dark=225)
     if l4 - .9 < t < l5 + .4:
         a = win(t, l4 + .1, l5 + .2); h = M.hours(t); m = int(h * 60 + .5); line(im, "Moonrise today", 318, 84, a, GL, blur=26); line(im, ck(f"{m // 60}:{m % 60:02d}") + " GMT", 420, 78, a, GL, HONEY, blur=24, tab=True); pins(im, t)
-    a = win(t, l5 + .55, l6 - .1); line(im, "Look east", 346, 140, a, GL, HONEY, blur=28); line(im, "once the sky is dark, from about 5pm GMT", 462, 42, a, dark=210)
+    a = win(t, l5 + .55, l6 - .45); line(im, "Look east", 346, 140, a, GL, HONEY, blur=28); line(im, "once the sky is dark, from about 5pm GMT", 462, 42, a, dark=210)
     a = win(t, l6 + .1, l7 - .15); line(im, "Tonight's cloud", 330, 116, a, GL, blur=28, dark=200); line(im, "ECMWF forecast, 5pm to 9pm GMT", 436, 40, a, dark=225)
     a = win(t, l7 + .15, l8 - .5); line(im, "Christmas Eve", 330, 116, a, GL, HONEY, blur=28, dark=200); line(im, "ECMWF cloud forecast, 5pm to 9pm GMT", 436, 40, a, dark=225)
     a = win(t, l8 + .05, WALL + .4); line(im, "Tell someone", 356, 124, a, GL, blur=26); line(im, "to look up tonight", 482, 104, a, GL, HONEY, blur=26); caption(im, t); return im
@@ -84,9 +84,9 @@ def small2(): return cv2.cvtColor(cv2.imread(os.path.join(MOON, "data/ivy_small.
 EN.art, EN.small = art3, small2
 def ending(t):
     """Close on the Moon on its dotted path, one slow move out, then the whole print held for about three seconds."""
-    im = EN.frame(max(t - WALL, 0), 5.5); im = cv2.warpAffine(im, np.float32([[1, 0, 0], [0, 1, -78]]), (W, H), borderMode=cv2.BORDER_REFLECT).astype(np.float32); k = dict(col=(44, 32, 66), dark=0); u = t - WALL; a0 = win(u, .3, 2.35, .4); a, b = ez((u - 3.15) / .5), ez((u - 3.5) / .5)
+    im = EN.frame(max(t - WALL, 0), 5.5); im = cv2.warpAffine(im, np.float32([[1, 0, 0], [0, 1, -92]]), (W, H), borderMode=cv2.BORDER_REFLECT).astype(np.float32); k = dict(col=(44, 32, 66), dark=0); u = t - WALL; a0 = win(u, .3, 2.35, .4); a, b = ez((u - 3.15) / .5), ez((u - 3.5) / .5)
     for y, q, s in ((1290, 90, "The moon on the day"), (1392, 98, "you were born")): line(im, s, y, q, a0, GL, blur=24, dark=235)
-    line(im, "The moon on the day", 250, 84, a, GL, **k); line(im, "you were born", 344, 92, a, GL, **k); line(im, "Your day, in weather", 1548, 46, b, **k); line(im, "warmsector.com", 1606, 52, b, **k); return im
+    line(im, "The moon on the day", 250, 84, a, GL, **k); line(im, "you were born", 344, 92, a, GL, **k); line(im, "Your day, in weather", 1558, 46, b, **k); line(im, "warmsector.com", 1614, 50, b, **k); return im
 def frame(t, pl):
     u = ez((t - WALL) / X + .5); im = overlay(pl, t) if pl is not None and u < 1 else None
     if u > 0: e = ending(t); im = e if im is None else im * (1 - u) + e * u
