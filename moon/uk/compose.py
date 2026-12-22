@@ -46,7 +46,7 @@ def caps():
     w = [[x[0] + GAP * (x[0] >= TM["split"]), x[1] + GAP * (x[0] >= TM["split"]), x[2]] for x in json.load(open(p, encoding="utf-8"))]; out, cur = [], []
     for i, x in enumerate(w):
         cur.append(x); L = len(" ".join(q[2] for q in cur)); stop = x[2].endswith((".", "?", "!")); gap = i + 1 < len(w) and w[i + 1][0] - x[1] > .45
-        if stop or gap or L > 47 or (x[2].endswith(",") and L > 20): out.append([cur[0][0] - .06, cur[-1][1] + .35, " ".join(q[2] for q in cur)]); cur = []
+        if stop or gap or L > 47 or " ".join(q[2] for q in cur[-2:]) == "see it" or (x[2].endswith(",") and L > 20): out.append([cur[0][0] - .06, cur[-1][1] + .35, " ".join(q[2] for q in cur)]); cur = []
     if cur: out.append([cur[0][0] - .06, cur[-1][1] + .35, " ".join(q[2] for q in cur)])
     for a, b in zip(out, out[1:]): a[1] = min(a[1], b[0] - .02)
     return out
