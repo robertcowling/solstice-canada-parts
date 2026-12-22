@@ -83,7 +83,7 @@ def globe(t):
     halo = np.exp(-np.clip(px, 0, None) / 34)[..., None]; out = out * (1 - .75 * halo) + A(255, 250, 244) * .75 * halo
     disc = np.clip(.5 - px * SS, 0, 1)[..., None]; out = rgb * disc + out * (1 - disc)
     im = cv2.resize(out.astype(np.float32), (W, H), interpolation=cv2.INTER_AREA)
-    y = np.arange(H, dtype=np.float32); wash = np.clip(smooth(-y, -590, -440) + smooth(y, 1440, 1590) * .85, 0, .94) * smooth(R, 430, 1400); wash = wash[:, None, None]
+    y = np.arange(H, dtype=np.float32); wash = np.clip(smooth(-y, -590, -440) + smooth(y, 1440, 1590) * .85, 0, .94) * smooth(R, 475, 560); wash = wash[:, None, None]
     im = im * (1 - wash) + A(254, 220, 224) * wash; im *= 1 + cached("grain", lambda: np.random.default_rng(5).normal(0, .012, (H, W, 1)).astype(np.float32))
     def xy(lo, la_):
         a, b = r(la_), r(lo - lon0); z = math.sin(p) * math.sin(a) + math.cos(p) * math.cos(a) * math.cos(b)
@@ -201,7 +201,7 @@ if __name__ == "__main__":
     else:
         from multiprocessing import Pool
         i, n, out = int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]; N = 1668; fr = range(N * i // n, N * (i + 1) // n) if i < n else range(N, int(DUR * FPS))   # part n is the print ending, made locally
-        p = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", "30", "-i", "-", "-c:v", "libx264", "-crf", "16", "-preset", "medium", "-pix_fmt", "yuv420p", out], stdin=subprocess.PIPE)
+        p = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", "30", "-i", "-", "-c:v", "libx264", "-crf", "19", "-maxrate", "6M", "-bufsize", "12M", "-preset", "slow", "-pix_fmt", "yuv420p", out], stdin=subprocess.PIPE)
         with Pool(4) as pool:
             for f in pool.imap(frame, [k / FPS for k in fr]): p.stdin.write(f.tobytes())
         p.stdin.close(); sys.exit(p.wait())
