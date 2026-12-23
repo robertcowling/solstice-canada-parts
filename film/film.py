@@ -1,11 +1,11 @@
-"""film.py: the second cut. Real photographs of the lake's lightning, real ground, one real night counted by satellite, no violet.
+"""film.py: the fifth cut. The storm as a moonlit surface with height (tops.py), every flash of the night as one long exposure, and the ship at 46.5 s (ship/sea.py, joined in by compose.py).
     py film.py --at SCALE t t t  -> ../out/t_*.jpg   |   py film.py --part i n  -> ../out/pNN.mp4"""
 import math, os, subprocess, sys
 from functools import lru_cache
 import cv2, numpy as np
-import storm as S, lights as L, land as G, planet as E, sat as V, cloud as C
+import storm as S, lights as L, land as G, planet as E, sat as V, cloud as C, tops as T
 HERE = os.path.dirname(os.path.abspath(__file__)); OUTD = os.path.join(HERE, "../out"); FPS, END = 30, 60.6; N = int(END * FPS); f32 = np.float32; sm = S.sm
-CLOCK = [(14.98, 1.0), (17.0, 1.95), (25.6, 6.6), (28.5, 7.1)]
+CLOCK = [(14.98, 1.0), (17.0, 2.1), (22.9, 6.9), (23.6, 7.3), (28.5, 7.6)]
 def hour(t):
     if t < 14.98: return 6.26 + t * .002
     if t > 46: return 6.268 + (t - 46.5) * .003
@@ -26,7 +26,7 @@ def landcam(t): d, k = path(t); x, y = G.km(9.6, -71.5); return G.cam(x, y - 2, 
 def globe(t, sc=1.):
     d, k = path(t); h = hour(t); g = float(sm(-math.log(d), -math.log(.205), -math.log(.130))); im = 0
     if g < 1: im = G.finish(E.render(globecam(t), 2.66 + t * .055 if t < 30 else 3.1 + (t - 54.6) * .02, t, sc, cl=.75), t, sc).astype(f32) * (1 - g)
-    if g > 0: im = im + storm(landcam(t), t, h, C.shown(t, zpick(t > 30)), sc, .72, C.murmur(h, .06), gain=1.35, moon=1.7, hi=True).astype(f32) * g
+    if g > 0: im = im + basemap(landcam(t), t, sc, [], .72, sheet_=T.cloud(None, t, zpick(t > 30), sharp=True, moon=.55, gain=1.6, soft=float(1 - sm(-d, -.135, -.09)))).astype(f32) * g
     return np.clip(im, 0, 255).astype(np.uint8)
 @lru_cache(None)
 def zpick(b): return C.pick(46.4, 57.6, hour, 3.0, 9, (9.7, -72.05), .5) if b else C.pick(7.2, 11.3, hour, 3.0, 3, (9.7, -72.05), .5)
@@ -45,18 +45,23 @@ def basemap(c, t, sc, it, lk=.72, marks=None, up=1., sheet_=None):
         for ox, oy, w in ((0, 0, (1 - fx) * (1 - fy)), (1, 0, fx * (1 - fy)), (0, 1, (1 - fx) * fy), (1, 1, fx * fy)): np.add.at(s, (yi + oy, xi + ox), w * al[ok])
         p = cv2.GaussianBlur(s, (0, 0), .95 * max(sc, .6)) * 5.7; w = cv2.GaussianBlur(s, (0, 0), 9 * sc) * 60; im = im + up * ((1 - np.exp(-p * 1.2))[..., None] * np.array((1.25, 1.02, .66), f32) * .75 + (1 - np.exp(-w * .055))[..., None] * np.array((.62, .40, .15), f32) * .45)
     return G.finish(im, t, sc)
-def storm(c, t, h, light, sc=1., lk=.72, amb=0, marks=None, up=1., cover=.96, moon=1., gain=1., hi=False, grain=False):
-    """the ground at night under the real storm, lit from inside by its real flashes"""
-    return basemap(c, t, sc, [], lk, marks, up, C.sheet(h, light, amb, cover, moon, gain, hi, grain))
 T0 = 22636.9                                                             # 2:17am, a minute after NOAA-21 took the sharp picture
+@lru_cache(None)
+def live(a, b, most=46):
+    """the real flashes of film seconds a to b at true speed, the strongest of them"""
+    s, z, E, la, lo = C.flashes(); k = np.flatnonzero((s > T0 - 1) & (s < T0 + b - a) & (E > 25) & (np.abs(la - 9.5) < 1.6) & (np.abs(lo + 71.9) < 1.7)); k = k[np.argsort(-E[k])][:most]; return [(a + float(s[i]) - T0, int(i), 1.) for i in k]
 def close(t, sc=1.):
     """11.3 to 14.98 s: right over the storm at true speed"""
-    u = (t - 11.3) / 3.68; k = .6 * u + .4 * e3(u); c = G.cam(-71 + 8 * k, -52 + 8 * k, 196 - 18 * k, 10 - 5 * k, 77, 42, .5); s = T0 + (t - 11.3); return storm(c, t, s / 3600, C.live(s), sc, .8, C.murmur(s / 3600) * .5, gain=1.0, hi=True, grain=True)
+    u = (t - 11.3) / 3.68; k = .6 * u + .4 * e3(u); c = G.cam(-70 + 13 * k, -52 + 6 * k, 186 - 24 * k, 8 - 6 * k, 77, 42, .5); return basemap(c, t, sc, [], .75, sheet_=T.cloud(None, t, live(11.3, 15.), sharp=True, moon=.55, gain=1.5))
 @lru_cache(None)
-def npick(): return C.pick(15.6, 25.7, hour)
+def npick(): return C.pick(15.3, 23.1, hour, 3.6)
+def nightcam(t): a = t - 15; q = e5((t - 22.3) / 3.4); m = lambda x, y: x + (y - x) * q; z = 1 - .05 * e3((t - 25.4) / 3.1); return G.cam(m(-20 + 1.2 * a, -22), m(-44 - .8 * a, -108), m(345 - 5 * a, 250) * z, m(0, 3), m(83.5, 65), 42, .5)
+def tally(t): return e3((t - 23.15) / 2.35)                                                           # how much of the night has been counted: all of it on the word "thousand"
 def night(t, sc=1.):
-    """The basin from above through one real night: the storm grows over the lake, lit from inside, and a gold spark is kept for every flash."""
-    c = G.cam(-6 + 1.2 * (t - 15), -40 - .8 * (t - 15), 360 - 5.0 * (t - 15), 0, 83.5, 42, .5); h = hour(t); q = sm(t, 24.6, 26.4); return storm(c, t, h, C.shown(t, npick()), sc, .85 - .3 * q, C.murmur(h, .06) * (1 - q), L.marks(t, hour, -1), .24 + 1.54 * q, cover=.95 - .4 * q, gain=1.4)
+    """One real night from above: the storm grows over the lake under the Moon; then the cloud clears and every flash of it is laid down again at once, like one long exposure."""
+    c = nightcam(t); q = e3((t - 22.5) / 1.0); u = tally(t); sh = T.cloud(hour(t), t, npick(), moon=.62 * (1 - .5 * q), cover=1 - q, gain=1.5) if q < 1 else None
+    gl = T.laid(T.exposure(u) * (min(u * 12, 1) * (1 + .10 * math.exp(-max(t - 25.5, 0) / .5) * (t > 25.45)))) if u > 0 else None
+    return G.finish(G.render(c, night=1., sc=sc, t=t, sheet=sh, lightk=.85 - .32 * q, glow=gl), t, sc)
 def basincam(t): u = (t - 28.45) / 12.9; k = .5 * u + .5 * e3(u); return G.cam(14 - 8 * k, 176 - 34 * k, 232 - 46 * k, 184 - 2.5 * k, 55 - 1.5 * k)
 SUNS = [(91, 14), (94, 34), (100, 58), (180, 80), (260, 58), (266, 34), (268, 16)]                          # bearing and height through a September day at the lake
 def lakehour(t): return 11.0 + 10.9 * min(max((t - 28.45) / 5.0, 0), 1)                              # 7am to nearly 6pm (GMT less four)
@@ -64,13 +69,10 @@ def basin(t, sc=1.):
     """One clear day over the lake, the water coloured by its measured temperature; then dusk, and the air draining off three sides of mountains towards it."""
     c = basincam(t); p = min(max((t - 28.45) / 5.0, 0), 1) * (len(SUNS) - 1); i = min(int(p), len(SUNS) - 2); k = p - i; a, b = SUNS[i], SUNS[i + 1]; sun = (a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k); n = e3((t - 33.1) / 2.4); w = G.wind(e3((t - 34.6) / 1.6), t - 33.3) if t > 34.6 else None
     return G.finish(G.render(c, sun, night=n * .96, sc=sc, t=t, wind=w, haze=.42 + .2 * n, mix=(a, b, k), lake=(G.lakemap(lakehour(t)), 1.), ember=.22 - .06 * e3((t - 36) / 4), landk=.62), t, sc, expo=1 - .22 * (1 - n))
-def out(t, sc=1.):
-    """Night, gliding away north over the lit coast and out to sea, the storm still flashing behind."""
-    u = (t - 46.5) / 8.1; k = .7 * u + .3 * e3(u); c = G.cam(6 + 30 * k, 128 + 128 * k, 176 - 22 * k, 199 + 2 * k, 52 - 18 * k); h = hour(t); return storm(c, t, h, C.shown(t, zpick(True)), sc, .85, C.murmur(h, .06), gain=1.5, hi=True)
 def raw(t, sc=1.):
     if t < 11.30 or t >= 54.6: im = globe(t, sc)
     elif t < 14.98: im = close(t, sc)
-    elif 46.5 <= t < 54.6: im = out(t, sc)
+    elif 46.5 <= t < 54.6: im = np.zeros((int(1920 * sc), int(1080 * sc), 3), np.uint8)      # the ship: compose.py puts it here
     elif 14.98 <= t < 28.45: im = night(t, sc)
     elif 28.45 <= t < 41.35: im = basin(t, sc)
     elif 41.35 <= t < 46.5: u = (t - 41.35) / 5.15; h = 19.05 + 2.95 * u; im = V.frame(h, 9.70 + .12 * u, -71.45 + .12 * u, 3.8 - .70 * e3(u), tw=V.tw(h))
@@ -83,8 +85,10 @@ if __name__ == "__main__":
     if a[0] == "--part":
         cv2.setNumThreads(1)      # before any drawing: a fork after OpenCV has started its own threads hangs for ever
         import imageio_ffmpeg; from multiprocessing import Pool
-        i, n = int(a[1]), int(a[2]); cost = np.cumsum([18 if t < 11.3 or t >= 54.6 else 14 if t < 28.45 else 18 if t < 41.35 else 4 if t < 46.5 else 16 for t in (f / FPS for f in range(N))]); part = np.minimum((cost - 1) * n // cost[-1], n - 1); fr = [int(f) for f in np.flatnonzero(part == i)]; ts = [f / FPS for f in fr]
+        i, n = int(a[1]), int(a[2]); cost = np.cumsum([34 if t < 11.3 or t >= 54.6 else 40 if t < 14.98 else 36 if t < 28.45 else 18 if t < 41.35 else 4 if t < 46.5 else .1 for t in (f / FPS for f in range(N))]); part = np.minimum((cost - 1) * n // cost[-1], n - 1); fr = [int(f) for f in np.flatnonzero(part == i)]; ts = [f / FPS for f in fr]
         if any(t < 41.35 or t >= 46.5 for t in ts): [getattr(G, k)() for k in ("dem", "water", "base", "lights", "lightb", "demw", "shw", "seaw", "colour", "wide")]; [G.shade(*s) for s in SUNS]; G.shade(120, 38); G.shade(245, 24)
+        if any(t < 14.98 or t >= 54.6 for t in ts): T.relief(None); T.grain()
+        if any(22.9 < t < 28.45 for t in ts): T.bins(); T.full()
         if any(34.3 < t < 41.35 for t in ts): G.threads()
         p = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "1080x1920", "-r", "30", "-i", "-", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:v", "libx264", "-preset", "medium", "-crf", "13", "-pix_fmt", "yuv420p", f"{OUTD}/p{i:02d}.mp4"], stdin=subprocess.PIPE)
         with Pool(min(3, os.cpu_count())) as P:

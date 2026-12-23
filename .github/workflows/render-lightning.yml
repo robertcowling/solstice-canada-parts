@@ -12,12 +12,12 @@ jobs:
   part:
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 75
     strategy: {fail-fast: false, matrix: {i: "${{ fromJSON(needs.plan.outputs.m) }}"}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: {python-version: '3.12'}
+        with: {python-version: '3.13'}
       - run: pip install -q numpy pillow scipy opencv-python-headless imageio-ffmpeg
       - run: mkdir -p out && cd film && eval "$(sed -n "$(( ${{ matrix.i }} + 1 ))p" ../jobs.txt)"
       - uses: actions/upload-artifact@v4
