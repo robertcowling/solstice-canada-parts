@@ -1,4 +1,4 @@
-"""film2.py: from the whole Earth down to the waves in the eye of Typhoon Ampil, 16 August 2024, and up again while the storm passes.
+"""film3.py: timed to the narration (cues.json). From the whole Earth down to the waves in the eye of Typhoon Ampil, 16 August 2024, and up again while the storm passes.
 Himawari-9 (Earth at 23:10 GMT; storm every 2.5 to 5 minutes, 22:18 to 05:30 GMT) and Sentinel-2A (10 m, 01:16:51 GMT). One clock runs the whole way. The sharp Sentinel
 picture is turned about the eye at the speed measured from Himawari, so it agrees with the clock. Swell: deep-water wave physics, direction measured between Sentinel's bands.
   python film2.py --part I N | --at t t ... [--scale .5]"""
@@ -6,21 +6,35 @@ import json,os,sys
 from functools import lru_cache
 import cv2,numpy as np
 from pyproj import Transformer
-D=os.environ.get('EYE_KIT') or os.path.join(os.path.dirname(os.path.abspath(__file__)),'kit');W,H,FPS,DUR=1080,1920,30,35.2;f32=np.float32
+D=os.environ.get('EYE_KIT') or os.path.join(os.path.dirname(os.path.abspath(__file__)),'kit');W,H,FPS,DUR=1080,1920,30,0.;f32=np.float32
 def sm(x,a,b):t=np.clip((np.asarray(x,dtype=np.float64)-a)/(b-a),0,1);return t*t*(3-2*t)
 Z_=np.load(f'{D}/field.npz');J=int(Z_['j']);CK=json.load(open(f'{D}/clock.json'));T=np.array(CK['t']);C=np.array(CK['c']);CR=C[J];HF=Z_['h'].astype(f32);FL=Z_['fl'].astype(f32);LEAN=.807;T0=T[J]
 P=np.array([464460.-470000,-(3731740.-3735000)])/1000+np.array([.25,-.35]);EYE=np.array([.2,12.4])
 # ---- one clock (minutes of storm a second of film) and one zoom (log of the view height in km), both smooth
-TL=19.5;tt=np.arange(0,DUR+.2,1/240)
+Q=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'cues.json')));B_,L_,S_,O_,X_,END_=[Q[k] for k in('britain','london','inside','over','why','card')];DUR=END_+.6;XF=.6;TL=S_+2.9
+tt=np.arange(0,DUR+2.2,1/240)
 def keys(k):from scipy.interpolate import PchipInterpolator as I;a=np.array(k);return I(a[:,0],a[:,1])(np.clip(tt,a[0,0],a[-1,0]))
-RATE=np.exp(keys([(a,np.log(b)) for a,b in((0,13),(9.8,13),(12.6,4.5),(16.2,4.),(18.5,.35),(19.3,.083),(25,.083),(26.2,1.2),(28.4,37),(36,37))]))
-HR=np.r_[0,np.cumsum(RATE)[:-1]]/240/60;HR+=T0-np.interp(TL,tt,HR);simh=lambda t:float(min(np.interp(t,tt,HR),T[-1]-.01))
-LV=keys([(a,np.log(b)) for a,b in((0,16600),(2.8,13900),(6.0,2650),(9.8,2250),(12.6,150),(16.2,122),(19,5.7),(21,5.2),(23.2,4.8),(25,4.6),(27.9,235),(36,262))])
-g=np.exp(-.5*(np.arange(-240,241)/60.)**2);g/=g.sum();LV=np.convolve(np.pad(LV,240,'edge'),g,'valid');hv=lambda t:float(np.exp(np.interp(t,tt,LV)))
+lk=lambda K:keys([(a,np.log(b)) for a,b in K])
+RATE=np.exp(lk([(0,13),(L_-2.4,13),(L_+.4,4.5),(S_-.3,4.),(S_+1.9,.35),(S_+2.7,.083),(O_-1.,.083),(O_+.2,1.2),(O_+2.2,16),(DUR+2,16)]))
+HR=np.r_[0,np.cumsum(RATE)[:-1]]/240/60;HR+=T0-np.interp(TL,tt,HR)
+LV=lk([(0,16600),(B_-3.2,13900),(B_+.1,2650),(L_-2.4,2250),(L_+.4,150),(S_-.3,122),(S_+2.4,5.7),(S_+4.4,5.2),(O_-1.1,4.6),(O_+1.9,235),(DUR+2,262)])
+g=np.exp(-.5*(np.arange(-240,241)/60.)**2);g/=g.sum();LV=np.convolve(np.pad(LV,240,'edge'),g,'valid')
+# ---- the explainer: one fixed place that the eye passes almost straight over, from the start of the pictures
+import threading
+class Seg(threading.local):
+    v='A'
+    def __getitem__(s,i):return s.v
+    def __setitem__(s,i,v):s.v=v
+SEG=Seg();HB=keys([(X_,21.82)]+[(Q[k],h) for k,h in(('stand',22.45),('front',22.75),('eye',23.62),('calm',24.6),('moving',25.7),('back',27.75),('same',28.35),('west',29.1),('indoors',29.75))]+[(DUR+2,30.7)]);HB=np.convolve(np.pad(HB,240,'edge'),g,'valid')
+simh=lambda t:float(min(np.interp(t,tt,HR if SEG[0]=='A' else HB),T[-1]-.01))
+def hv(t):return float(np.exp(np.interp(t,tt,LV))) if SEG[0]=='A' else 322.-10*float(sm(t,X_,DUR))
 def rel_(h):return np.array([np.interp(h,T,C[:,i]) for i in(0,1)])
+SPOT=EYE+rel_(25.7)-CR
 def cam(t):
-    v=hv(t);r=rel_(simh(t));w=float(sm(np.log(v),np.log(24),np.log(125)));up=float(sm(t,23.6,26.));e=EYE+(r-CR);c=P+(e*(1-up)+(P+(EYE-P)*.55)*up-P)*w                     # going up it stays over the landing place
-    return c+np.array([0,-.058*min(v,2600)*float(sm(np.log(v),np.log(40),np.log(130)))*(1-.6*up)]),v,np.radians(24*float(sm(t,15.8,19.6)*(1-sm(t,25.,28.2))))
+    v=hv(t)
+    if SEG[0]=='B':return SPOT+np.array([2.,-.040*v]),v,0.
+    r=rel_(simh(t));w=float(sm(np.log(v),np.log(24),np.log(125)));up=float(sm(t,O_-1.3,O_+.9));e=EYE+(r-CR);c=P+(e*(1-up)+(P+(EYE-P)*.55)*up-P)*w                     # going up it stays over the landing place
+    return c+np.array([0,-.058*min(v,2600)*float(sm(np.log(v),np.log(40),np.log(130)))*(1-.6*up)]),v,np.radians(24*float(sm(t,S_-.7,S_+3.)*(1-sm(t,O_-1.,O_+2.2))))
 # ---- the storm's turn, degrees a minute against distance from the eye (km), measured from Himawari
 TR=np.array([0,5,11,17,23.5,31,42,60,85,125,185,400.]);TW=np.array([2.0,1.96,1.84,1.59,1.23,1.05,.88,.64,.46,.42,.26,.1])
 def turn(x,y,r,dt):
@@ -143,7 +157,8 @@ def flat(t,X,Y,k,scale,ss):
         z=cv2.resize(cv2.GaussianBlur(B_,(0,0),1.2),(w,h),interpolation=cv2.INTER_CUBIC)
     else:z=hm((c[0]+dx*Zc).astype(f32),(c[1]+dy*Zc).astype(f32))
     z=np.clip(z,0,max(Zc-.3,.1)).astype(f32);x,y=(c[0]+dx*(Zc-z)).astype(f32),(c[1]+dy*(Zc-z)).astype(f32);fp=(Zc-z)/F*k;w2=float(1-sm(np.log(v),np.log(170),np.log(300)))
-    if t>TL:w2=float(1-sm(np.log(v),np.log(60),np.log(170)))
+    if SEG[0]=='B':w2=0.
+    elif t>TL:w2=float(1-sm(np.log(v),np.log(60),np.log(170)))
     out=0;xq,yq=turn(x,y,rel,dt)
     if w2<1 or v>45:
         u=wh*float(np.exp(-(dt/9)**2));x1,y1=x-r0[0],y-r0[1];hh=hm(x,y);fl=g2(FL,xq-cr[0],yq-cr[1])*f32(.5*u);out=himawari(hr,x1+fl[...,0],y1+fl[...,1]-hh*f32(LEAN))
@@ -156,6 +171,10 @@ def flat(t,X,Y,k,scale,ss):
         m=cov*w2;out=out*(1-m)+s*m
     b=float(1-sm(np.log(v),np.log(13),np.log(48)));return grade(out,b,36*scale*ss,.42 if v>40 else .42-.22*b)
 def render(t,scale=1.,ss=1.5):
+    if t<X_:SEG[0]='A';return shot(t,scale,ss)
+    if t>=X_+XF:SEG[0]='B';return shot(t,scale,ss)
+    SEG[0]='A';a=shot(t,scale,ss).astype(f32);SEG[0]='B';b=shot(t,scale,ss).astype(f32);k=f32(sm(t,X_,X_+XF));return np.clip(a*(1-k)+b*k+.5,0,255).astype('u1')
+def shot(t,scale=1.,ss=1.5):
     v=hv(t);w,h=int(W*scale*ss),int(H*scale*ss);k=1/(scale*ss);X,Y=np.meshgrid((np.arange(w)+.5)*k-W/2,(np.arange(h)+.5)*k-H/2);X=X.astype(f32);Y=Y.astype(f32);g=wglobe(v);o=0
     if g<1:o=flat(t,X,Y,k,scale,ss)
     if g>0:
