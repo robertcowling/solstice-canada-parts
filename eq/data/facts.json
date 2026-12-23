@@ -1,0 +1,47 @@
+{
+  "source": "NOAA IBTrACS v04r01 (since 1980)",
+  "year_min": 1980,
+  "year_max": 2027,
+  "total_storms_ts_plus": 4221,
+  "total_hurricanes_plus": 2230,
+  "equator_crossers_raw": [],
+  "pct_ts_pts_within_5deg": 0.18,
+  "pct_ts_pts_within_3deg": 0.05,
+  "closest_ts": [
+    {
+      "name": "UNNAMED",
+      "season": 2004,
+      "basin": "NI",
+      "peak_kt": 65.0,
+      "lat": 0.7
+    },
+    {
+      "name": "KAANI",
+      "season": 2026,
+      "basin": "NI",
+      "peak_kt": 64.0,
+      "lat": 1.3
+    },
+    {
+      "name": "VAMEI",
+      "season": 2001,
+      "basin": "WP",
+      "peak_kt": 65.0,
+      "lat": 1.5
+    },
+    {
+      "name": "UNNAMED",
+      "season": 2024,
+      "basin": "SI",
+      "peak_kt": 40.0,
+      "lat": -2.2
+    },
+    {
+      "name": "PEIPAH",
+      "season": 2014,
+      "basin": "WP",
+      "peak_kt": 35.0,
+      "lat": 2.6
+    }
+  ]
+}
