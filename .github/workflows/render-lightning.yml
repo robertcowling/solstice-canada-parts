@@ -12,7 +12,7 @@ jobs:
   part:
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 40
     strategy: {fail-fast: false, matrix: {i: "${{ fromJSON(needs.plan.outputs.m) }}"}}
     steps:
       - uses: actions/checkout@v4
