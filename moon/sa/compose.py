@@ -75,7 +75,7 @@ def caps():
         if s[-1] in ".?!" or s == "Tonight, the closest supermoon" or gap or len(s) > 44 or (s[-1] == "," and len(s) > 20): out.append([cur[0][0] - .05, cur[-1][1] + .35, s]); cur = []
     if cur: out.append([cur[0][0] - .05, cur[-1][1] + .35, " ".join(q[2] for q in cur)])
     for p_, q_ in zip(out, out[1:]): p_[1] = min(p_[1], q_[0] - .01)
-    return [c for c in out if c[0] < l7 + 2.4]                                                   # the last lines are the title on the wall
+    return [c for c in out if c[0] < l7 + 2.4 and not c[2].startswith("Watch the sunset")]                                                   # the last lines are the title on the wall
 CAPS = caps(); GET = next((a for a, _, s in reversed(words()) if s == "Get"), l7 + 3) - .05          # the closing words appear as they are spoken
 # ---- the state map: outlines from Natural Earth (public domain), lists in states.json
 CLR, GEO = json.load(open(os.path.join(HERE, "states.json"))), json.load(open(os.path.join(HERE, "borders.json")))
@@ -124,7 +124,7 @@ def overlay(im, t):
     im = im.astype(np.float32); yy = np.arange(H, dtype=np.float32)[:, None, None]; sh = .34 * np.clip((yy - 1180) / 480, 0, 1) + .30 * np.clip((620 - yy) / 420, 0, 1); im = im * (1 - sh) + np.array((3, 12, 26), np.float32) * sh; outline(im, t); statemap(im, t); line(im, "warmsector.com", 214, 32, 1, blur=10, dark=150)
     a = 1 - ez((t - l2 + .55) / .35)                                                             # the hook is there on frame 0
     line(im, "Tonight, the closest", 316, 88, a, GL, blur=26); line(im, "supermoon", 446, 178, a, GL, HONEY, blur=30); line(im, "since January 2018", 582, 92, a, GL, blur=26)
-    a = win(t, l2 - .15, M.DOWN + .1); line(im, "The Sun sets", 312, 104, a, GL, blur=26); line(im, "as the supermoon", 432, 116, a, GL, HONEY, blur=28); line(im, "rises", 572, 172, a, GL, HONEY, blur=30)
+    a = win(t, l2 - .15, M.DOWN, .4); line(im, "The Sun sets", 312, 104, a, GL, blur=26); line(im, "as the supermoon", 432, 116, a, GL, HONEY, blur=28); line(im, "rises", 572, 172, a, GL, HONEY, blur=30)
     b = min(a, ez((t - l2 - 3.1) / .4)); line(im, "Watch the sunset,", 1424, 58, b, blur=18, dark=230); line(im, "then turn around", 1494, 58, b, blur=18, dark=230)
     a = win(t, M.DOWN + .3, l4 - .1); h = M.hours(t, 1); m = 5 * int(h * 12 + .5); d = 23 + m // 1440; m %= 1440
     line(im, "Sunset and moonrise", 318, 98, a, GL, HONEY, blur=26); line(im, "Minutes apart, local time", 420, 44, a, blur=16, dark=220); line(im, f"On the map now: {m // 60:02d}:{m % 60:02d} GMT, {d} December", 480, 32, a * .92, blur=14, dark=220)
