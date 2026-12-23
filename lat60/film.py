@@ -144,7 +144,7 @@ def scene(t):
         if a > .01:
             text(im, (W / 2, 292), n, 84, PAPER, a, face="Gloock-Regular", sh=.9); b = ez(t, t1, t1 + .25) * a; c = WARM if (v or "").startswith("+") else COLD
             if b > .01 and v: text(im, (W / 2, 428), v, 150, c, b, sh=.9); text(im, (W / 2, 530), "December average", 32, PAPER, b, sh=.9)
-    title(im, (("Send this to", PAPER), ("someone who loves", PAPER), ("Shetland.", GOLD)), win(t, M["send"] - .05, M["send_end"] + .45, .25))
+    title(im, (("Send this to", PAPER), ("someone who loves", PAPER), ("Shetland.", GOLD)), win(t, M["send"] - .05, M["send_end"] + .45, .25), size=108)
     title(im, (("The Gulf Stream", WARM),), win(t, M["stream"] - .05, M["stream_end"] + .2, .3), size=112)
     title(im, (("West winds.", WARM),), win(t, M["ocean"] - .05, M["ocean_end"] + .3, .3), size=112)
     b = ez(t, M["same"] - .05, M["same"] + .35); title(im, (("Same line.", PAPER), ("Same month.", GOLD)), b, y=262, size=112, step=112)
