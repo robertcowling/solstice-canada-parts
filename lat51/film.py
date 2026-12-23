@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 import globe as G
 HERE, W, H, FPS, f, A = G.HERE, G.W, G.H, 30, np.float32, G.A
 M = json.load(open(f"{HERE}/data/marks.json")); WORDS = json.load(open(f"{HERE}/data/words.json", encoding="utf-8")); P = json.load(open(f"{HERE}/data/facts.json"))["places"]; D = P["Calgary"][1] - P["London"][1]
-END = M["same"] + .55; GOLD, PAPER, ICE, WARM = (255, 211, 128), (255, 252, 244), (14, 38, 84), (255, 178, 104); SNOWY = (190, 224, 255)      # ICE: navy lettering with a white halo, for places on snow
+END = M["same"] + .55; GOLD, PAPER, ICE, WARM = (255, 214, 140), (255, 250, 242), (214, 230, 255), (255, 178, 120); SNOWY = (184, 212, 255)      # ICE: Canadian places, pale and cool against Britain's gold
 LAND = M["land_end"] - .32; T_B, T_C, T_D = M["other"] - .12, M["why"] - .16, M["rockies"] - .2
 def ez(x, a=0., b=1.): x = min(max((x - a) / (b - a), 0), 1); return x * x * x * (x * (6 * x - 15) + 10)
 def win(t, a, b, i=.3, o=.3): return ez(t, a, a + i) * (1 - ez(t, b - o, b))
@@ -24,7 +24,7 @@ def text(im, xy, s, size, col=PAPER, a=1., anchor="mm", face="Inter-Bold", sh=.8
     fx, fy = x - ax, y - h / 2; ix, iy = math.floor(fx), math.floor(fy); m = cv2.warpAffine(np.asarray(m), np.float32([[1, 0, fx - ix], [0, 1, fy - iy]]), (w, h)).astype(f) / 255
     s1 = np.clip(cv2.GaussianBlur(m, (0, 0), 2.6) * 1.7 + cv2.GaussianBlur(m, (0, 0), 13) * 1.5, 0, 1) * sh; x0, y0, x1, y1 = max(ix, 0), max(iy, 0), min(ix + w, W), min(iy + h, H)
     if x1 <= x0 or y1 <= y0: return
-    q = np.s_[y0 - iy:y1 - iy, x0 - ix:x1 - ix]; r = im[y0:y1, x0:x1]; dark = col == ICE; k = s1[q][..., None] * a * (.92 if dark else 1); r *= 1 - k; r += k * (A(246, 250, 255) if dark else A(8, 18, 44) * .8); m = m[q][..., None] * a; r *= 1 - m; r += m * A(*col)
+    q = np.s_[y0 - iy:y1 - iy, x0 - ix:x1 - ix]; r = im[y0:y1, x0:x1]; dark = False; k = s1[q][..., None] * a * (.92 if dark else 1); r *= 1 - k; r += k * (A(246, 250, 255) if dark else A(8, 18, 44) * .8); m = m[q][..., None] * a; r *= 1 - m; r += m * A(*col)
 def strokes(im, L, blur=0., gain=1.):
     """L: (points, alphas, width, colour) in screen pixels, drawn at twice the size, added as light."""
     lay = np.zeros((H * 2, W * 2, 3), np.uint8)
@@ -76,7 +76,7 @@ def shotA(t):
     x, y, v = cam.project(la, P["London"][1] + s, lift * .42)
     L = [(q, [.8] * len(q), 2.0, GOLD) for q in seg(cam, la, -140, 12, 200)]; strokes(im, L, 5, .72 * (1 - .75 * ez(t, M["edinburgh"] - .2, M["edinburgh"] + .6)))
     if t > LAND - .02:                                       # snow thrown up in a ring as it lands
-        q = ez(hit, 0, 1.1); r = 60 + 420 * hit ** .6; Y, X = np.mgrid[:H, :W].astype(f); cx, cy, _ = cam.project(54.2, -2.6 + s); dd = np.hypot(X - cx, (Y - cy) / .92); im += (np.exp(-((dd - r) / (26 + 60 * hit)) ** 2) * 105 * (1 - q))[..., None] * A(.95, .98, 1)
+        q = ez(hit, 0, 1.1); r = 60 + 420 * hit ** .6; Y, X = np.mgrid[:H, :W].astype(f); cx, cy, _ = cam.project(54.2, -2.6 + s); dd = np.hypot(X - cx, (Y - cy) / .92); im += (np.exp(-((dd - r) / (26 + 60 * hit)) ** 2) * 105 * (1 - q))[..., None] * A(1, .84, .62)
     b = M["edinburgh"] - .1; al = win(t, LAND + .15, b + .5); place(im, cam, P["Calgary"][0], P["Calgary"][1], "Calgary", "l", ICE, max(al, win(t, 5.3, LAND + .2)), dx=28, dy=36, size=50); place(im, cam, la, P["London"][1] + s, "London", "l", GOLD, 1 - ez(t, b, b + .5), dy=-24, dx=28, size=50)
     a2 = win(t, M["edinburgh"] - .05, M["shetland"] + 1.3); place(im, cam, 55.952, P["Edinburgh"][1] + s, "Edinburgh", "l", GOLD, a2, dy=28, size=48); place(im, cam, *P["PeaceRiver"], "Peace River, Alberta", "l", ICE, win(t, M["edinburgh"] + .55, M["shetland"] + 1.1), dy=-30, size=42)
     a3 = win(t, M["shetland"] + .25, T_B + .5); place(im, cam, *[P["Lerwick"][0], P["Lerwick"][1] + s], "Shetland", "l", GOLD, a3, dx=30, dy=-40, size=50)
