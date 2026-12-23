@@ -18,7 +18,7 @@ CUTS = [11.30, 12.55, 13.80, 14.98, 28.45, 41.35, 46.5, 51.0, 52.45, 54.6]
 FAR, NEAR = 3.7, .082
 def fall(t):
     """0 to 11.3 s: one unbroken fall from deep space to the lake. Returns height in Earth radii, how far down (0 to 1)"""
-    u = min(max(t / 11.1, 0), 1); k = .30 * u + .70 * e3(u); return math.exp(math.log(FAR) * (1 - k) + math.log(NEAR) * k), k
+    u = min(max(t / 11.1, 0), 1); k = .58 * u + .42 * e3(u); return math.exp(math.log(FAR) * (1 - k) + math.log(NEAR) * k), k
 def rise(t):
     """54.6 to 60.6 s: back up again to the whole Earth"""
     u = min(max((t - 54.6) / 6.0, 0), 1); k = .22 * u + .78 * e3(u); k = 1 - k; return math.exp(math.log(3.0) * (1 - k) + math.log(NEAR) * k), k
@@ -58,15 +58,15 @@ def basin(t, sc=1.):
     c = basincam(t); n = e3((t - 32.6) / 2.6); w = G.wind(e3((t - 34.3) / 1.6), t - 33.0) if t > 34.3 else None; return G.finish(G.render(c, night=n * .96, sc=sc, t=t, wind=w, haze=.62), t, sc, expo=1 - .16 * (1 - n))
 def out(t, sc=1.):
     """Night, gliding away north over the lit coast and out to sea, the lake still flashing behind."""
-    u = (t - 46.5) / 4.5; k = .55 * u + .45 * e3(u); c = G.cam(4 - 10 * k, 150 + 150 * k, 150 - 62 * k, 183 - 3 * k, 45 - 19 * k); it = [(a, b, e, z, i) for a, b, e, z, i in L.lapse(t, hour, oheroes())]; return basemap(c, t, sc, it, .80)
+    u = (t - 46.5) / 4.5; k = .55 * u + .45 * e3(u); c = G.cam(4 - 10 * k, 150 + 150 * k, 150 - 62 * k, 183 - 3 * k, 45 - 19 * k); it = [(a, b, e * 2.4, z * 1.25, i) for a, b, e, z, i in L.lapse(t, hour, oheroes())]; return basemap(c, t, sc, it, .80)
 @lru_cache(None)
-def oheroes(): return L.heroes(46.6, 51.0, hour, 4.0, 9)
+def oheroes(): return L.heroes(46.5, 50.9, hour, 7.0, 9)
 def raw(t, sc=1.):
     if t < 11.30 or t >= 54.6: im = globe(t, sc)
     elif 46.5 <= t < 51.0: im = out(t, sc)
     elif 14.98 <= t < 28.45: im = night(t, sc)
     elif 28.45 <= t < 41.35: im = basin(t, sc)
-    elif 41.35 <= t < 46.5: u = (t - 41.35) / 5.15; h = 19.05 + 2.95 * u; im = V.frame(h, 9.95 - .10 * u, -71.45 + .12 * u, 3.9 - .75 * e3(u), tw=V.tw(h))
+    elif 41.35 <= t < 46.5: u = (t - 41.35) / 5.15; h = 19.05 + 2.95 * u; im = V.frame(h, 9.70 + .12 * u, -71.45 + .12 * u, 3.8 - .70 * e3(u), tw=V.tw(h))
     else:
         a, b, k, hits, z0, z1 = next(s for s in SHOTS if s[0] <= t < s[1]); im = Q.photo(k, t - a, b - a, hits, z0, z1, long=1.35 if b - a > 2 else .9)
     return im if im.shape[0] == int(1920 * sc) else cv2.resize(im, (int(1080 * sc), int(1920 * sc)), interpolation=cv2.INTER_AREA)
