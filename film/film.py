@@ -1,15 +1,15 @@
 """film.py: one unbroken fall into the eye of Typhoon Ampil, 16 August 2024.
 Himawari-9 (0.5 km, a picture every 2.5 to 5 minutes) hands over to Sentinel-2A (10 m, 01:16:51 GMT). Heights from Himawari's 10.4 um temperatures.
-The swell is moved forward with deep-water wave physics, in the direction measured between Sentinel's blue and red pictures, three times real speed.
+The swell is moved forward with deep-water wave physics, in the direction measured between Sentinel's blue and red pictures, five times real speed.
   python film.py --part I N | --at t t ... [--scale .5]"""
 import json,os,sys
 from functools import lru_cache
 import cv2,numpy as np
-D=os.path.join(os.path.dirname(os.path.abspath(__file__)),'kit');W,H,FPS,DUR=1080,1920,30,22.;f32=np.float32
+D=os.environ.get('EYE_KIT') or os.path.join(os.path.dirname(os.path.abspath(__file__)),'kit');W,H,FPS,DUR=1080,1920,30,22.;f32=np.float32
 def sm(x,a,b):t=np.clip((np.asarray(x,dtype=np.float64)-a)/(b-a),0,1);return t*t*(3-2*t)
 Z_=np.load(f'{D}/field.npz');T=Z_['t'];J=int(Z_['j']);C=np.array(json.load(open(f'{D}/cen.json')));CR=C[J];HF=Z_['h'].astype(f32);FL=Z_['fl'].astype(f32);DV=Z_['v'].astype(f32);LEAN=.807
 # ---- the fall. zoom speed (in e-folds a second), picked by hand, then scaled to land exactly
-HV0,HV1=1180.,7.2;tt=np.arange(0,DUR+.1,1/240);vel=.16+.40*sm(tt,.6,5.2);vel=vel*(1-sm(tt,10.8,15.6))+.012*sm(tt,10.8,15.6);cum=np.r_[0,np.cumsum(vel)[:-1]]/240;cum*=np.log(HV0/HV1)/cum[-1]
+HV0,HV1=1180.,6.1;tt=np.arange(0,DUR+.1,1/240);vel=.16+.40*sm(tt,.6,5.2);vel=vel*(1-sm(tt,10.8,15.6))+.034*sm(tt,10.8,15.6);cum=np.r_[0,np.cumsum(vel)[:-1]]/240;cum*=np.log(HV0/HV1)/cum[-1]
 def hv(t):return HV0*np.exp(-np.interp(t,tt,cum))
 P=np.array([464460.-470000,-(3731740.-3735000)])/1000+np.array([.25,-.35]);EYE=np.array([.2,12.4]);TH=6.6;SPAN=200/60.
 def simh(t):return T[J]-SPAN*max(0,1-t/TH)**2                                     # hours; reaches the Sentinel moment at TH
@@ -55,7 +55,7 @@ def sea():
     ky,kx=np.meshgrid(np.fft.fftfreq(n,10)*2*np.pi,np.fft.rfftfreq(n,10)*2*np.pi,indexing='ij');k=np.hypot(kx,ky);L=2*np.pi/np.maximum(k,1e-6);band=sm(L,38,60)*(1-sm(L,520,800));az=np.radians(135);s=np.sign(kx*np.sin(az)-ky*np.cos(az));return c,m,np.fft.rfft2(hi)*band,s*np.sqrt(9.81*k),y0,x0
 def seaat(sec):
     c,m,Q,w,y0,x0=sea();g=lambda s:np.fft.irfft2(Q*np.exp(-1j*w*s),s=c.shape).astype(f32);o=img('s10.png').astype(f32).copy();d=(g(sec)-g(0))*m;n=c.shape[0];e=np.minimum(np.arange(n),n-1-np.arange(n));t=sm(e,0,90);o[y0:y0+n,x0:x0+n]=c+(d+g(sec)*m*.9)*np.outer(t,t).astype(f32)   # and its contrast lifted, so a phone can show it;return o
-CX=[1300,1750,2300,3000,4500,7000,9500,11500,13000,14500,16500];C1=[.012,.05,.105,.175,.29,.46,.62,.755,.85,.935,1.];C2=[.0,.06,.30,.41,.52,.67,.80,.88,.93,.97,1.]
+CX=[1300,1750,2300,3000,4500,7000,9500,11500,13000,14500,16500];C1=[.012,.05,.105,.175,.29,.46,.62,.755,.85,.935,1.];C2=[.0,.06,.30,.41,.56,.73,.86,.93,.97,.99,1.]
 from scipy.interpolate import PchipInterpolator as PI
 GR=np.array([[3,7,13],[9,28,42],[34,66,84],[104,128,143],[176,188,195],[226,229,228],[255,251,243]],f32)/255;GP=[0,.13,.29,.5,.70,.86,1.]
 CB=[PI(CX,c)(np.linspace(1300,16500,4096)).astype(f32) for c in(C1,C2)];GL=np.stack([PI(GP,GR[:,i])(np.linspace(0,1,4096)) for i in range(3)],-1).astype(f32)
@@ -77,7 +77,7 @@ def render(t,scale=1.,ss=1.5):
     if w2<1 or v>90:
         u=float(sm(t,2.5,TH-1.0));fl=g2(FL,x1,y1)*.5*u;out=himawari(hr,x1+fl[...,0],y1+fl[...,1]-g2(HF,x1,y1)*LEAN*u)
     if w2>0:
-        sec=(t-14.5)*3.;dr=g2(DV,x-CR[0],y-CR[1]);cl=samp(clmask(),x,y,*S['s40'][:2],.16,i=cv2.INTER_LINEAR);xs,ys=x-dr[...,0]*sec/60*cl,y-dr[...,1]*sec/60*cl
+        sec=(t-15.5)*5.;dr=g2(DV,x-CR[0],y-CR[1]);cl=samp(clmask(),x,y,*S['s40'][:2],.16,i=cv2.INTER_LINEAR);xs,ys=x-dr[...,0]*sec/60*cl,y-dr[...,1]*sec/60*cl
         s=tex('s40',xs,ys,fp);cov=cover('s40',x,y,14.);px=float(np.median(fp))
         for n,p in(('s20',.045),('s10',.021)):
             g=float(1-sm(np.log(px),np.log(p*.55),np.log(p)))
