@@ -106,7 +106,8 @@ def globe(t):
         x, y, d = xy(q["lo"], q["la"]); label(im, x, y, q["off"], *q["w"], q["a"], q["b"], fade(t, q["t0"], q["t1"] + .3, .3, .4) * (d > .1), AUS.get(q["n"]))
     x, y, _ = xy(-157.4, 1.9); label(im, x, y, (-150, 250), 440, 118, "Kiritimati, Kiribati", "midnight at 10:00 GMT", fade(t, v("kir", 5.3), a("west", 1.4)))
     samoa(im, xy, t)
-    x, y, _ = xy(50.5, 20); label(im, x, y, (0, 190), 470, 110, "The Empty Quarter", "sand, and hardly a light", fade(t, v("ara", 27.9), z("ara", .5))); return im
+    x, y, _ = xy(50.5, 20); label(im, x, y, (0, 190), 470, 110, "The Empty Quarter", "sand, and hardly a light", fade(t, v("ara", 27.9), z("ara", .5)))
+    x, y, _ = xy(-125, -60); label(im, x, y, (-70, -115), 330, 96, "Still daylight", "just over the horizon", fade(t, v("sou", 38.9), z("sou", .9))); return im
 #        from               to                gold line                          big                    under
 HEAD = [(-1, a("west", .1), None, ["2027 starts", "at 10am"], "on New Year's Eve (GMT)"), (v("aus", 16.3), 24.9, "Australia: five midnights", None, None), (a("chi", .1), 29.3, "China: just one", None, None), (a("nep"), 34.4, "Nepal: 15 minutes before India", None, None), (a("ara"), z("ara", .5), "Arabia: the Empty Quarter", None, None), (a("sou"), z("sou", .8), "South America: midsummer midnight", None, None), (a("vie"), TUNE - .1, "Austria: midnight on the radio", None, None),
         (TUNE, a("spa", -.1), "Now playing, as it does every New Year", ["The Blue", "Danube"], None), (a("spa", .1), z("spa", .6), "Spain: an hour before Britain", None, None), (a("last", 1.6), a("sam", 1.2), "American Samoa: the last midnight", None, None), (a("sam", 1.4), END, "Samoa: a whole day ahead", None, None)]
