@@ -45,7 +45,7 @@ def basemap(c, t, sc, it, lk=.72, marks=None, up=1.):
         lon = G.LO0 + x / G.K; lat = np.degrees(np.arctan(np.sinh(np.radians(y / G.K + G.merc(G.LA0))))); g = np.maximum(cv2.remap(lit, ((lon - B[2]) * q - .5).astype(f32), ((B[1] - lat) * q - .5).astype(f32), cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT, borderValue=0), 0); return (g[..., None] * np.array((.50, .72, 1.0), f32) * .42 + np.maximum(g - .6, 0)[..., None] * np.array((1.1, 1.05, 1.0), f32) * .9).astype(f32), np.zeros_like(g)
     im = G.render(c, night=1., sc=sc, t=t, sheet=sheet, lightk=lk)
     if marks is not None:
-        la, lo, al = marks; P, R, U, F, f, cy = c; x, y = (lo - G.LO0) * G.K, (np.degrees(np.arcsinh(np.tan(np.radians(la)))) - G.merc(G.LA0)) * G.K; X, Y, Z = x - P[0], y - P[1], .3 - P[2]; z = X * F[0] + Y * F[1] + Z * F[2]; px, py = (G.W / 2 + f * (X * R[0] + Y * R[1] + Z * R[2]) / z) * sc, (cy - f * (X * U[0] + Y * U[1] + Z * U[2]) / z) * sc; hh, ww = im.shape[:2]; ok = (px > 1) & (px < ww - 2) & (py > 1) & (py < hh - 2); s = np.zeros((hh, ww), f32); xi, yi = px[ok].astype(int), py[ok].astype(int); fx, fy = px[ok] - xi, py[ok] - yi
+        la, lo, al = marks; P, R, U, F, f, cy = c; x, y = (lo - G.LO0) * G.K, (np.degrees(np.arcsinh(np.tan(np.radians(la)))) - G.merc(G.LA0)) * G.K; X, Y, Z = x - P[0], y - P[1], .3 - P[2] - (X * X + Y * Y) / (2 * G.RE); al = al * (1 - sm(np.hypot(X, Y), 430, 560)); z = X * F[0] + Y * F[1] + Z * F[2]; px, py = (G.W / 2 + f * (X * R[0] + Y * R[1] + Z * R[2]) / z) * sc, (cy - f * (X * U[0] + Y * U[1] + Z * U[2]) / z) * sc; hh, ww = im.shape[:2]; ok = (px > 1) & (px < ww - 2) & (py > 1) & (py < hh - 2); s = np.zeros((hh, ww), f32); xi, yi = px[ok].astype(int), py[ok].astype(int); fx, fy = px[ok] - xi, py[ok] - yi
         for ox, oy, w in ((0, 0, (1 - fx) * (1 - fy)), (1, 0, fx * (1 - fy)), (0, 1, (1 - fx) * fy), (1, 1, fx * fy)): np.add.at(s, (yi + oy, xi + ox), w * al[ok])
         p = cv2.GaussianBlur(s, (0, 0), .95 * max(sc, .6)) * 5.7; w = cv2.GaussianBlur(s, (0, 0), 9 * sc) * 60; im = im + up * ((1 - np.exp(-p * 1.2))[..., None] * np.array((1.25, 1.02, .66), f32) * .75 + (1 - np.exp(-w * .055))[..., None] * np.array((.62, .40, .15), f32) * .45)
     return G.finish(im, t, sc)
@@ -58,7 +58,7 @@ def basin(t, sc=1.):
     c = basincam(t); n = e3((t - 32.6) / 2.6); w = G.wind(e3((t - 34.3) / 1.6), t - 33.0) if t > 34.3 else None; return G.finish(G.render(c, night=n * .96, sc=sc, t=t, wind=w, haze=.62), t, sc, expo=1 - .16 * (1 - n))
 def out(t, sc=1.):
     """Night, gliding away north over the lit coast and out to sea, the lake still flashing behind."""
-    u = (t - 46.5) / 4.5; k = .55 * u + .45 * e3(u); c = G.cam(4 - 10 * k, 150 + 150 * k, 150 - 62 * k, 183 - 3 * k, 45 - 19 * k); it = [(a, b, e * (1.5 if i is not None else 1.2), z * 1.5, None) for a, b, e, z, i in L.lapse(t, hour, oheroes())]; return basemap(c, t, sc, it, .80, L.marks(t, hour, -1), .95)
+    u = (t - 46.5) / 4.5; k = .55 * u + .45 * e3(u); c = G.cam(4 - 10 * k, 150 + 150 * k, 150 - 62 * k, 183 - 3 * k, 45 - 19 * k); it = [(a, b, e, z * (11 if i is not None else 2), None) for a, b, e, z, i in L.lapse(t, hour, oheroes())]; return basemap(c, t, sc, it, .80, L.marks(t, hour, -1), .95)
 @lru_cache(None)
 def oheroes(): return L.heroes(46.5, 50.9, hour, 7.0, 9)
 def raw(t, sc=1.):
