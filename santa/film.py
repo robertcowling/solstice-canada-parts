@@ -74,7 +74,7 @@ def gust(im, cam, t, u, a):
     strokes(im, L, 6)
 # name, u it is reached, time on, time off, side, dx, dy
 GM = {0: "10:00 GMT", 1: "11:00 GMT", 2: "16:00 GMT", 3: "18:30 GMT", 4: "20:00 GMT", 5: "Midnight GMT", 6: "04:00 GMT"}; NAME = ["Kiritimati", "Auckland", "Manila", "Colombo", "Dubai", "Britain", "Angel Falls"]
-LAB = [(0, M["start"] - .1, M["storms"] + .2, "l", 30, 0), (1, M["start_end"] - .5, M["storms"] + 2.6, "l", 46, 60), (2, word("thunder") + .2, T_D - .35, "l", 30, -20), (3, M["storms_end"] - .5, T_D + .3, "l", 26, 50), (4, M["storms_end"] + .55, T_D + 2.9, "l", 34, 84), (5, word("with", M["desert"]) - .2, word("straight") + .3, "l", 60, -40), (6, M["falls"] + .3, M["send"] + .1, "l", 40, 60)]
+LAB = [(0, M["start"] - .1, M["storms"] + .1, 0, -128), (1, M["start_end"] - .1, M["storms"] + 2.2, 60, 78), (2, word("thunder"), T_D - .5, 0, -100), (3, M["storms_end"] - .5, T_D + .1, 30, 74), (4, M["storms_end"] + .75, T_D + 2.7, 120, 84), (5, word("with", M["desert"]) - .2, word("straight") + .2, 190, -100), (6, M["falls"] + .3, M["send"] + .1, 160, 70)]
 def scene(t):
     lat, lon, dist, cy, tilt = path(CAM, t); cam = G.Cam(lat, lon, dist, 42, cy, tilt); cam.lon = lon; u = santa(t); hr = 25.5 if t < M["plan"] + .3 else hour(u) if t > M["start"] - .35 else 10 + 15.5 * (1 - ez(t, M["plan"] + .3, M["start"] - .3)); hr = 25.5 if T_MID + .3 < t < T_S else hr; hr = max(hr, 25.5) if t >= T_S else hr
     if T_MID < t <= T_MID + .3: hr = 24 + 1.5 * (t - T_MID) / .3
@@ -94,14 +94,14 @@ def scene(t):
         if u < 5.98: p, v = curve(cam, "gold", u, min(k + 1, 5.999)); strokes(im, [(p, v * .55 * ez(t, M["start"], M["start"] + .5), 4, GOLD)], 0, solid=True)
     a = win(t, M["atlantic"] + .5, T_S + .3)
     if a > .01: gust(im, cam, t, 5.42, a)
-    for i, t0, t1, side, dx, dy in LAB:
+    for i, t0, t1, dx, dy in LAB:
         a = win(t, t0, t1); s = STOPS[i]; x, y, v = cam.project(54.2 if i == 5 else s[1], -2.6 if i == 5 else s[2], .004)
-        if a > .01 and v:
+        if a > .01 and v and -40 < x < W + 40:
             if i != 5: dot(im, x, y, 11, GOLD, a)
-            w = font("Inter-Bold", 46).getlength(NAME[i]); sg = 1 if x + dx + w < W - 60 else -1; an = "l" if sg > 0 else "r"; text(im, (x + dx * sg, y + dy - 24), NAME[i], 46, PAPER, a, an, sh=1.); text(im, (x + dx * sg, y + dy + 26), GM[i], 40, GOLD, a, an, sh=1.)
+            w = max(font("Inter-Bold", 46).getlength(NAME[i]), font("Inter-Bold", 40).getlength(GM[i])) / 2 + 44; lx, ly = min(max(x + dx, w), W - w), y + dy; a *= 1 - G.S(ly, 1330, 1400); text(im, (lx, ly - 24), NAME[i], 46, PAPER, a, sh=1.); text(im, (lx, ly + 26), GM[i], 40, GOLD, a, sh=1.)
     a = win(t, word("straight") - .1, M["atlantic_end"] + .35)                          # the two winds, side by side on the map
     for kind, uu, s, c, b, dx, dy in (("direct", 5.52, LEGS[5]["sd"]["head_max"], ICEB, a, -40, -70), ("gold", 5.55, LEGS[5]["sg"]["head_max"], GOLD, a * ez(t, T_S + .9, T_S + 1.3), 60, 90)):
-        x, y, v = cam.project(*leg(kind, uu), .016); an = "r" if dx < 0 else "l"; text(im, (x + dx, y + dy), f"{s} mph", 70, c, b, an, sh=1.); text(im, (x + dx, y + dy + 56), "worst headwind", 34, PAPER, b, an, sh=1.)
+        x, y, v = cam.project(*leg(kind, uu), .016); an = "r" if dx < 0 else "l"; x = max(x, 380); text(im, (x + dx, y + dy), f"{s} mph", 70, c, b, an, sh=1.); text(im, (x + dx, y + dy + 56), "worst headwind", 34, PAPER, b, an, sh=1.)
     fl = (1 - win(t, M["plan"] - .1, M["start"] + .1, .3, .3)) * (1 - ez(t, M["send"] + .2, M["send"] + .9) * 0)
     if fl > .01:
         la, lo = leg("gold", u) if t > M["plan"] else leg("direct", u); x, y, v = cam.project(la, lo, .03); l2 = leg("gold" if t > M["plan"] else "direct", min(u + .03, 5.9999)) if u < 5.95 else leg("gold", 5.9999); l1 = leg("gold" if t > M["plan"] else "direct", max(u - .03, 0)); a_, b_ = cam.project(*l1, .03), cam.project(*l2, .03); dx, dy = b_[0] - a_[0], b_[1] - a_[1]; ang = math.degrees(math.atan2(-dy, max(-dx, 22))); ang = float(np.clip(ang * .6, -26, 26)); bob = 5 * math.sin(t * 3.1)
