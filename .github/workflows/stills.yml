@@ -1,5 +1,5 @@
-name: latitude-56-ring-stills
-on: {push: {branches: [latitude-56-ring], paths: [look.txt]}}
+name: latitude-60-stills
+on: {push: {branches: [latitude-60], paths: [look.txt]}}
 permissions: {contents: read}
 jobs:
   list:
@@ -18,6 +18,6 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: pip install -q numpy pillow scipy opencv-python-headless
-      - run: mkdir -p out && python lat56/film.py --one out/s_${{ matrix.t }}.jpg ${{ matrix.t }}
+      - run: mkdir -p out && python lat60/film.py --one out/s_${{ matrix.t }}.jpg ${{ matrix.t }}
       - uses: actions/upload-artifact@v4
         with: {name: 'still-${{ matrix.t }}', path: 'out/*', retention-days: 3}

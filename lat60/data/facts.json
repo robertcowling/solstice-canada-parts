@@ -1,0 +1,32 @@
+{
+ "places": {
+  "Lerwick": [
+   60.155,
+   -1.145
+  ],
+  "CapeFarewell": [
+   59.773,
+   -43.92
+  ],
+  "FortSmith": [
+   60.02,
+   -111.96
+  ],
+  "Olyokminsk": [
+   60.373,
+   120.42
+  ]
+ },
+ "december_mean_c": {
+  "Lerwick": 4.5,
+  "south Greenland (Ikerasassuaq, 60.05N)": -2.3,
+  "Fort Smith": -17.8,
+  "Olyokminsk": -30.5
+ },
+ "sources": {
+  "Lerwick": "Met Office 1991-2020: mean of 6.56 max and 2.48 min",
+  "Greenland": "DMI Report 21-12, 1991-2020",
+  "Fort Smith": "ERA5-Land -17.8 (1991-2018, every third year); ECCC station -18.7 (18 years, 2003-2020)",
+  "Olyokminsk": "JMA/WMO normals 1991-2020, station 24944"
+ }
+}
