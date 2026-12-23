@@ -22,9 +22,9 @@ def text(im, xy, s, size, col=PAPER, a=1., anchor="mm", face="Inter-Bold", sh=.8
     if a <= .01: return
     ft = font(face, size); w, h = int(ft.getlength(s)) + 120, int(size * 1.6) + 90; x, y = xy; ax = {"m": w / 2, "l": 60, "r": w - 60}[anchor[0]]; m = Image.new("L", (w, h), 0); ImageDraw.Draw(m).text((ax, h / 2), s, font=ft, fill=255, anchor=anchor[0] + "m")
     fx, fy = x - ax, y - h / 2; ix, iy = math.floor(fx), math.floor(fy); m = cv2.warpAffine(np.asarray(m), np.float32([[1, 0, fx - ix], [0, 1, fy - iy]]), (w, h)).astype(f) / 255
-    s1 = np.clip(cv2.GaussianBlur(m, (0, 0), 3) * 1.1 + cv2.GaussianBlur(m, (0, 0), 14) * 1.3, 0, 1) * sh; x0, y0, x1, y1 = max(ix, 0), max(iy, 0), min(ix + w, W), min(iy + h, H)
+    s1 = np.clip(cv2.GaussianBlur(m, (0, 0), 2.6) * 1.7 + cv2.GaussianBlur(m, (0, 0), 13) * 1.5, 0, 1) * sh; x0, y0, x1, y1 = max(ix, 0), max(iy, 0), min(ix + w, W), min(iy + h, H)
     if x1 <= x0 or y1 <= y0: return
-    q = np.s_[y0 - iy:y1 - iy, x0 - ix:x1 - ix]; r = im[y0:y1, x0:x1]; dark = col == ICE; k = s1[q][..., None] * a * (.92 if dark else 1); r *= 1 - k; r += k * (A(246, 250, 255) if dark else A(8, 16, 36) * .6); m = m[q][..., None] * a; r *= 1 - m; r += m * A(*col)
+    q = np.s_[y0 - iy:y1 - iy, x0 - ix:x1 - ix]; r = im[y0:y1, x0:x1]; dark = col == ICE; k = s1[q][..., None] * a * (.92 if dark else 1); r *= 1 - k; r += k * (A(246, 250, 255) if dark else A(8, 18, 44) * .8); m = m[q][..., None] * a; r *= 1 - m; r += m * A(*col)
 def strokes(im, L, blur=0., gain=1.):
     """L: (points, alphas, width, colour) in screen pixels, drawn at twice the size, added as light."""
     lay = np.zeros((H * 2, W * 2, 3), np.uint8)
@@ -47,13 +47,16 @@ def dot(im, x, y, r, col, a):
 def place(im, cam, la, lo, name, side, col, a, sub=None, size=44, dx=26, dy=0, r=9):
     x, y, v = cam.project(la, lo)
     if not v or a <= .01: return
-    dot(im, x, y, r, col, a); s = 1 if side == "l" else -1; text(im, (x + dx * s, y + dy), name, size, col, a, side)
-    if sub: text(im, (x + dx * s, y + dy + size * 1.02), sub, int(size * .74), col, a, side)
+    dot(im, x, y, r, col, a); s = 1 if side == "l" else -1; text(im, (x + dx * s, y + dy), name, size, col, a, side, sh=.95)
+    if sub: text(im, (x + dx * s, y + dy + size * 1.02), sub, int(size * .96), col, a, side, sh=.95)
+def near_end(b):
+    """True when the sentence is one or two words from finishing: keep them together."""
+    n = [w for w in WORDS if w[0] >= b - .01][:2]; return any(re.search(r"[.?]$", w[2]) for w in n)
 def phrases():
     o, cur = [], []
     for a, b, w in WORDS:
         cur.append((a, b, w))
-        if re.search(r"[.?,]$", w) and (len(cur) > 1 or w[-1] != ",") or len(cur) >= 5: o.append(cur); cur = []
+        if re.search(r"[.?,]$", w) and (len(cur) > 1 or w[-1] != ",") or len(cur) >= 5 and len(cur) + 0 and not near_end(b): o.append(cur); cur = []
     if cur: o.append(cur)
     return [(p[0][0], (o[i + 1][0][0] if i + 1 < len(o) else p[-1][1] + .5), p[-1][1], " ".join(w for _, _, w in p)) for i, p in enumerate(o)]
 PH = phrases(); QUIET = [(0, M["hook_end"] + .2), (M["send"] - .1, M["send_end"] + .3), (M["url"] - .2, 99)]
@@ -61,13 +64,13 @@ def caption(im, t, y=1470):
     for a, n, e, s in PH:
         b = min(n, e + .5)
         if a - .06 <= t < b - .06 and not any(q0 <= a < q1 for q0, q1 in QUIET):
-            k = ez(t, a - .06, a + .10); text(im, (W / 2, y + 10 * (1 - k)), s, 54, PAPER, k, sh=.95)
+            k = ez(t, a - .06, a + .10); text(im, (W / 2, y + 10 * (1 - k)), s, 54 if font("Inter-Bold", 54).getlength(s) < 960 else 48, PAPER, k, sh=1.)
 def brand(im, a=.92): text(im, (W / 2, 1562), "warmsector.com", 31, PAPER, a, sh=.7)
 # ---------- moves
 def slide(t): u = min(max(t / LAND, 0), 1); return D * (.022 + .978 * (.14 * u + .86 * (u * u * (3 - 2 * u))) if u < 1 else 1)
 def shotA(t):
-    e = slide(t) / D; s = slide(t); k = path([(0, 53.4, 0, .60, 1150, 27), (2.6, 51.5, 0, .98, 1120, 25), (5.6, 50.6, 0, .92, 1120, 25), (LAND, 51.6, 0, .50, 1080, 25), (M["london"] + 1.0, 51.7, 0, .36, 1010, 22), (M["edinburgh"] - .1, 52.4, 0, .36, 1000, 22), (M["edinburgh"] + 1.2, 55.8, 0, .37, 960, 22), (M["shetland"] + .5, 58.4, 0, .37, 960, 22), (M["shetland"] + 1.4, 59.6, 0, .38, 980, 22), (T_B + .3, 56.0, 0, .56, 1060, 24)], t)
-    lo = path([(0, -5.5), (1.6, -14), (4.2, -52), (6.6, -98), (LAND, -114.6), (T_B + .3, -114.8)], t)[0]; cam = G.Cam(k[0], lo, k[1 + 1], 42, k[3], k[4])
+    e = slide(t) / D; s = slide(t); k = path([(0, 54.0, 0, .47, 1200, 28), (2.4, 52.6, 0, .66, 1170, 26), (5.4, 51.6, 0, .70, 1130, 25), (LAND, 51.6, 0, .50, 1080, 25), (M["london"] + 1.0, 51.7, 0, .36, 1010, 22), (M["edinburgh"] - .1, 52.4, 0, .36, 1000, 22), (M["edinburgh"] + 1.2, 55.8, 0, .37, 960, 22), (M["shetland"] + .5, 58.4, 0, .37, 960, 22), (M["shetland"] + 1.4, 59.6, 0, .38, 980, 22), (T_B + .3, 56.0, 0, .56, 1060, 24)], t)
+    lo = path([(0, -5.0), (1.4, -9.5), (4.2, -50), (6.6, -97), (LAND, -114.6), (T_B + .3, -114.8)], t)[0]; cam = G.Cam(k[0], lo, k[1 + 1], 42, k[3], k[4])
     lift = .030 + .026 * math.sin(math.pi * min(t / LAND, 1)); d = ez(t, LAND - .62, LAND) ; lift *= 1 - d; hit = max(t - LAND, 0); lift += .0032 * math.exp(-hit * 5) * abs(math.sin(hit * 11)) if t > LAND else 0
     glow = .55 + (.9 * math.exp(-hit * 2.6) - .20 * ez(hit, 0, 1.2) if t >= LAND else 0); im = G.earth(t, cam, s, lift, glow, ghost=1.); la = P["London"][0]
     x, y, v = cam.project(la, P["London"][1] + s, lift * .42)
@@ -76,7 +79,7 @@ def shotA(t):
         q = ez(hit, 0, 1.1); r = 60 + 420 * hit ** .6; Y, X = np.mgrid[:H, :W].astype(f); cx, cy, _ = cam.project(54.2, -2.6 + s); dd = np.hypot(X - cx, (Y - cy) / .92); im += (np.exp(-((dd - r) / (26 + 60 * hit)) ** 2) * 105 * (1 - q))[..., None] * A(.95, .98, 1)
     b = M["edinburgh"] - .1; al = win(t, LAND + .15, b + .5); place(im, cam, P["Calgary"][0], P["Calgary"][1], "Calgary", "l", ICE, max(al, win(t, 1.5, LAND + .2)), dx=28, dy=36, size=50); place(im, cam, la, P["London"][1] + s, "London", "l", GOLD, 1 - ez(t, b, b + .5), dy=-24, dx=28, size=50)
     a2 = win(t, M["edinburgh"] - .05, M["shetland"] + 1.3); place(im, cam, 55.952, P["Edinburgh"][1] + s, "Edinburgh", "l", GOLD, a2, dy=28, size=48); place(im, cam, *P["PeaceRiver"], "Peace River, Alberta", "l", ICE, win(t, M["edinburgh"] + .55, M["shetland"] + 1.1), dy=-30, size=42)
-    a3 = win(t, M["shetland"] + .25, T_B + .5); place(im, cam, *[P["Lerwick"][0], P["Lerwick"][1] + s], "Shetland", "l", GOLD, a3, dx=34)
+    a3 = win(t, M["shetland"] + .25, T_B + .5); place(im, cam, *[P["Lerwick"][0], P["Lerwick"][1] + s], "Shetland", "l", GOLD, a3, dx=30, dy=-40, size=50)
     a4 = win(t, M["shetland"] + .85, T_B + .5)
     if a4 > .01:
         strokes(im, [(q, [.9] * len(q), 2.0, SNOWY) for q in seg(cam, 60, -120, -110, 40)], 4, .8 * a4); x6, y6, _ = cam.project(60, -118.6); text(im, (x6, y6 - 58), "Northwest", 40, ICE, a4); text(im, (x6, y6 - 20), "Territories", 40, ICE, a4); text(im, (x6, y6 + 30), "Alberta", 40, ICE, a4)
@@ -108,10 +111,10 @@ def wind(im, cam, t, lon0, lon1, la0, la1, col, a, stop=None, speed=.30, up=.006
     for g in gusts():
         la = la0 + (la1 - la0) * g[0]; u = (g[1] + t * speed * (.7 + .6 * g[2])) % 1; pts, al = [], []
         for q in np.linspace(max(0, u - .16), u, 14):
-            lo = lon0 + (lon1 - lon0) * q; l2 = la + 1.7 * math.sin(q * 5 + g[3] * 6) * (.5 + g[4]); x, y, v = cam.project(l2, lo, up); pts.append((x, y)); k = (q - u + .16) / .16; k = k * math.sin(math.pi * min(max(u, 0), 1)) ** .6 * v
+            lo = lon0 + (lon1 - lon0) * q; l2 = la + .9 * math.sin(q * 5 + g[3] * 6) * (.5 + g[4]); x, y, v = cam.project(l2, lo, up); pts.append((x, y)); k = (q - u + .16) / .16; k = k * math.sin(math.pi * min(max(u, 0), 1)) ** .6 * v
             if stop: k *= 1 - G.S(lo, stop - 4, stop + (la - 50) * -.55)
             al.append(k * .8 * (.5 + .5 * g[2]))
-        L.append((pts, al, 2.2 + 1.6 * g[4], col))
+        L.append((pts, al, 1.8 + 1.2 * g[4], col))
     strokes(im, L, 4, a)
 def shotC(t):
     k = path([(T_C - .4, 50.5, -60, 1.36, 1130, 25), (M["why_end"] - .3, 50.5, -52, 1.24, 1130, 25), (M["ocean"] + 1.3, 51.5, -13, .66, 1080, 27), (T_D + .5, 52, -9.5, .56, 1080, 27)], t); cam = G.Cam(k[0], k[1], k[2], 42, k[3], k[4]); im = G.earth(t, cam); a = win(t, M["ocean"] - .5, T_D + 1, .7)
