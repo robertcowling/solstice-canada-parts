@@ -5,7 +5,7 @@ import cv2, imageio_ffmpeg, numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__)); MOON = os.path.join(HERE, ".."); ROOT = os.path.abspath(os.path.join(HERE, "../../../..")); VO = os.path.join(MOON, "voice/uk"); VO = VO if os.path.isdir(VO) else HERE; FF = imageio_ffmpeg.get_ffmpeg_exe()
 W, H, FPS = 1080, 1920, 30; FD = os.path.join(MOON, "fonts"); GL, IB = os.path.join(FD, "Gloock-Regular.ttf"), os.path.join(FD, "Inter-Bold.ttf")
-PEARL, HONEY, INK = (246, 243, 255), (255, 205, 128), (24, 17, 42); PLATES, OUT, PHONE = (os.path.join(HERE, f) for f in ("plates.mp4", "moon-uk-v4.mp4", "moon-uk-v4-phone.mp4")); X = .5; SILENT = os.path.join(HERE, "silent.mp4")
+PEARL, HONEY, INK = (246, 243, 255), (255, 205, 128), (24, 17, 42); PLATES, OUT, PHONE = (os.path.join(HERE, f) for f in ("plates.mp4", "moon-uk-v5.mp4", "moon-uk-v5-phone.mp4")); X = .5; SILENT = os.path.join(HERE, "silent.mp4")
 norm = lambda s: re.sub(r"[^a-z0-9]", "", s.lower())
 sys.path.insert(0, HERE); import film as M  # noqa: E402
 S = M.S; TM = M.TM; F = M.FACT; hook, closest, rises, up, when, look, where, eve, tell, prnt = (TM[k] for k in ("hook", "closest", "rises", "up", "when", "look", "where", "eve", "tell", "print")); WALL = prnt + .15; DUR = round(max(TM["end"] + 2.6, WALL + 5.2), 2); ez = lambda x: float(M.ez(x))
@@ -29,9 +29,6 @@ def spark():
 assert round(F["wider_than_farthest_pct"]) == 14 and F["farthest_2026"][0].startswith("2026/5/31") and F["uk23"]["Lerwick"]["moonrise"].endswith("13:10") and F["uk23"]["Penzance"]["moonrise"].endswith("15:20") and F["closest_since"][0].startswith("2018/1/")
 def two(im, a, s1, s2, y=306, z1=84, z2=100, c1=PEARL, c2=HONEY, gap=100): line(im, s1, y, z1, a, GL, c1, blur=28, dark=190); line(im, s2, y + gap, z2, a, GL, c2, blur=28, dark=190)
 def gmt(im, a, y): line(im, "GMT", y, 38, a, dark=200)
-def floor(im, a):
-    """Shade the ground under the lower words so they read over France."""
-    if a > .003: y = np.arange(im.shape[0]); im *= (1 - .42 * a * S.sm(y, 1415, 1500) * (1 - S.sm(y, 1640, 1800)))[:, None, None].astype(np.float32)
 def overlay(im, t):
     """Few words at a time: they say what the voice says, so there are no captions."""
     im = im.astype(np.float32); line(im, "warmsector.com", 226, 32, .9, blur=10, dark=150)
@@ -41,7 +38,7 @@ def overlay(im, t):
     if a > .003: x, y, _ = S.project(M.rising_cam(t), S.pt(60.3, -1.3)); g, al, _ = spark(); put(im, (g, al, 0), x, y, a)
     two(im, a, "The Moon rises", "Shetland, just after 1pm", 306, 108, 82, gap=98); gmt(im, a, 474); b = win(t, up + .45, when - .4); two(im, b, "Up everywhere", "by half past three", 306, 96, 104); gmt(im, b, 486)
     two(im, win(t, when + .3, where - .6), "Best time to look", "from about 5pm", 300, 100, 120, gap=106); gmt(im, win(t, when + .3, where - .6), 492); line(im, "Look east", 1506, 140, win(t, look - 1.25, where - .6), GL, blur=30, dark=200)
-    two(im, win(t, where + .3, eve - .1), "Best places", "tonight", 306, 104, 124, gap=112, c2=PEARL); floor(im, win(t, where + 1.7, eve - .1)); line(im, "The south-west", 1508, 100, win(t, where + 1.9, eve - .1), GL, HONEY, blur=28, dark=200); line(im, "and along the south coast", 1602, 70, win(t, where + 3.0, eve - .1), GL, HONEY, blur=28, dark=200)
+    two(im, win(t, where + .3, eve - .1), "Best places", "tonight", 306, 104, 124, gap=112, c2=PEARL); line(im, "The south-west", 1508, 100, win(t, where + 1.9, eve - .1), GL, HONEY, blur=28, dark=225); line(im, "and along the south coast", 1602, 70, win(t, where + 3.0, eve - .1), GL, HONEY, blur=24, dark=235)
     line(im, "Christmas Eve", 340, 132, win(t, eve + .3, tell - .4), GL, blur=30, dark=200); line(im, "Probably just cloud", 1512, 104, win(t, eve + 2.2, tell - .4), GL, blur=30, dark=210); line(im, "ECMWF forecast, 5pm to 9pm GMT", 1604, 38, win(t, eve + 2.2, tell - .4), dark=215)
     two(im, win(t, tell + .2, WALL + .4), "Tell someone", "to look up tonight", 356, 124, 104, gap=126); return im
 # ---- the ending: the print, in a photographed frame
@@ -52,10 +49,17 @@ def art3():
     a = cv2.cvtColor(cv2.imread(os.path.join(MOON, "data/ivy_small.png")), cv2.COLOR_BGR2RGB); c = cv2.cvtColor(cv2.imread(os.path.join(MOON, "data/ivy_close.png")), cv2.COLOR_BGR2RGB); a = cv2.resize(a, (EN.PW * 3, int(round(EN.PH * 3))), interpolation=cv2.INTER_CUBIC); a[:c.shape[0], :c.shape[1]] = c; return a
 @lru_cache(None)
 def small2(): return cv2.cvtColor(cv2.imread(os.path.join(MOON, "data/ivy_small.png")), cv2.COLOR_BGR2RGB)
-EN.art, EN.small = art3, small2
+def calm(x):
+    """An even glide with a soft quarter at each end: half the top speed of the usual ease."""
+    x = float(np.clip(x, 0, 1)); r = .25; f = lambda v: v * v / (2 * r * (1 - r)); return f(x) if x < r else 1 - f(1 - x) if x > 1 - r else (x - r / 2) / (1 - r)
+def pull(t, dur=7.8, move=4.95, up=92):
+    """ending.frame's camera with the calm glide, and the picture set 92 px higher inside the camera, so nothing has to be filled in at the foot."""
+    u = calm((t - .05) / move); z0 = 4.8; z = z0 ** (1 - u) * (1 + .02 * min(t / dur, 1)); mx, my = EN.X0 + EN.MOON[0] * EN.PW, EN.Y0 + EN.MOON[1] * EN.PH; k = min((z - 1) / (z0 - 1), 1)
+    cx, cy = W / 2 + (mx - W / 2 + 14) * k, H / 2 + (my - H / 2 + 6 + 1.4 * min(t, 2)) * k; mat = lambda s, ox, oy: np.float32([[z / s, 0, W / 2 - (cx - ox) * z], [0, z / s, H / 2 - up - (cy - oy) * z]]); im = cv2.warpAffine(EN.wall(), mat(2, 0, 0), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
+    A = art3() if z > 1.9 else small2(); q = 2 if z < 1.9 else 1; m = mat(A.shape[1] / EN.PW, EN.X0, EN.Y0) * q; pr, al = (cv2.resize(cv2.warpAffine(a, m, (W * q, H * q), flags=cv2.INTER_LINEAR), (W, H), interpolation=cv2.INTER_AREA) for a in (A, np.full(A.shape[:2], 255, np.uint8))); al = al[..., None].astype(np.float32) / 255; return im * (1 - al) + pr.astype(np.float32) * al
 def ending(t):
-    """Close on the Moon on its dotted path, one slow move out, then the whole print held for about three seconds."""
-    im = EN.frame(max(t - WALL, 0), 5.5); im = cv2.warpAffine(im, np.float32([[1, 0, 0], [0, 1, -92]]), (W, H), borderMode=cv2.BORDER_REFLECT).astype(np.float32); k = dict(col=(44, 32, 66), dark=0); u = t - WALL; a0 = win(u, .3, 2.35, .4); a, b = ez((u - 3.15) / .5), ez((u - 3.5) / .5)
+    """Close on the Moon on its dotted path, one slow, even move out, then the whole print held for two seconds."""
+    im = pull(max(t - WALL, 0)); k = dict(col=(44, 32, 66), dark=0); u = t - WALL; a0 = win(u, .3, 2.75, .4); a, b = ez((u - 4.2) / .5), ez((u - 4.5) / .5)
     for y, q, s in ((1290, 90, "The moon on the day"), (1392, 98, "you were born")): line(im, s, y, q, a0, GL, blur=24, dark=235)
     line(im, "The moon on the day", 250, 84, a, GL, **k); line(im, "you were born", 344, 92, a, GL, **k); line(im, "Your day, in weather", 1558, 46, b, **k); line(im, "warmsector.com", 1614, 50, b, **k); return im
 def frame(t, pl):
