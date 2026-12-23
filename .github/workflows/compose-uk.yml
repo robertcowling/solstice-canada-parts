@@ -11,7 +11,7 @@ jobs:
         with: {python-version: '3.12'}
       - run: pip install -q numpy pillow scipy opencv-python-headless imageio-ffmpeg
       - uses: actions/download-artifact@v4
-        with: {pattern: 'part-*', path: plates, run-id: 51271004751, github-token: '${{ github.token }}'}
+        with: {pattern: 'part-*', path: plates, run-id: 51278401264, github-token: '${{ github.token }}'}
       - run: python moon/uk/compose.py --join plates
       - run: python moon/uk/compose.py --part ${{ matrix.i }} 20 "$PWD/out"
       - uses: actions/upload-artifact@v4

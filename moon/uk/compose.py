@@ -40,7 +40,7 @@ def overlay(im, t):
     a = win(t, rises + .5, up + .1)
     if a > .003: x, y, _ = S.project(M.rising_cam(t), S.pt(60.3, -1.3)); g, al, _ = spark(); put(im, (g, al, 0), x, y, a)
     two(im, a, "The Moon rises", "Shetland, just after 1pm", 306, 108, 82, gap=98); gmt(im, a, 474); b = win(t, up + .45, when - .4); two(im, b, "Up everywhere", "by half past three", 306, 96, 104); gmt(im, b, 486)
-    two(im, win(t, when + .3, where - .6), "Best time to look", "from about 5pm", 300, 100, 120, gap=106); gmt(im, win(t, when + .3, where - .6), 492); line(im, "Look east", 1506, 140, win(t, look - .1, where - .6), GL, blur=30, dark=200)
+    two(im, win(t, when + .3, where - .6), "Best time to look", "from about 5pm", 300, 100, 120, gap=106); gmt(im, win(t, when + .3, where - .6), 492); line(im, "Look east", 1506, 140, win(t, look - 1.25, where - .6), GL, blur=30, dark=200)
     two(im, win(t, where + .3, eve - .1), "Best places", "tonight", 306, 104, 124, gap=112, c2=PEARL); floor(im, win(t, where + 1.7, eve - .1)); line(im, "The south-west", 1508, 100, win(t, where + 1.9, eve - .1), GL, HONEY, blur=28, dark=200); line(im, "and along the south coast", 1602, 70, win(t, where + 3.0, eve - .1), GL, HONEY, blur=28, dark=200)
     line(im, "Christmas Eve", 340, 132, win(t, eve + .3, tell - .4), GL, blur=30, dark=200); line(im, "Probably just cloud", 1512, 104, win(t, eve + 2.2, tell - .4), GL, blur=30, dark=210); line(im, "ECMWF forecast, 5pm to 9pm GMT", 1604, 38, win(t, eve + 2.2, tell - .4), dark=215)
     two(im, win(t, tell + .2, WALL + .4), "Tell someone", "to look up tonight", 356, 124, 104, gap=126); return im
