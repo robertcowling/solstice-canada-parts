@@ -10,7 +10,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
-      - run: pip install -q numpy scipy opencv-python-headless
-      - run: cd film && time python film.py --part ${{ matrix.i }} 20
+      - run: pip install -q numpy scipy opencv-python-headless pyproj
+      - run: cd film2 && time python film.py --part ${{ matrix.i }} 20
       - uses: actions/upload-artifact@v4
-        with: {name: "part-${{ matrix.i }}", path: film/out/*, retention-days: 3}
+        with: {name: "part-${{ matrix.i }}", path: film2/out/*, retention-days: 3}
