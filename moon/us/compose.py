@@ -40,8 +40,8 @@ def when(n):
     """Film time at which the line reaches a place."""
     T = np.arange(M.DOWN + .3, l4 + .7, 1 / 60); h = np.array([M.hours(t, 1) for t in T]); k = np.argmax(h >= TOWN[n]["h"]); return float(T[k])
 #        town            side dx  dy  big   (side: +1 the words sit right of the dot, -1 left, 0 centred under)
-SPOT = [("New York", -1, 40, -104, 1), ("Washington", -1, 0, 66, 0), ("Miami", -1, 0, 0, 0), ("Chicago", -1, 0, 8, 0), ("Dallas", 1, 0, 0, 0), ("Denver", 1, 0, 62, 0), ("Seattle", 1, 0, -10, 0), ("Los Angeles", 1, 0, 34, 1), ("San Francisco", 1, 0, -22, 0)]
-LAST = l4 - .05; W_ = {n: when(n) for n, *_ in SPOT}; END = {}
+SPOT = [("New York", -1, 40, -104, 1), ("Washington", -1, 0, 66, 0), ("Miami", -1, 0, 30, 0), ("Chicago", -1, 0, 8, 0), ("Dallas", 1, 0, 20, 1), ("Denver", 1, 0, 62, 0), ("Seattle", 1, 0, -10, 0), ("Los Angeles", 1, 0, 34, 1), ("San Francisco", 1, 0, -22, 0)]
+LAST = l4 - .05; W_ = {n: when(n) for n, *_ in SPOT}; print("nightfall reaches Dallas at", round(W_["Dallas"], 2), "and its name is spoken at", TM["mid"]) if "--check" in sys.argv else None; W_["Dallas"] = TM["mid"]; END = {}
 PINS = [(n, sd, dx, dy, big, W_[n], END.get(n, LAST)) for n, sd, dx, dy, big in SPOT]
 @lru_cache(None)
 def mini(r):
