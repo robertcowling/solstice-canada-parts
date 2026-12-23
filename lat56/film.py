@@ -53,11 +53,14 @@ def place(im, cam, la, lo, name, side, col, a, sub=None, size=44, dx=26, dy=0, r
 def near_end(b):
     """True when the sentence is one or two words from finishing: keep them together."""
     n = [w for w in WORDS if w[0] >= b - .01][:2]; return any(re.search(r"[.?!]$", w[2]) for w in n)
+def left(b):
+    """Words still to come in this sentence."""
+    n = [w for w in WORDS if w[0] >= b - .01]; return next((i + 1 for i, w in enumerate(n) if re.search(r"[.?!]$", w[2])), 9)
 def phrases():
     o, cur = [], []
     for a, b, w in WORDS:
         cur.append((a, b, w))
-        if re.search(r"[.?!,]$", w) and (len(cur) > 1 or w[-1] != ",") or len(cur) >= 5 and not near_end(b): o.append(cur); cur = []
+        if re.search(r"[.?!,]$", w) and (len(cur) > 1 or w[-1] != ",") or len(cur) >= 4 and left(b) >= (2 if len(" ".join(x[2] for x in cur)) > 24 else 3) and (len(cur) >= 5 or len(" ".join(x[2] for x in cur)) > 24): o.append(cur); cur = []
     if cur: o.append(cur)
     return [(p[0][0], (o[i + 1][0][0] if i + 1 < len(o) else p[-1][1] + .5), p[-1][1], " ".join(w for _, _, w in p)) for i, p in enumerate(o)]
 PH = phrases(); QUIET = [(0, M["hook_end"] + .2), (M["send"] - .1, M["send_end"] + .3), (M["url"] - .2, 99)]
@@ -82,6 +85,22 @@ def wind(im, cam, t, lon0, lon1, la0, la1, col, a, stop=None, speed=.30, up=.006
     strokes(im, L, 4, a)
 # ---------- moves
 HOME_T = T_HOME + .75                                        # touches down as "Edinburgh" is said
+CUR = [np.array(c, float) for c in ([(25.5, -79.8), (29.5, -79.5), (34.2, -75), (37.8, -68), (41, -57), (44.5, -45.5), (48.5, -34), (52.6, -22.5), (56, -13), (59.2, -5.5), (62.8, 1.8), (66.5, 9.5)], [(27.5, -79.2), (33, -76.2), (37, -69), (40.2, -58.5), (43.5, -46.8), (47.2, -34.5), (51, -23), (54.4, -14), (56.8, -8.6), (59.6, -5.2)],
+    [(35, -73), (39, -63), (42.2, -50), (45.8, -36), (49.2, -23), (52.4, -13.5), (54.8, -10.4), (57.4, -8.2)], [(38.5, -66.5), (43, -52), (48.5, -37), (54, -26), (58.3, -16.5), (61, -7.5), (64.2, 2.5), (67.8, 11)])]
+@lru_cache(None)
+def cur():
+    from scipy.interpolate import PchipInterpolator
+    return [np.stack([PchipInterpolator(np.arange(len(c)), c[:, k])(np.linspace(0, len(c) - 1, 90)) for k in (0, 1)], 1) for c in CUR]
+def current(im, cam, t, head, a):
+    """The Gulf Stream and the current it feeds: it grows from Florida to our coast, with pulses running along it."""
+    if a <= .01: return
+    L = []
+    for i, c in enumerate(cur()):
+        pts, al, pk = [], [], []
+        for k, (la, lo) in enumerate(c):
+            u = (lo + 80) / 90; x, y, v = cam.project(la, lo, .001); pts.append((x, y)); on = v * float(np.clip((head - u) / .06, 0, 1)); q = (k / 89 * 2.4 - t * .55 - i * .29) % 1; al.append(on * .42); pk.append(on * q ** 3)
+        L += [(pts, al, 3.2 if i < 2 else 2.2, (236, 150, 104)), (pts, pk, 6. if i < 2 else 4., (255, 206, 150))]
+    strokes(im, L, 10, a)
 def slide(t): return -path([(0, 0), (M["turn"] + .35, 0), (T_LAB, 57.2), (M["labrador_end"] + .1, 59.4), (T_HUD, 83.6), (T_M19 + .5, 86.0), (T_SIB + .35, 262.5), (T_M14 + .5, 265.6), (T_MOS + .55, 312), (HOME_T, 360)], t)[0]
 def lift(t):
     if t < M["turn"]: return .0035 + .006 * ez(t, 0, 2.4) + .012 * ez(t, M["turn"] - .7, M["turn"] + .3)
@@ -90,18 +109,18 @@ def lift(t):
     return a
 MID = (T_M19 + .5 + T_SIB + .35) / 2
 # Britain is always the middle of the picture while it travels: t, lat, degrees east of Edinburgh, distance, screen y, tilt
-CAM = [(0, 53.2, 18.7, 1.06, 1190, 20), (M["hook_end"], 53.6, 17.7, .90, 1170, 20), (M["turn"] + 1.4, 54.4, 3, .80, 1160, 20), (T_LAB, 54.6, 0, .58, 1185, 21), (M["labrador_end"] + .1, 54.8, 0, .54, 1185, 21), (T_HUD + .2, 55.2, 0, .50, 1185, 21), (T_M19 + .5, 55.6, 0, .49, 1185, 21),
-       (MID, 64, 0, 1.12, 1150, 9), (T_SIB + .55, 56.2, 0, .60, 1185, 20), (T_M14 + .5, 55.4, 0, .52, 1185, 21), (T_MOS + .55, 54.6, 0, .60, 1185, 21), (HOME_T, 54.8, 0, .47, 1185, 21), (T_P4 + .6, 55.2, -.2, .40, 1185, 21), (M["send_end"], 55.2, -.8, .43, 1185, 21),
-       (M["ocean"] - .1, 52.5, -8.8, .80, 1185, 22), (M["ocean_end"], 52.8, -10.8, .74, 1185, 22), (M["same"] + 1.2, 73, -.8, 2.05, 1120, 0), (END + .3, 75, 13, 1.94, 1120, 0)]
-STOPS = [("Labrador", -12, T_LAB - .1, T_M12 - .3, M["hudson"] + .25), ("Hudson Bay", -19, M["hudson"] + .35, T_M19 - .1, T_M19 + 1.1), ("Across the Pacific", None, T_M19 + 1.35, 99, M["siberia"] + .1), ("Siberia", -14, T_SIB - .15, T_M14 - .3, M["moscow"] - .05), ("Moscow", -5, T_MOS - .1, T_M5 - .25, M["home"] + .1), ("Home, Edinburgh", 4, T_HOME - .1, T_P4 - .3, M["send"] - .05)]
+CAM = [(0, 53.2, 18.7, 1.06, 1225, 20), (M["hook_end"], 53.6, 17.7, .96, 1215, 20), (M["turn"] + 1.4, 54.4, 3, .80, 1160, 20), (T_LAB, 54.6, 0, .58, 1185, 21), (M["labrador_end"] + .1, 54.8, 0, .54, 1185, 21), (T_HUD + .2, 55.2, 0, .50, 1185, 21), (T_M19 + .5, 55.6, 0, .49, 1185, 21),
+       (MID, 64, 0, 1.12, 1150, 9), (T_SIB + .55, 56.2, 0, .60, 1185, 20), (T_M14 + .5, 55.4, 0, .52, 1185, 21), (T_MOS + .55, 54.6, 0, .60, 1185, 21), (HOME_T, 54.8, 0, .47, 1185, 21), (T_P4 + .6, 55.2, -.2, .40, 1185, 21), (M["send_end"], 55.2, -.8, .43, 1185, 21), (M["stream"] + .5, 37.5, -60, 1.08, 1130, 12), (word("then", M["stream"]), 41, -52, 1.16, 1130, 12), (M["stream_end"], 50.5, -19, .98, 1160, 17),
+       (M["ocean"] + .5, 53.0, -10.5, .76, 1185, 21), (M["ocean_end"], 53.4, -9.5, .72, 1185, 21), (M["frozen"] + 1.0, 55.2, -62, .72, 1185, 20), (M["frozen_end"], 55.4, -60.5, .70, 1185, 20), (M["same"] + 1.2, 73, -.8, 2.05, 1120, 0), (END + .3, 75, 13, 1.94, 1120, 0)]
+STOPS = [("Labrador", -12, T_LAB - .1, T_M12 - .3, M["hudson"] + .25), ("Hudson Bay", -19, M["hudson"] + .35, T_M19 - .1, T_M19 + 1.1), ("Across the Pacific", None, T_M19 + 1.35, 99, M["siberia"] + .1), ("Siberia", -14, T_SIB - .15, T_M14 - .3, M["moscow"] - .05), ("Moscow", -5, T_MOS - .1, T_M5 - .25, M["home"] + .1), ("Home, Edinburgh", 4, T_HOME - .1, T_P4 - .3, M["feel_end"] + .3)]
 def deg(v): return f"{v:+d}°C".replace("-", "\u2212").replace("+0", "0").replace("\u22120", "0")
 def title(im, L, a, y=300, size=122, step=116, sh=.8):
     for i, (s, c) in enumerate(L): text(im, (W / 2, y + i * step), s, size, c, a, face="Gloock-Regular", sh=sh)
 def line(im, cam, a, a0=-180., a1=180., w=2.2, blur=5):
-    if a > .01: strokes(im, [(q, [.95] * len(q), w, GOLD) for q in seg(cam, LA, a0, a1, 420)], blur, a)
+    if a > .01: strokes(im, [(q, [.95] * len(q), w, (244, 190, 112)) for q in seg(cam, LA, a0, a1, 420)], blur, a)
 def scene(t):
     lat, off, dist, cy, tilt = path(CAM, t); s, l = slide(t), lift(t); cam = G.Cam(lat, LO + s + off, dist, 42, cy, tilt); hit = max(t - HOME_T, 0); home = t >= HOME_T
-    trip = ez(t, M["turn"] + .5, M["turn"] + 1.6) * (1 - ez(t, HOME_T - .3, HOME_T + .3)); glow = .55 + .55 * trip + (.95 * math.exp(-hit * 2.2) if home else 0); ghost = ez(t, .2, 1.6) * (1 - ez(t, HOME_T - .35, HOME_T + .05)); im = G.earth(t, cam, s, l, glow, ghost=ghost)
+    trip = ez(t, M["turn"] + .5, M["turn"] + 1.6) * (1 - ez(t, HOME_T - .3, HOME_T + .3)); glow = .55 + .55 * trip + (.95 * math.exp(-hit * 2.2) if home else 0); out = ez(t, M["turn"] - .5, M["turn"] + .2) * (1 - ez(t, HOME_T + .1, HOME_T + 1.1)); l = 0.; im = G.earth(t, cam, s, 0., 0., outline=out)
     # the 56th parallel: first drawn from Edinburgh to Moscow, then all the way
     if t < M["turn"] + 1.2: line(im, cam, 1 - ez(t, M["turn"] + .4, M["turn"] + 1.2), LO, LO + .6 + (P["Moscow"][1] - LO + 1.5) * ez(t, .0, 1.9), 3.0, 7)
     line(im, cam, (.78 - .33 * trip) * ez(t, M["turn"], M["turn"] + 1.0) * (1 - .8 * ez(t, HOME_T, HOME_T + .8) + .95 * ez(t, M["same"] - .2, M["same"] + .8)))
@@ -113,20 +132,27 @@ def scene(t):
     if home and hit < 1.3:
         q = ez(hit, 0, 1.2); r = 60 + 430 * hit ** .6; Y, X = np.mgrid[:H, :W].astype(f); cx, cy2, _ = cam.project(54.4, -2.8); im += (np.exp(-((np.hypot(X - cx, (Y - cy2) / .92) - r) / (26 + 60 * hit)) ** 2) * 90 * (1 - q))[..., None] * A(1, .80, .56)
     # the wind that brings the warmth ashore
-    a = win(t, M["ocean"] + .1, M["same"] + .5, .6, .6)
+    head = np.interp(t, [M["stream"] - .2, M["stream"] + 1.2, word("then", M["stream"]), M["stream_end"]], [0, .1, .36, 1.1]); current(im, cam, t, head, win(t, M["stream"] - .1, M["frozen"] + .3, .3, .8) * (1 - .55 * ez(t, M["ocean"], M["ocean"] + .6)))
+    a = win(t, M["ocean"] + .1, M["frozen"] + .5, .6, .6)
     if a > .01: wind(im, cam, t, -48, 8, 45, 61, WARM, a)
+    a = win(t, M["frozen"] + .2, M["same"] + .5, .5, .5)
+    if a > .01: wind(im, cam, t, -104, -58, 49, 63, COLD, a); place(im, cam, 56.54, -61.69, "Labrador", "l", COLD, a, sub="\u221212°C", dx=24, dy=-8)
     # places
     e = ez(t, HOME_T, HOME_T + .3); x, y, v = cam.project(LA, LO + s, l * .42); near = 1 - ez(dist, 1.3, 1.7)
-    if v and t < M["same"] - .1: k = near; dot(im, x, y, 9, GOLD, k); text(im, (x - 26, y - 12), "Edinburgh", 46, GOLD, k, "r", sh=1.)
-    place(im, cam, *P["Moscow"], "Moscow", "l", PAPER, win(t, -1, M["turn"] + .9), dx=24, dy=34, size=46)
+    if v and t < M["same"] - .1: k = near * (1 - win(t, M["ocean_end"] + .1, 99, .3)) if "frozen" in M else near; dot(im, x, y, 9, GOLD, k); text(im, (x - 26, y - 12), "Edinburgh", 46, GOLD, k, "r", sh=1.)
+    place(im, cam, *P["Moscow"], "Moscow", "l", COLD, win(t, -1, M["turn"] + .9), sub="\u22125°C \u00b7 55.8°N", dx=-96, dy=62, size=42)
+    q = 1 - ez(t, M["turn"] - .3, M["turn"] + .1); text(im, (x - 26, y + 36), "+4°C \u00b7 56.0°N", 40, WARM, q, "r", sh=1.)
     ha = 1 - ez(t, M["hook_end"] + .1, M["hook_end"] + .5); title(im, (("Edinburgh is", PAPER), ("further north", GOLD), ("than Moscow.", PAPER)), ha)
+    text(im, (W / 2, 634), "So why isn't it frozen?", 46, WARM, ha * ez(t, 1.5, 2.1), sh=.9)
     for n, v, t0, t1, t2 in STOPS:
         a = win(t, t0, t2, .3, .3)
         if a > .01:
             text(im, (W / 2, 292), n, 84, PAPER, a, face="Gloock-Regular", sh=.9); b = ez(t, t1, t1 + .25) * a; c = WARM if (v or 0) > 0 else COLD
             if b > .01: text(im, (W / 2, 428), deg(v), 150, c, b, sh=.9); text(im, (W / 2, 530), "December average", 32, PAPER, b, sh=.9)
     title(im, (("Send this to", PAPER), ("someone in", PAPER), ("Scotland.", GOLD)), win(t, M["send"] - .05, M["send_end"] + .45, .25))
-    title(im, (("Mild ocean.", WARM), ("West wind.", PAPER)), win(t, M["ocean"] - .05, M["same"] - .1, .3), size=112, step=112)
+    title(im, (("The Gulf Stream", WARM),), win(t, M["stream"] - .05, M["stream_end"] + .2, .3), size=112)
+    title(im, (("West winds.", WARM),), win(t, M["ocean"] - .05, M["ocean_end"] + .3, .3), size=112)
+    title(im, (("Frozen land.", COLD),), win(t, M["frozen"] - .05, M["same"] - .1, .3), size=112)
     b = ez(t, M["same"] - .05, M["same"] + .35); title(im, (("Same line.", PAPER), ("Same month.", GOLD)), b, y=262, size=112, step=112)
     if t > M["same"]:
         for i, (n, la, lo, v, side, dx, dy) in enumerate((("Edinburgh", LA, LO, 4, "l", 26, 40), ("Labrador", 56.0, -61.7, -12, "l", 26, 8), ("Hudson Bay", 56.0, -87.6, -19, "l", 26, -14), ("Siberia", 56.0, 92.9, -14, "r", 26, -14), ("Moscow", 55.76, 37.62, -5, "r", 26, -6))):
