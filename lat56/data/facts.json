@@ -1,0 +1,70 @@
+{
+  "source_climate": "ERA5 reanalysis 1991-2020 (Open-Meteo archive API)",
+  "source_sst": "Open-Meteo Marine API sea surface temperature, 23 December 2026",
+  "cities": {
+    "Moscow": {
+      "lat": 55.76,
+      "lon": 37.62,
+      "dec_mean": -5.2,
+      "dec_hi": -3.1,
+      "jan_mean": -7.4,
+      "jan_hi": -5.0
+    },
+    "Nain": {
+      "lat": 56.55,
+      "lon": -61.69,
+      "dec_mean": -11.8,
+      "dec_hi": -9.1,
+      "jan_mean": -17.6,
+      "jan_hi": -14.6
+    },
+    "Churchill": {
+      "lat": 58.77,
+      "lon": -94.17,
+      "dec_mean": -21.2,
+      "dec_hi": -18.0,
+      "jan_mean": -25.8,
+      "jan_hi": -22.7
+    },
+    "Ketchikan": {
+      "lat": 55.34,
+      "lon": -131.65,
+      "dec_mean": 2.6,
+      "dec_hi": 4.1,
+      "jan_mean": 1.9,
+      "jan_hi": 3.5
+    },
+    "Edinburgh": {
+      "lat": 55.95,
+      "lon": -3.19,
+      "dec_mean": 4.1,
+      "dec_hi": 6.1,
+      "jan_mean": 3.9,
+      "jan_hi": 5.9
+    },
+    "Copenhagen": {
+      "lat": 55.68,
+      "lon": 12.57,
+      "dec_mean": 2.6,
+      "dec_hi": 4.2,
+      "jan_mean": 1.3,
+      "jan_hi": 3.0
+    },
+    "Bergen": {
+      "lat": 60.39,
+      "lon": 5.32,
+      "dec_mean": 1.3,
+      "dec_hi": 3.1,
+      "jan_mean": 0.8,
+      "jan_hi": 2.5
+    },
+    "Omsk": {
+      "lat": 54.99,
+      "lon": 73.37,
+      "dec_mean": -13.4,
+      "dec_hi": -10.3,
+      "jan_mean": -16.5,
+      "jan_hi": -13.2
+    }
+  }
+}
