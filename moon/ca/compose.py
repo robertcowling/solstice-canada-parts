@@ -1,5 +1,5 @@
-"""compose.py: words, town labels and the print ending over the globe plates from film.py (United States). Silent; finish.py adds the sound.
-    py us/compose.py --stills OUT PLATEDIR | --part i n PLATEDIR OUT | --cover PLATE.jpg"""
+"""compose.py: words, town labels and the print ending over the globe plates from film.py (Canada). Silent; finish.py adds the sound.
+    py ca/compose.py --stills OUT PLATEDIR | --part i n PLATEDIR OUT | --cover PLATE.jpg"""
 import glob, json, math, os, re, subprocess, sys
 from functools import lru_cache
 import cv2, numpy as np, imageio_ffmpeg
@@ -40,7 +40,7 @@ def when(n):
     """Film time at which the line reaches a place."""
     T = np.arange(M.DOWN + .3, l4 + .7, 1 / 60); h = np.array([M.hours(t, 1) for t in T]); k = np.argmax(h >= TOWN[n]["h"]); return float(T[k])
 #        town            side dx  dy  big   (side: +1 the words sit right of the dot, -1 left, 0 centred under)
-SPOT = [("New York", -1, 40, -104, 1), ("Washington", -1, 0, 66, 0), ("Miami", -1, 0, 0, 0), ("Chicago", -1, 0, 8, 0), ("Dallas", 1, 0, 0, 0), ("Denver", 1, 0, 62, 0), ("Seattle", 1, 0, -10, 0), ("Los Angeles", 1, 0, 34, 1), ("San Francisco", 1, 0, -22, 0)]
+SPOT = [("St John's", -1, 0, -44, 0), ("Halifax", -1, 90, 74, 0), ("Montreal", -1, 0, -58, 0), ("Toronto", -1, 12, 60, 1), ("Winnipeg", -1, 16, 74, 0), ("Calgary", 1, -10, 32, 0), ("Edmonton", 1, 0, -44, 0), ("Vancouver", 1, -178, 96, 1)]
 LAST = l4 - .05; W_ = {n: when(n) for n, *_ in SPOT}; END = {}
 PINS = [(n, sd, dx, dy, big, W_[n], END.get(n, LAST)) for n, sd, dx, dy, big in SPOT]
 @lru_cache(None)
@@ -80,13 +80,13 @@ CAPS = caps(); GET = next((a for a, _, s in reversed(words()) if s == "Get"), l7
 # ---- the state map: outlines from Natural Earth (public domain), lists in states.json
 CLR, GEO = json.load(open(os.path.join(HERE, "states.json"))), json.load(open(os.path.join(HERE, "borders.json")))
 #          words, latitude, longitude, size, colour on the state (1) or beside it (0)
-NAME = dict(SD=("South|Dakota", 44.45, -100.3, 26, 1), NV=("Nevada", 39.6, -116.75, 27, 1), UT=("Utah", 39.2, -111.6, 30, 1), AZ=("Arizona", 34.4, -111.7, 30, 1), NM=("New|Mexico", 34.4, -106.1, 29, 1), NE=("Nebraska", 41.5, -99.7, 31, 1), KS=("Kansas", 38.5, -98.4, 32, 1), OK=("Oklahoma", 35.5, -97.0, 25, 1), TX=("Texas", 31.4, -99.0, 42, 1), LA=("Louisiana", 27.4, -91.6, 31, 0), CA=("Calif.", 37.35, -120.3, 22, 1), CO=("Colorado", 39.0, -105.5, 29, 1), WY=("Wyoming", 43.0, -107.5, 28, 1), MS=("Miss.", 32.7, -89.6, 23, 1), FL=("Florida", 26.0, -85.3, 28, 0))
-AMBER, SOFT, BLUE = np.array((255, 200, 104), np.float32), np.array((255, 211, 140), np.float32), np.array((22, 46, 88), np.float32)
+NAME = dict(NL=("Newfoundland|and Labrador", 58.6, -49.0, 32, 0), AB=("Alberta", 56.6, -115.0, 26, 1), SK=("Sask.", 55.2, -106.0, 28, 1), PE=("P.E.I. and|Nova Scotia", 38.4, -63.5, 28, 0))
+AMBER, SOFT, BLUE = np.array((255, 200, 104), np.float32), np.array((255, 211, 140), np.float32), np.array((14, 56, 84), np.float32)
 @lru_cache(None)
 def states():
     cam = M.cam(M.CL + 1, 3); q = 2; m = {}; ln = np.zeros((H * q, W * q), np.uint8)
-    for k, v in GEO.items(): P = [np.array([S.project(cam, S.pt(la, lo))[:2] for lo, la in r_]) * q * 16 for r_ in v["rings"]]; P = [p.astype(np.int32) for p in P]; a = np.zeros((H * q, W * q), np.uint8); cv2.fillPoly(a, P, 255, cv2.LINE_AA, 4); m[k] = a; cv2.polylines(ln, P, True, 255, 3, cv2.LINE_AA, 4)
-    al = cv2.morphologyEx(np.max(list(m.values()), 0), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8)); c, _ = cv2.findContours((al > 127).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); o = np.zeros_like(al); cv2.drawContours(o, c, -1, 255, 7, cv2.LINE_AA); sm_ = lambda a: cv2.resize(a, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+    for k, v in GEO.items(): P = [np.array([S.project(cam, S.pt(la, lo))[:2] for lo, la in r_]) * q * 16 for r_ in v["rings"]]; P = [p.astype(np.int32) for p in P]; a = np.zeros((H * q, W * q), np.uint8); cv2.fillPoly(a, P, 255, cv2.LINE_AA, 4); m[k] = a; [cv2.polylines(ln, [p_], True, 255 if np.median(np.array(r_)[:, 1]) < 66 else 185, 3 if np.median(np.array(r_)[:, 1]) < 66 else 2, cv2.LINE_AA, 4) for p_, r_ in zip(P, v["rings"])]
+    al = cv2.morphologyEx(np.max(list(m.values()), 0), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8)); c, _ = cv2.findContours((al > 127).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); o = np.zeros_like(al); [cv2.drawContours(o, [x_], -1, 255, 6, cv2.LINE_AA) for x_ in c if cv2.contourArea(x_) > 60000 and x_[:, 0, 1].max() > 2 * S.project(cam, S.pt(60, -95))[1]]; sm_ = lambda a: cv2.resize(a, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
     return {k: sm_(a) for k, a in m.items()}, sm_(al), sm_(ln), sm_(o), {k: S.project(cam, S.pt(v[1], v[2]))[:2] for k, v in NAME.items()}
 def lit(t):
     """How far each state has lit up: the clearest one by one from the west, then the second group together."""
@@ -97,6 +97,7 @@ def statemap(im, t):
     m, al, ln, ou, xy = states(); L = lit(t); src = im.copy(); tex = .86 + .28 * np.clip(src.mean(-1, keepdims=True) / 110, 0, 1); im[:] = im * (1 - .30 * a * (1 - al[..., None])); im[:] = im * (1 - .72 * a * al[..., None]) + BLUE * (.72 * a) * al[..., None]
     br = sum(m[k] * L[k] for k in CLR["bright"]).astype(np.float32); so = sum((m[k] * L[k] for k in CLR["soft"]), np.zeros((H, W), np.float32)).astype(np.float32)
     g = (cv2.GaussianBlur(br, (0, 0), 34) * .50 * (1 - br))[..., None] * a; hb, hs = (np.clip(cv2.GaussianBlur(x_, (0, 0), 30), 0, 1)[..., None] for x_ in (br, so)); im[:] = im * (1 - g * .6) + AMBER * g * .8; q = so[..., None] * a * .80; im[:] = im * (1 - q) + np.clip(SOFT * tex * (.84 + .24 * hs), 0, 255) * q; q = br[..., None] * a * .94; im[:] = im * (1 - q) + np.clip((AMBER * (1 - .5 * hb ** 2) + np.array((255, 226, 158), np.float32) * .5 * hb ** 2) * tex * (.84 + .18 * hb), 0, 255) * q
+    tiny = np.clip(m["PE"] + m["NS"], 0, 1) * L.get("NS", 0) * a; g = np.clip(cv2.GaussianBlur(tiny, (0, 0), 15) * 2.4, 0, .75)[..., None]; im[:] = im * (1 - g * .5) + SOFT * g * .75; q = tiny[..., None]; im[:] = im * (1 - q) + np.array((255, 224, 160), np.float32) * q      # two small provinces, helped to show
     q = (ln * a * (.55 + .0 * br))[..., None]; im[:] = im * (1 - q) + (np.array((150, 184, 226), np.float32) * (1 - br[..., None]) + np.array((112, 66, 22), np.float32) * br[..., None]) * q; q = (cv2.GaussianBlur(ou, (0, 0), 7) * .5 * a)[..., None]; im[:] = im * (1 - q) + np.array((150, 190, 240), np.float32) * q; q = (ou * a)[..., None]; im[:] = im * (1 - q) + np.array(PEARL, np.float32) * q
     for k, w in L.items():
         if k not in NAME or w < .01: continue
@@ -105,8 +106,25 @@ def statemap(im, t):
     w = a * max((L[k] for k in CLR["bright"]), default=0); v = a * max((L[k] for k in CLR["soft"]), default=0)
     for x, c, s, w in ((214, AMBER, "Clearest", w), (512, SOFT * .78 + BLUE * .2, "Some clear spells", v)):
         q = np.zeros((H, W), np.float32); cv2.circle(q, (x, 1424), 17, 1, -1, cv2.LINE_AA); q = q[..., None] * w; im[:] = im * (1 - q) + np.array(c, np.float32) * q; T_ = label(s, IB, 40, PEARL, 12, 220); put(im, T_, x + 34 + (T_[1].shape[1] - 72) / 2, 1424, w)
+@lru_cache(None)
+def edges():
+    """Border segments as points on the globe: the coast and the frontier, and the lines between provinces (corners two provinces share)."""
+    from collections import Counter
+    R_ = [np.array(r_) for v in GEO.values() for r_ in v["rings"]]; n = Counter(tuple(p) for v in GEO.values() for p in {tuple(p) for r_ in v["rings"] for p in r_}); A = np.concatenate([r_[:-1] for r_ in R_]); B_ = np.concatenate([r_[1:] for r_ in R_]); sh = np.array([n[tuple(a)] > 1 and n[tuple(b)] > 1 for a, b in zip(A, B_)])
+    def xyz(p): lo, la = np.radians(p[:, 0]), np.radians(p[:, 1]); return np.stack([np.cos(la) * np.cos(lo), np.cos(la) * np.sin(lo), np.sin(la)], 1)
+    return xyz(A), xyz(B_), np.where(sh, 1, np.where(A[:, 1] > 67.5, 2, 0))
+def outline(im, t):
+    """Canada's outline, and its provinces more faintly, over the globe."""
+    i, j, u = M.mix(t); A, B_, sh = edges()
+    for k in (0, 1):
+        w = (1 - u) if i == k else u if j == k else 0
+        if w <= .003: continue
+        c, R_, U, F, f, cy = M.cam(t, k); P = []
+        for V in (A, B_): q = V - c; z = q @ F; P.append(np.stack([W / 2 + f * (q @ R_) / z, cy - f * (q @ U) / z], 1))
+        ok = ((c - A) * A).sum(1) > .004; S_ = (np.stack(P, 1)[ok] * 16).round().astype(np.int32); s_ = sh[ok]
+        for sel, th, al in ((s_ == 0, 3, .62), (s_ == 1, 1, .34), (s_ == 2, 1, .30)): m = np.zeros((H, W), np.uint8); cv2.polylines(m, list(S_[sel]), False, 255, th, cv2.LINE_AA, 4); q = m.astype(np.float32)[..., None] / 255 * al * w; im[:] = im * (1 - q) + np.array((206, 240, 246), np.float32) * q
 def overlay(im, t):
-    im = im.astype(np.float32); yy = np.arange(H, dtype=np.float32)[:, None, None]; sh = .34 * np.clip((yy - 1180) / 480, 0, 1) + .30 * np.clip((620 - yy) / 420, 0, 1); im = im * (1 - sh) + np.array((3, 12, 26), np.float32) * sh; statemap(im, t); line(im, "warmsector.com", 214, 32, 1, blur=10, dark=150)
+    im = im.astype(np.float32); yy = np.arange(H, dtype=np.float32)[:, None, None]; sh = .34 * np.clip((yy - 1180) / 480, 0, 1) + .30 * np.clip((620 - yy) / 420, 0, 1); im = im * (1 - sh) + np.array((3, 12, 26), np.float32) * sh; outline(im, t); statemap(im, t); line(im, "warmsector.com", 214, 32, 1, blur=10, dark=150)
     a = 1 - ez((t - l2 + .55) / .35)                                                             # the hook is there on frame 0
     line(im, "Tonight, the closest", 316, 88, a, GL, blur=26); line(im, "supermoon", 446, 178, a, GL, HONEY, blur=30); line(im, "since January 2018", 582, 92, a, GL, blur=26)
     a = win(t, l2 - .15, M.DOWN + .1); line(im, "Best view", 312, 84, a, GL, blur=26); line(im, "30 minutes", 436, 172, a, GL, HONEY, blur=30); line(im, "after sunset", 578, 128, a, GL, HONEY, blur=28)
@@ -115,7 +133,7 @@ def overlay(im, t):
     line(im, "Best time to look", 318, 104, a, GL, HONEY, blur=26); line(im, "About 30 minutes after sunset, local time", 420, 44, a, blur=16, dark=220); line(im, f"On the map now: {m // 60:02d}:{m % 60:02d} GMT, {d} December", 480, 32, a * .92, blur=14, dark=220)
     pins(im, t)
     a = win(t, l4 + .3, M.CL + .05); line(im, "Exactly full", 330, 150, a, GL, HONEY, blur=30); line(im, "5:28pm Pacific", 466, 78, a, GL, blur=26); line(im, "8:28pm Eastern", 558, 78, a, GL, blur=26); line(im, "01:28 GMT, 24 December", 1500, 38, a * .95, blur=14, dark=200)
-    a = win(t, M.CL + .1, l5 - .3); line(im, "Best chance tonight", 330, 104, a, GL, HONEY, blur=26); line(im, "Clearest skies, ECMWF and GFS forecasts", 432, 42, a, blur=14, dark=225)
+    a = win(t, M.CL + .1, l5 - .3); line(im, "Best chance tonight", 330, 104, a, GL, HONEY, blur=26); line(im, "Clearest skies, ECMWF, GFS and Canadian GEM forecasts", 432, 35, a, blur=14, dark=225)
     a = win(t, l5 - .05, l7 + .75); line(im, "Send this to someone", 352, 98, a, GL, blur=26); line(im, "who'd want to see it", 462, 98, a, GL, HONEY, blur=26); return im
 def caption(im, t, dark=False):
     for a, b, s in CAPS:

@@ -1,0 +1,4 @@
+{"bright": ["NL"],
+ "soft": ["AB", "SK", "PE", "NS"],
+ "at": {"bright": 30.7, "soft": 32.45},
+ "source": "ECMWF 00:00 GMT 23 Dec, GFS and Canadian GEM"}
