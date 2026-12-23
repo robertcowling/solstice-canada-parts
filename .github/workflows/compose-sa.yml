@@ -1,5 +1,5 @@
 name: compose-us
-on: {push: {branches: [moon-ca], paths: [compose.txt]}}
+on: {push: {branches: [moon-sa], paths: [compose.txt]}}
 permissions: {contents: read, actions: read}
 jobs:
   cut:
@@ -13,6 +13,6 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: pip install -q numpy pillow scipy opencv-python-headless imageio-ffmpeg
-      - run: python moon/ca/compose.py --part ${{ matrix.i }} 20 "$PWD/plates" "$PWD/out"
+      - run: python moon/sa/compose.py --part ${{ matrix.i }} 20 "$PWD/plates" "$PWD/out"
       - uses: actions/upload-artifact@v4
         with: {name: 'cut-${{ matrix.i }}', path: 'out/*.mp4', retention-days: 3}

@@ -1,9 +1,9 @@
-"""sky_ca.py: the Earth at nightfall, for the Canada film, in an icy teal-blue night: clear daylight to the west, a broad gold, rose and violet dusk, dark blue night with city lights to the east.
+"""sky_sa.py: the Earth at nightfall, for the South America film, in an icy teal-blue night: clear daylight to the west, a broad gold, rose and violet dusk, dark blue night with city lights to the east.
 Uses ../moonsky.py's textures, Sun and stars. frame(cam, h, T) -> uint8; h = hours after 00:00 GMT 23 December; dim < 1 quietens the ground (for the state map)."""
 import math, os, sys
 import cv2, numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); import moonsky as S  # noqa: E401,E402
-W, H, f32, sm = S.W, S.H, np.float32, S.sm; S.BOX["usa"] = (-128, -64, 22, 52, 64)
+W, H, f32, sm = S.W, S.H, np.float32, S.sm
 def C(*c): return np.array(c, f32)
 def frame(cam, h, T, SS=1.25, scale=1., lights=1.):
     c, R, U, F, f, cy = cam; w, hh = int(W * scale * SS), int(H * scale * SS); q = 1 / (scale * SS); sun = S.sun(h).astype(f32)
@@ -21,8 +21,6 @@ def frame(cam, h, T, SS=1.25, scale=1., lights=1.):
     out = sky
     if hit.any():
         cv = np.clip(-sum(d[i] * P[i] for i in range(3)), .02, 1).astype(f32); fp = (np.degrees(t * nr / f * q) / np.maximum(cv, .15) ** .6).astype(f32); dy, lt, e, _ = S.tex("world").get(lon, lat, fp)
-        x0, x1, y0, y1, _q = S.BOX["usa"]; inb = hit & (lon > x0) & (lon < x1) & (lat > y0) & (lat < y1)
-        if inb.mean() > .01: a_, b_, h_, m = S.tex("usa").get(lon, lat, fp); m = (m * inb).astype(f32); dy = dy * (1 - m[..., None]) + a_ * m[..., None]; lt = lt * (1 - m) + b_ * m; e = e * (1 - m) + h_ * m
         land = cv2.GaussianBlur(np.clip(e / 14 + .25, 0, 1).astype(f32), (0, 0), .5 * SS)[..., None]; px = np.maximum(fp, 1e-5) * 111000; gx, gy = cv2.Sobel(e, cv2.CV_32F, 1, 0, scale=.125), cv2.Sobel(e, cv2.CV_32F, 0, 1, scale=.125)
         ex = np.clip(2.5 + 7 * sm(np.log2(px / 250), 0, 4), 2.5, 10); sh = np.clip((gx * .75 + gy * .66) / px * ex * -1.5, -.8, 1.1)[..., None]; lum = dy.mean(-1, keepdims=True); g = np.clip(lum + (dy - lum) * 1.05, 0, 1); gr = np.clip(g[..., 1:2] - np.maximum(g[..., :1], g[..., 2:]), 0, 1); wt = np.clip(gr * 9 + .25, 0, .85); g = np.clip(g * (1 - wt) + lum * C(1.17, 1.03, .74) * wt, 0, 1) ** .84
         dl = g * C(1.20, 1.10, 1.00) * 1.10 * (1 + .75 * sh) + .02; nl = (C(.008, .066, .112) + g * C(.045, .120, .150) * .75) * (1 + .75 * sh)

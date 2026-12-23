@@ -1,0 +1,33 @@
+{
+"bright": [
+"BR-CE",
+"BR-RN",
+"BR-PB",
+"BR-PE",
+"BR-AL",
+"BR-SE",
+"BR-BA",
+"BR-ES",
+"BR-RJ",
+"BR-SP"
+],
+"soft": [
+"BR-MG"
+],
+"coast": [
+"VE",
+"GY",
+"CO-La Guajira",
+"CO-Cesar",
+"CO-C\u00f3rdoba",
+"CO-Sucre",
+"CO-Bol\u00edvar",
+"CO-Atl\u00e1ntico",
+"CO-Magdalena"
+],
+"at": {
+"bright": 31.8,
+"coast": 33.5
+},
+"source": "ECMWF, GFS and Canadian GEM, 23 December, by Open-Meteo"
+}
