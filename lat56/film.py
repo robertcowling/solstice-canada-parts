@@ -85,13 +85,14 @@ HOME_T = T_HOME + .75                                        # touches down as "
 def slide(t): return -path([(0, 0), (M["turn"] + .35, 0), (T_LAB, 57.2), (M["labrador_end"] + .1, 59.4), (T_HUD, 83.6), (T_M19 + .5, 86.0), (T_SIB + .35, 262.5), (T_M14 + .5, 265.6), (T_MOS + .55, 312), (HOME_T, 360)], t)[0]
 def lift(t):
     if t < M["turn"]: return .0035 + .006 * ez(t, 0, 2.4) + .012 * ez(t, M["turn"] - .7, M["turn"] + .3)
-    a = path([(M["turn"], .020), (M["turn"] + 1.6, .045), (T_LAB, .020), (M["labrador_end"], .018), (T_HUD, .018), (T_M19 + .4, .020), ((T_M19 + T_SIB) / 2 + .4, .11), (T_SIB + .4, .026), (T_M14 + .4, .022), (T_MOS, .055), (HOME_T - .55, .045)], t)[0]
+    a = path([(M["turn"], .020), (M["turn"] + 1.6, .045), (T_LAB, .020), (M["labrador_end"], .018), (T_HUD, .018), (T_M19 + .4, .020), (MID, .075), (T_SIB + .4, .026), (T_M14 + .4, .022), (T_MOS, .055), (HOME_T - .55, .045)], t)[0]
     if t > HOME_T - .55: a *= 1 - ez(t, HOME_T - .55, HOME_T); h = max(t - HOME_T, 0); a = max(a, .0052) + (.0030 * math.exp(-h * 5) * abs(math.sin(h * 11)) if t > HOME_T else 0)
     return a
-#        t, lat, lon, distance, screen y, tilt
-CAM = [(0, 53.2, 15.5, 1.06, 1190, 20), (M["hook_end"], 53.6, 14.5, .90, 1170, 20), (M["turn"] + 1.5, 54.6, -8, .84, 1130, 20), (T_LAB, 54.6, -59, .60, 1185, 21), (M["labrador_end"] + .1, 54.8, -63, .54, 1185, 21), (T_HUD + .2, 55.2, -86, .50, 1185, 21), (T_M19 + .5, 55.6, -91, .47, 1185, 21),
-       ((T_M19 + T_SIB) / 2 + .35, 77, -172, 1.95, 1040, 0), (T_SIB + .55, 56.5, -259, .66, 1185, 20), (T_M14 + .5, 55.4, -268, .52, 1185, 21), (T_MOS + .55, 54.6, -319, .62, 1185, 21), (HOME_T, 54.8, -362, .47, 1185, 21), (T_P4 + .6, 55.2, -363.4, .40, 1185, 21), (M["send_end"], 55.2, -364, .43, 1185, 21),
-       (M["ocean"] - .1, 52.5, -372, .80, 1130, 22), (M["ocean_end"], 52.8, -374, .74, 1130, 22), (M["same"] + 1.2, 73, -364, 2.05, 1120, 0), (END + .3, 75, -350, 1.94, 1120, 0)]
+MID = (T_M19 + .5 + T_SIB + .35) / 2
+# Britain is always the middle of the picture while it travels: t, lat, degrees east of Edinburgh, distance, screen y, tilt
+CAM = [(0, 53.2, 18.7, 1.06, 1190, 20), (M["hook_end"], 53.6, 17.7, .90, 1170, 20), (M["turn"] + 1.4, 54.4, 3, .80, 1160, 20), (T_LAB, 54.6, 0, .58, 1185, 21), (M["labrador_end"] + .1, 54.8, 0, .54, 1185, 21), (T_HUD + .2, 55.2, 0, .50, 1185, 21), (T_M19 + .5, 55.6, 0, .49, 1185, 21),
+       (MID, 64, 0, 1.12, 1150, 9), (T_SIB + .55, 56.2, 0, .60, 1185, 20), (T_M14 + .5, 55.4, 0, .52, 1185, 21), (T_MOS + .55, 54.6, 0, .60, 1185, 21), (HOME_T, 54.8, 0, .47, 1185, 21), (T_P4 + .6, 55.2, -.2, .40, 1185, 21), (M["send_end"], 55.2, -.8, .43, 1185, 21),
+       (M["ocean"] - .1, 52.5, -8.8, .80, 1185, 22), (M["ocean_end"], 52.8, -10.8, .74, 1185, 22), (M["same"] + 1.2, 73, -.8, 2.05, 1120, 0), (END + .3, 75, 13, 1.94, 1120, 0)]
 STOPS = [("Labrador", -12, T_LAB - .1, T_M12 - .3, M["hudson"] + .25), ("Hudson Bay", -19, M["hudson"] + .35, T_M19 - .25, M["siberia"] - .5), ("Siberia", -14, T_SIB - .15, T_M14 - .3, M["moscow"] - .05), ("Moscow", -5, T_MOS - .1, T_M5 - .25, M["home"] + .1), ("Home, Edinburgh", 4, T_HOME - .1, T_P4 - .3, M["send"] - .05)]
 def deg(v): return f"{v:+d}°C".replace("-", "\u2212").replace("+0", "0").replace("\u22120", "0")
 def title(im, L, a, y=300, size=122, step=116, sh=.8):
@@ -99,18 +100,23 @@ def title(im, L, a, y=300, size=122, step=116, sh=.8):
 def line(im, cam, a, a0=-180., a1=180., w=2.2, blur=5):
     if a > .01: strokes(im, [(q, [.95] * len(q), w, GOLD) for q in seg(cam, LA, a0, a1, 420)], blur, a)
 def scene(t):
-    lat, lon, dist, cy, tilt = path(CAM, t); cam = G.Cam(lat, lon, dist, 42, cy, tilt); s, l = slide(t), lift(t); hit = max(t - HOME_T, 0); home = t >= HOME_T
-    glow = .55 + .35 * ez(dist, .9, 1.8) + (.95 * math.exp(-hit * 2.2) if home else 0); ghost = ez(t, .2, 1.6) * (1 - ez(t, HOME_T - .35, HOME_T + .05)); im = G.earth(t, cam, s, l, glow, ghost=ghost)
+    lat, off, dist, cy, tilt = path(CAM, t); s, l = slide(t), lift(t); cam = G.Cam(lat, LO + s + off, dist, 42, cy, tilt); hit = max(t - HOME_T, 0); home = t >= HOME_T
+    trip = ez(t, M["turn"] + .5, M["turn"] + 1.6) * (1 - ez(t, HOME_T - .3, HOME_T + .3)); glow = .55 + .55 * trip + (.95 * math.exp(-hit * 2.2) if home else 0); ghost = ez(t, .2, 1.6) * (1 - ez(t, HOME_T - .35, HOME_T + .05)); im = G.earth(t, cam, s, l, glow, ghost=ghost)
     # the 56th parallel: first drawn from Edinburgh to Moscow, then all the way
     if t < M["turn"] + 1.2: line(im, cam, 1 - ez(t, M["turn"] + .4, M["turn"] + 1.2), LO, LO + .6 + (P["Moscow"][1] - LO + 1.5) * ez(t, .0, 1.9), 3.0, 7)
-    line(im, cam, .78 * ez(t, M["turn"], M["turn"] + 1.0) * (1 - .8 * ez(t, HOME_T, HOME_T + .8) + .95 * ez(t, M["same"] - .2, M["same"] + .8)))
+    line(im, cam, (.78 - .33 * trip) * ez(t, M["turn"], M["turn"] + 1.0) * (1 - .8 * ez(t, HOME_T, HOME_T + .8) + .95 * ez(t, M["same"] - .2, M["same"] + .8)))
+    if trip > .01:                                            # a bright wake, so the eye never loses Britain
+        n = 60; tail = min(-s, 46.); pts, al = [], []
+        for q in np.linspace(1, 0, n):
+            x, y, v = cam.project(LA, LO + s + 1.5 + tail * q, l * .30); pts.append((x, y)); al.append((1 - q) ** 1.6 * v * trip)
+        strokes(im, [(pts, al, 7.0, (255, 196, 112)), (pts, al, 2.6, (255, 244, 214))], 9, 1.)
     if home and hit < 1.3:
         q = ez(hit, 0, 1.2); r = 60 + 430 * hit ** .6; Y, X = np.mgrid[:H, :W].astype(f); cx, cy2, _ = cam.project(54.4, -2.8); im += (np.exp(-((np.hypot(X - cx, (Y - cy2) / .92) - r) / (26 + 60 * hit)) ** 2) * 90 * (1 - q))[..., None] * A(1, .80, .56)
     # the wind that brings the warmth ashore
     a = win(t, M["ocean"] + .1, M["same"] + .5, .6, .6)
     if a > .01: wind(im, cam, t, -48, 8, 45, 61, WARM, a)
     # places
-    e = ez(t, HOME_T, HOME_T + .3); x, y, v = cam.project(LA, LO + s, l * .42); near = 1 - ez(dist, .95, 1.5)
+    e = ez(t, HOME_T, HOME_T + .3); x, y, v = cam.project(LA, LO + s, l * .42); near = 1 - ez(dist, 1.3, 1.7)
     if v and t < M["same"] - .1: k = near; dot(im, x, y, 9, GOLD, k); text(im, (x - 26, y - 12), "Edinburgh", 46, GOLD, k, "r", sh=1.)
     place(im, cam, *P["Moscow"], "Moscow", "l", PAPER, win(t, -1, M["turn"] + .9), dx=24, dy=34, size=46)
     ha = 1 - ez(t, M["hook_end"] + .1, M["hook_end"] + .5); title(im, (("Edinburgh is", PAPER), ("further north", GOLD), ("than Moscow.", PAPER)), ha)
