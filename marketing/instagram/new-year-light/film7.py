@@ -7,20 +7,20 @@ from scipy.ndimage import gaussian_filter1d
 import film as N, film2 as M, earth7 as E, fire
 from film import F, fade, track, GL, IR, IB, smooth, HERE
 from places import P, gmt
-W, H, FPS, CY = 1080, 1920, 30, 1000; PAPER, GOLD, STONE, CORAL, DARK = E.PAPER, E.GOLD, E.STONE, (240, 150, 132), (19, 17, 31)
-fire.PAL = [(fire.CREAM, fire.GOLD), (fire.GOLD, fire.CORAL), (fire.CREAM, fire.CORAL), (fire.GOLD, fire.CREAM)]; fire.KIND = ["peony", "chrys", "peony", "ring", "chrys", "peony", "chrys"]
+W, H, FPS, CY = 1080, 1920, 30, 1045; PAPER, GOLD, STONE, CORAL, DARK = E.PAPER, E.GOLD, E.STONE, (240, 150, 132), (19, 17, 31)
+fire.PAL = [(fire.CREAM, fire.GOLD), (fire.GOLD, fire.AMBER), (fire.CREAM, fire.AMBER), (fire.GOLD, fire.CREAM)]; fire.KIND = ["peony", "chrys", "peony", "ring", "chrys", "peony", "chrys"]
 K = json.load(open(os.path.join(HERE, "voice/v7/marks.json"))); a = lambda n, d=0.: K[n][0] + d; z = lambda n, d=0.: K[n][1] + d; v = lambda n, q: K[n][0] + q - K[n][2]
 END, DUR = K["print"][0] - .5, K["dur"]; TUNE = z("vie", .15)
 clock = track([(0, -15.0), (.45, -10.0), (1.4, 3.2), (2.2, 9.1), (3.0, 9.93), (v("here", 5.38), 10.0), (a("west"), 10.15), (18.6, 11.0), (v("aus", 16.96), 13.0), (21.9, 13.5), (22.7, 14.0), (23.5, 14.5), (24.2, 15.0), (25.2, 16.0), (29.4, 16.4), (v("nep", 23.4), 18.25), (v("nep", 25.0), 18.5), (35.0, 20.0), (36.0, 21.0), (37.2, 22.0), (v("vie", 28.38), 23.0),
                (z("spa"), 23.8), (v("lon", 43.98), 24.0), (63.7, 27.0), (v("nyc", 45.7), 29.0), (68.5, 30.0), (70.8, 32.0), (72.1, 33.0), (73.6, 34.0), (v("last", 49.72), 35.0), (DUR, 35.0)])
 _g = np.arange(-6, DUR + 6, 1 / 30)
 def glide(keys, s): q = track([(-6, keys[0][1])] + keys + [(DUR + 6, keys[-1][1])]); w = gaussian_filter1d(np.array([q(x) for x in _g]), s * 30); return lambda t: float(np.interp(t, _g, w))
-lon_ = glide([(0, 356), (4.0, 352), (6.6, 280), (9.4, 203), (15, 197), (18.4, 166), (21.4, 140), (25.4, 132), (29.8, 106), (33.5, 84), (37.5, 45), (41, 16), (48, 4), (57, -2), (60.6, -8), (66.6, -58), (72, -100), (76, -135), (80, -167), (82, -171.3), (DUR, -171.3)], .85)
-lat_ = glide([(0, 34), (4.4, 33), (9.4, -2), (15, -5), (20.5, -25), (25.4, -24), (29.6, 28), (33.5, 25), (38, 32), (43, 44), (50, 45), (60, 47), (66.6, 32), (72, 16), (80, -12), (DUR, -13.5)], 1.3)
-rad_ = glide([(0, 480), (15, 480), (21, 680), (26, 680), (31, 640), (37, 620), (43, 780), (50, 1150), (59, 1150), (66, 540), (75, 540), (81, 1000), (DUR, 1040)], 1.4)
+lon_ = glide([(0, 356), (4.0, 352), (6.6, 280), (9.4, 203), (15, 197), (18.4, 166), (21.4, 140), (25.4, 132), (29.8, 106), (33.5, 84), (37.5, 45), (40.4, 17), (47.4, 17), (52, 2), (57.5, -3), (60.6, -8), (66.6, -58), (72, -100), (76, -135), (80, -167), (82, -171.3), (DUR, -171.3)], .85)
+lat_ = glide([(0, 34), (4.4, 33), (9.4, -2), (15, -5), (20.5, -25), (25.4, -24), (29.6, 28), (33.5, 25), (38, 32), (42, 45), (48, 45), (54, 45), (60, 48), (66.6, 32), (72, 16), (80, -12), (DUR, -13.5)], 1.3)
+rad_ = glide([(0, 480), (15, 480), (21, 680), (26, 680), (31, 640), (37, 620), (43, 1250), (45, 1600), (48, 1600), (52, 1200), (59, 1150), (66, 540), (75, 540), (81, 700), (DUR, 730)], 1.4)
 def reach(h): return next((x for x in np.arange(0, END, 1 / 60) if clock(x) >= h - 1e-3), 999.)
 def zones(t):
-    def f(mid): T0 = N.cached("reach", lambda: np.array([reach(min(m, 35.0)) if m >= 10 else 999. for m in mid])); q = t - T0; on = np.clip(q / .9, 0, 1); return on * on * (3 - 2 * on), np.where(q > 0, np.clip(q / .25, 0, 1) * np.exp(-np.clip(q, 0, None) / .8) * .7, 0), 1.
+    def f(mid): T0 = N.cached("reach", lambda: np.array([reach(min(m, 35.0)) if m >= 10 else 999. for m in mid])); q = t - T0; on = np.clip(q / .9, 0, 1); return on * on * (3 - 2 * on), np.where(q > 0, np.clip(q / .25, 0, 1) * np.exp(-np.clip(q, 0, None) / .8) * .7, 0), float(smooth(t, a('west', -.6), a('west', .8)))
     return f
 def proj(t, lo, la):
     R = rad_(t); p, A_, b = math.radians(lat_(t)), math.radians(la), math.radians(lo - lon_(t)); q = math.sin(p) * math.sin(A_) + math.cos(p) * math.cos(A_) * math.cos(b); return W / 2 + R * math.cos(A_) * math.sin(b), CY - R * (math.cos(p) * math.sin(A_) - math.sin(p) * math.cos(A_) * math.cos(b)), q
@@ -35,7 +35,7 @@ class Lay:                                                                      
         im.alpha_composite(s.im)
 SKIP = {"Auckland", "Fiji", "Karachi", "Bangkok", "Newfoundland", "Denver", "Reykjavik", "Lima", "Paris", "Lagos", "Buenos Aires", "Singapore", "Mexico City", "Cape Town"}
 MORE = [("Adelaide", -34.93, 138.6, "Australia/Adelaide", 1), ("Darwin", -12.46, 130.84, "Australia/Darwin", 1), ("Kathmandu", 27.7, 85.3, "Asia/Kathmandu", 1), ("Vienna", 48.2, 16.4, "Europe/Vienna", 1), ("Madrid", 40.4, -3.7, "Europe/Madrid", 1)]
-AUS = {"Sydney": 1, "Adelaide": 2, "Brisbane": 3, "Darwin": 4, "Perth": 5}; HOLD = {**{q: 26.4 for q in AUS}, "Canberra": 26.4, "Beijing": 30.4, "Vienna": 49.0, "American Samoa": 90, "Kathmandu": 36.2, "Delhi": 36.2, "London": 63.6}
+AUS = {"Sydney": 1, "Adelaide": 2, "Brisbane": 3, "Darwin": 4, "Perth": 5}; HOLD = {**{q: 26.4 for q in AUS}, "Canberra": 26.4, "Beijing": 30.4, "Vienna": 49.0, "American Samoa": v("sam", 53.6), "Kathmandu": 36.2, "Delhi": 36.2, "London": 63.6}
 def plan():
     L = []
     for n, la, lo, zz, q in P + MORE:
@@ -56,6 +56,7 @@ def plan():
                         if abs(OX - cx) < q["w"][0] / 2 + 24 and abs(OY - cy) < q["w"][1] / 2 + 24: c += 6
                         if abs(X - px) < o["w"][0] / 2 + 24 and abs(Y - py) < o["w"][1] / 2 + 24: c += 6
             if best is None or c < best[0]: best = (c, dx, dy)
+        best = {"Brisbane": (0, 170, -70), "Sydney": (0, 200, 40), "Canberra": (0, 60, 190), "Adelaide": (0, -70, 160), "Darwin": (0, 0, -110), "Perth": (0, -30, 105)}.get(q["n"], best)      # Australia placed by hand
         q["off"] = best[1:]; q["cost"] = best[0]
         if q["v"] or best[0] < 14: done.append(q)
     return sorted(done, key=lambda q: q["t0"])
@@ -64,6 +65,22 @@ def label(im, x, y, off, w, h, s1, s2, al, badge=None):
     L = Lay(); cx, cy = x + off[0], y + off[1]; L.d.line([(x, y), (cx, cy)], fill=PAPER + (200,), width=2); L.card((cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)); L.text((cx, cy - 17), s1, IB, 34); L.text((cx, cy + 21), s2, IB, 27, GOLD)
     if badge: L.d.ellipse((x - 25, y - 25, x + 25, y + 25), fill=GOLD, outline=DARK, width=3); L.text((x, y), str(badge), IB, 34, DARK)
     else: L.d.ellipse((x - 10, y - 10, x + 10, y + 10), fill=GOLD, outline=PAPER, width=3)
+    L.put(im, al)
+DAN = np.array([(8.5, 47.95), (10, 48.4), (11.4, 48.77), (12.1, 49.02), (13.47, 48.57), (14.29, 48.31), (15.6, 48.4), (16.4, 48.22), (17.1, 48.14), (18.1, 47.75), (18.85, 47.82), (19.05, 47.5), (18.9, 46.6), (18.85, 45.9), (19, 45.5), (19.85, 45.25), (20.47, 44.82), (21.4, 44.8), (22.5, 44.6), (22.7, 44.2), (22.9, 43.99), (24, 43.75), (25.5, 43.65), (26, 43.88), (27.3, 44.15), (28, 44.35), (27.95, 45.25), (28.8, 45.3), (29.7, 45.2)])
+def danube(im, xy, t):                                                                                      # the river itself lights up from its source to the Black Sea while the waltz plays
+    al = fade(t, TUNE - .1, a("spa", 1.4), .2, .8)
+    if al <= 0: return
+    f = float(np.clip((t - TUNE) / 4.2, 0, 1)); f = f * f * (3 - 2 * f); k = np.linspace(0, 1, 400); u = np.linspace(0, 1, len(DAN)); pts = [xy(np.interp(q, u, DAN[:, 0]), np.interp(q, u, DAN[:, 1]))[:2] for q in k[k <= max(f, .004)]]; L = Lay()
+    if len(pts) > 1: L.d.line(pts, fill=(130, 190, 255, 255), width=20, joint="curve"); g = L.im.filter(ImageFilter.GaussianBlur(14)); L.im = g; L.d = ImageDraw.Draw(g); L.d.line(pts, fill=(70, 130, 235, 255), width=13, joint="curve"); L.d.line(pts, fill=(214, 234, 255, 255), width=5, joint="curve")
+    x, y = pts[-1]; L.d.ellipse((x - 13, y - 13, x + 13, y + 13), fill=(240, 248, 255, 255)); L.put(im, al)
+def samoa(im, xy, t):                                                                                       # two neighbours, one midnight, two dates
+    al = fade(t, v("sam", 53.7), 95, .5); L = Lay(); p, q = xy(-172.1, -13.7), xy(-170.7, -14.3)
+    if al <= 0: return
+    pts = [xy(-171.25, la)[:2] for la in np.linspace(-6, -22, 17)]
+    for i in range(0, 16, 2): L.d.line([pts[i], pts[i + 1]], fill=PAPER + (255,), width=5)
+    for (x, y), cx, n, d, k2 in ((p[:2], 285, "Samoa", "Saturday 2 January", 1), (q[:2], 795, "American Samoa", "Friday 1 January", 0)):
+        L.d.line([(x, y), (cx, 1270)], fill=PAPER + (210,), width=3); L.d.ellipse((x - 11, y - 11, x + 11, y + 11), fill=GOLD, outline=PAPER, width=3); L.d.rounded_rectangle((cx - 235, 1262, cx + 235, 1442), 18, fill=DARK + (240,), outline=GOLD + (255,) if k2 else (74, 66, 100, 255), width=3)
+        L.text((cx, 1306), n, IB, 40); L.text((cx, 1358), "midnight", IB, 34, STONE); L.text((cx, 1406), d, IB, 38, GOLD)
     L.put(im, al)
 def globe(t):
     R0 = rad_(t); im, xy = E.earth(t, lon_(t), lat_(t), R0, clock(t), CY, zones(t)); al = fade(t, a("west", -.4), END + 2, .8, .5) * (1 - .75 * float(smooth(R0, 800, 1100))); lo = (24 - clock(t)) * 15
@@ -77,17 +94,18 @@ def globe(t):
         s = t - q["t0"]; x, y, d = xy(q["lo"], q["la"])
         if 0 < s < 3 and d > .2: rr = 34 + 60 * min(s, 1.6); b += min(s / .25, 1) * math.exp(-max(s - .25, 0) / .8) * np.exp(-((X - x) ** 2 + (Y - y) ** 2) / (2 * rr * rr))
     if b.max() > .004: q = np.asarray(im.convert("RGB"), np.float32); m = np.clip(cv2.resize(b, (W, H)), 0, 1)[..., None]; im = Image.fromarray((255 - (255 - q) * (1 - m * np.array((1., .80, .48), np.float32) * .75)).clip(0, 255).astype(np.uint8)).convert("RGBA")
-    for lo, la, dx, dy, t0, sd, r_, n in ((-157.4, 1.9, -10, -40, v("kir", 8.1), 9, 180, 5), (151.2, -33.9, 210, -60, v("aus", 17.1), 12, 130, 2), (-.13, 51.5, -250, 130, v("lon", 44.0), 9, 200, 7)): x, y, d = xy(lo, la); sh += fire.show(x + dx, y + dy, t, t0, sd, r_, n, .4, .7) if d > .2 else []
+    for lo, la, dx, dy, t0, sd, r_, n in ((-157.4, 1.9, -10, -40, v("kir", 8.1), 9, 180, 5), (151.2, -33.9, 210, -60, v("aus", 17.1), 12, 130, 2), (-.13, 51.5, -190, -60, v("lon", 44.0), 9, 190, 4), (-170.7, -14.3, 60, -190, v("last", 49.9), 12, 170, 4)): x, y, d = xy(lo, la); sh += fire.show(x + dx, y + dy, t, t0, sd, r_, n, .4, .7) if d > .2 else []
     if sh:
         lim = min(R0, 900); fix = []
         for x, y, A_, S, r_, kd in sh: d = math.hypot(x - 540, y - CY); k = min(1, (lim - r_ * 1.12) / max(d, 1)); fix.append((min(max(540 + (x - 540) * k, 190), 890), max(CY + (y - CY) * k, 720), A_, S, r_, kd))
         im = fire.fireworks(im, fix, (540, CY, R0))
+    danube(im, xy, t)
     sc = float(smooth(R0, 505, 640)); yy = np.arange(H, dtype=np.float32); s = np.maximum(np.clip((610 - yy) / 190, 0, 1) * .94, np.clip((yy - 1480) / 170, 0, 1) * .9)[:, None, None] * sc       # dark top and foot when the globe fills the frame
     if sc > .01: q = np.asarray(im.convert("RGB"), np.float32); im = Image.fromarray((q * (1 - s) + np.array(E.BG, np.float32) * s).astype(np.uint8)).convert("RGBA")
     for q in Q:
         x, y, d = xy(q["lo"], q["la"]); label(im, x, y, q["off"], *q["w"], q["a"], q["b"], fade(t, q["t0"], q["t1"] + .3, .3, .4) * (d > .1), AUS.get(q["n"]))
     x, y, _ = xy(-157.4, 1.9); label(im, x, y, (-150, 250), 440, 118, "Kiritimati, Kiribati", "midnight at 10:00 GMT", fade(t, v("kir", 7.9), a("west", 1.4)))
-    x, y, _ = xy(-171.77, -13.83); label(im, x, y, (-190, -170), 430, 100, "Samoa", "11:00 GMT, the day before", fade(t, v("sam", 54.9), 95)); return im
+    samoa(im, xy, t); return im
 #        from               to                gold line                          big                    under
 HEAD = [(-1, a("west", .1), None, ["2027 starts", "at 10am"], "on New Year's Eve (GMT)"), (v("aus", 16.3), 26.3, "Australia: five midnights", None, None), (a("chi", .1), 30.6, "China: just one", None, None), (a("nep"), 35.4, "Nepal: 15 minutes before India", None, None), (a("vie"), TUNE - .1, "Austria: midnight on the radio", None, None),
         (TUNE, a("spa", -.1), "Now playing, as it does every New Year", ["The Blue", "Danube"], None), (a("spa", .1), z("spa", .6), "Spain: an hour before Britain", None, None), (a("last", 1.6), a("sam", 1.2), "American Samoa: the last midnight", None, None), (a("sam", 1.4), END, "Samoa: a whole day ahead", None, None)]
@@ -113,18 +131,23 @@ CAPS = [(v("open", 0), "2027 starts at ten in the morning,"), (v("open", 2.35), 
         (v("last", 47.3), "And the very last people?"), (v("last", 49.72), "American Samoa."), (v("last", 51.2), "Twenty-five hours after the first."), (z("last", .2), None), (v("sam", 53.52), "But right next door, in Samoa,"), (v("sam", 55.9), "they've already had a whole day of 2027."), (END - .1, None)]
 def printim(): im = Image.open(os.path.join(N.ROOT, "products/shop/skies-dusk-framed.jpg")).convert("RGB"); return im
 def cta(im, t):
-    k = float(smooth(t, END, END + .8))
+    k = float(smooth(t, END - .7, END - .04))
     if k <= 0: return
-    bg = N.cached("bg7", lambda: Image.fromarray(E.sky(W, H).clip(0, 255).astype(np.uint8)).convert("RGBA")).copy(); bg.putalpha(int(255 * k)); im.alpha_composite(bg); u = 1 - (1 - float(smooth(t, END + .2, END + 1.5))) ** 2; p = N.cached("print7", printim); s = 1 + .025 * (t - END) / 8; hh = int(900 * s); ww = int(hh * p.width / p.height)
+    bg = N.cached("bg7", lambda: Image.fromarray(E.sky(W, H).clip(0, 255).astype(np.uint8)).convert("RGBA")).copy(); bg.putalpha(int(255 * k)); im.alpha_composite(bg)
+    if t < END: return
+    u = 1 - (1 - float(smooth(t, END, END + 1.2))) ** 2; p = N.cached("print7", printim); s = 1 + .025 * (t - END) / 8; hh = int(900 * s); ww = int(hh * p.width / p.height)
     if ww > 860 * s: ww = int(860 * s); hh = int(ww * p.height / p.width)
     L = Lay(); y = int(1000 - hh / 2 + 70 * (1 - u)); m = Image.new("L", (W, H), 0); ImageDraw.Draw(m).rounded_rectangle((540 - ww // 2 - 10, y - 10, 540 + ww // 2 + 10, y + hh + 10), 24, fill=70); L.im.paste(GOLD, (0, 0), m.filter(ImageFilter.GaussianBlur(40))); q = p.resize((ww, hh), Image.LANCZOS).convert("RGBA"); r = Image.new("L", (ww, hh), 0); ImageDraw.Draw(r).rounded_rectangle((0, 0, ww - 1, hh - 1), 18, fill=255); q.putalpha(r); L.im.alpha_composite(q, (540 - ww // 2, y)); L.put(im, u)
     L = Lay(); L.text((540, 290), "Your whole year,", GL, 112); L.text((540, 404), "in light.", GL, 112, GOLD); L.put(im, float(smooth(t, END + .5, END + 1.1)))
     L = Lay(); L.text((540, 1520), "Every sunrise and sunset, any place, any year from 1940", IB, 34, STONE); L.d.rounded_rectangle((270, 1562, 810, 1668), 53, fill=GOLD); L.text((540, 1614), "warmsector.com", IB, 50, DARK); L.put(im, float(smooth(t, END + 1.6, END + 2.2)))
 def frame(t):
-    im = globe(t) if t < END + .85 else Image.new("RGBA", (W, H), E.BG + (255,)); head(im, t); cta(im, t)
+    im = globe(t) if t < END else Image.new("RGBA", (W, H), E.BG + (255,)); head(im, t); cta(im, t)
     for (p, s), (q, _) in zip(CAPS, CAPS[1:]):
         if s and p - .08 <= t < q - .08: zz = 46 if F(IB, 46).getlength(s) < 900 else 41; w = F(IB, zz).getlength(s); L = Lay(); L.card((540 - w / 2 - 30, 1540, 540 + w / 2 + 30, 1632), 16); L.text((540, 1586), s, IB, zz); L.put(im, 1 if p < .5 else float(smooth(t, p - .1, p + .06)))
     return np.asarray(im.convert("RGB"))
+def cover():
+    im, xy = E.earth(3., 353, 36, 500, 9.95, 1190, None); L = Lay(); L.text((540, 408), "2027 starts", GL, 186); L.text((540, 582), "at 10am", GL, 186, GOLD); L.put(im, 1, True)
+    b = Lay(); b.d.rounded_rectangle((255, 1500, 825, 1604), 52, fill=GOLD); b.text((540, 1551), "on New Year's Eve", IB, 50, DARK); b.put(im, 1); c = Lay(); c.text((540, 118), "warmsector.com", IB, 34, STONE); c.put(im, 1); return im.convert("RGB")
 if __name__ == "__main__":
     if sys.argv[1] == "plan":
         for q in plan(): print(f"{q['n']:15} {q['t0']:.1f} to {q['t1']:.1f} cost {q['cost']:.1f}")
