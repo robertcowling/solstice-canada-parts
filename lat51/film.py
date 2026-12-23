@@ -71,13 +71,13 @@ def slide(t): u = min(max(t / LAND, 0), 1); return D * (.022 + .978 * (.14 * u +
 def shotA(t):
     e = slide(t) / D; s = slide(t); k = path([(0, 54.0, 0, .47, 1200, 28), (2.4, 52.6, 0, .66, 1170, 26), (5.4, 51.6, 0, .70, 1130, 25), (LAND, 51.6, 0, .50, 1080, 25), (M["london"] + 1.0, 51.7, 0, .36, 1010, 22), (M["edinburgh"] - .1, 52.4, 0, .36, 1000, 22), (M["edinburgh"] + 1.2, 55.8, 0, .37, 960, 22), (M["shetland"] + .5, 58.4, 0, .37, 960, 22), (M["shetland"] + 1.4, 59.6, 0, .38, 980, 22), (T_B + .3, 56.0, 0, .56, 1060, 24)], t)
     lo = path([(0, -5.0), (1.4, -9.5), (4.2, -50), (6.6, -97), (LAND, -114.6), (T_B + .3, -114.8)], t)[0]; cam = G.Cam(k[0], lo, k[1 + 1], 42, k[3], k[4])
-    lift = .030 + .026 * math.sin(math.pi * min(t / LAND, 1)); d = ez(t, LAND - .62, LAND) ; lift *= 1 - d; hit = max(t - LAND, 0); lift += .0032 * math.exp(-hit * 5) * abs(math.sin(hit * 11)) if t > LAND else 0
+    lift = .030 + .026 * math.sin(math.pi * min(t / LAND, 1)); d = ez(t, LAND - .62, LAND) ; lift *= 1 - d; hit = max(t - LAND, 0); lift += .0032 * math.exp(-hit * 5) * abs(math.sin(hit * 11)) if t > LAND else 0; lift = max(lift, .0075)
     glow = .55 + (.9 * math.exp(-hit * 2.6) - .20 * ez(hit, 0, 1.2) if t >= LAND else 0); im = G.earth(t, cam, s, lift, glow, ghost=1.); la = P["London"][0]
     x, y, v = cam.project(la, P["London"][1] + s, lift * .42)
     L = [(q, [.8] * len(q), 2.0, GOLD) for q in seg(cam, la, -140, 12, 200)]; strokes(im, L, 5, .72 * (1 - .75 * ez(t, M["edinburgh"] - .2, M["edinburgh"] + .6)))
     if t > LAND - .02:                                       # snow thrown up in a ring as it lands
         q = ez(hit, 0, 1.1); r = 60 + 420 * hit ** .6; Y, X = np.mgrid[:H, :W].astype(f); cx, cy, _ = cam.project(54.2, -2.6 + s); dd = np.hypot(X - cx, (Y - cy) / .92); im += (np.exp(-((dd - r) / (26 + 60 * hit)) ** 2) * 105 * (1 - q))[..., None] * A(.95, .98, 1)
-    b = M["edinburgh"] - .1; al = win(t, LAND + .15, b + .5); place(im, cam, P["Calgary"][0], P["Calgary"][1], "Calgary", "l", ICE, max(al, win(t, 1.5, LAND + .2)), dx=28, dy=36, size=50); place(im, cam, la, P["London"][1] + s, "London", "l", GOLD, 1 - ez(t, b, b + .5), dy=-24, dx=28, size=50)
+    b = M["edinburgh"] - .1; al = win(t, LAND + .15, b + .5); place(im, cam, P["Calgary"][0], P["Calgary"][1], "Calgary", "l", ICE, max(al, win(t, 5.3, LAND + .2)), dx=28, dy=36, size=50); place(im, cam, la, P["London"][1] + s, "London", "l", GOLD, 1 - ez(t, b, b + .5), dy=-24, dx=28, size=50)
     a2 = win(t, M["edinburgh"] - .05, M["shetland"] + 1.3); place(im, cam, 55.952, P["Edinburgh"][1] + s, "Edinburgh", "l", GOLD, a2, dy=28, size=48); place(im, cam, *P["PeaceRiver"], "Peace River, Alberta", "l", ICE, win(t, M["edinburgh"] + .55, M["shetland"] + 1.1), dy=-30, size=42)
     a3 = win(t, M["shetland"] + .25, T_B + .5); place(im, cam, *[P["Lerwick"][0], P["Lerwick"][1] + s], "Shetland", "l", GOLD, a3, dx=30, dy=-40, size=50)
     a4 = win(t, M["shetland"] + .85, T_B + .5)
@@ -126,6 +126,10 @@ def shotC(t):
 def shotD(t):
     k = path([(T_D - .4, 48.6, -127, .56, 1120, 33), (END, 50.2, -119.5, .45, 1090, 33)], t); cam = G.Cam(k[0], k[1], k[2], 42, k[3], k[4]); im = G.earth(t, cam); wind(im, cam, t, -150, -108, 43, 57, WARM, 1, stop=-119.5, speed=.34); place(im, cam, *P["Calgary"], "Calgary", "l", ICE, 1, "−7°C", size=48)
     x, y, _ = cam.project(51.9, -119.6); text(im, (x, y - 40), "The Rockies", 42, PAPER, ez(t, M["rockies"] + 1.5, M["rockies"] + 1.9)); x, y, _ = cam.project(49.2, -130.5); text(im, (max(x, 200), y), "Pacific", 42, WARM, ez(t, M["rockies"] + .35, M["rockies"] + .7)); return im
+def cover():
+    cam = G.Cam(53.4, -114.4, .43, 42, 1235, 27); im = G.earth(9.5, cam, D, .012, .5); strokes(im, [(q, [.8] * len(q), 2.4, GOLD) for q in seg(cam, 51.5085, -140, -90, 200)], 5, .75); place(im, cam, *P["Calgary"], "Calgary", "l", ICE, 1, dx=30, dy=44, size=58, r=11); place(im, cam, P["London"][0], P["London"][1] + D, "London", "l", GOLD, 1, dx=30, dy=-30, size=58, r=11)
+    for i, l in enumerate(("London is", "further north", "than Calgary.")): text(im, (W / 2, 316 + i * 122), l, 132, GOLD if i == 1 else PAPER, 1, face="Gloock-Regular", sh=1.)
+    brand(im); return np.clip(im, 0, 255).astype(np.uint8)
 CUTS = [(T_B, shotA, shotB, .34), (T_C, shotB, shotC, .34), (T_D, shotC, shotD, .34)]
 def frame(t):
     shot = shotA
@@ -138,6 +142,7 @@ if __name__ == "__main__":
     cv2.setNumThreads(3)
     if sys.argv[1] == "--one":
         Image.fromarray(frame(float(sys.argv[3]))).save(sys.argv[2], quality=93)
+    if sys.argv[1] == "--cover": Image.fromarray(cover()).save(sys.argv[2], quality=94)
     if sys.argv[1] == "--stills":
         o = [cv2.resize(frame(float(t)), (540, 960), interpolation=cv2.INTER_AREA) for t in sys.argv[3:]]; Image.fromarray(np.hstack(o)).save(sys.argv[2], quality=92)
     if sys.argv[1] == "--part":
