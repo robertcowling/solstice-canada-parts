@@ -26,7 +26,7 @@ class Seg(threading.local):
     v='A'
     def __getitem__(s,i):return s.v
     def __setitem__(s,i,v):s.v=v
-SEG=Seg();HB=keys([(X_,22.55),(C_-.5,23.45),(C_+.9,24.15),(W_-.2,27.4),(W_+.7,28.),(I_,28.75),(DUR+2,30.4)]);HB=SM(HB,40.)
+SEG=Seg();HB=keys([(X_,22.6),(C_-.75,23.5),(C_+.45,24.75),(W_-.2,27.4),(W_+.7,28.),(I_,28.75),(DUR+2,30.4)]);HB=SM(HB,32.)
 simh=lambda t:float(min(np.interp(t,tt,HR if SEG[0]=='A' else HB),T[-1]-.01))
 def hv(t):return float(np.exp(np.interp(t,tt,LV))) if SEG[0]=='A' else 300.-10*float(sm(t,X_,DUR))
 def rel_(h):return np.array([np.interp(h,T,C[:,i]) for i in(0,1)])
