@@ -1,7 +1,7 @@
-"""film4.py: timed to the narration (cues.json). From the whole Earth down to the waves in the eye of Typhoon Ampil, 16 August 2024, and up again while the storm passes.
+"""film5.py: timed to the narration (cues.json). From the whole Earth down to the waves in the eye of Typhoon Ampil, 16 August 2024, and up again while the storm passes.
 Himawari-9 (Earth at 23:10 GMT; storm every 2.5 to 5 minutes, 22:18 to 05:30 GMT) and Sentinel-2A (10 m, 01:16:51 GMT). One clock runs the whole way. The sharp Sentinel
 picture is turned about the eye at the speed measured from Himawari, so it agrees with the clock. Swell: deep-water wave physics, direction measured between Sentinel's bands.
-  python film4.py --part I N | --at t t ... [--scale .5]"""
+  python film5.py --part I N | --at t t ... [--scale .5]"""
 import json,os,sys
 from functools import lru_cache
 import cv2,numpy as np
@@ -11,14 +11,14 @@ def sm(x,a,b):t=np.clip((np.asarray(x,dtype=np.float64)-a)/(b-a),0,1);return t*t
 Z_=np.load(f'{D}/field.npz');J=int(Z_['j']);CK=json.load(open(f'{D}/clock.json'));T=np.array(CK['t']);C=np.array(CK['c']);CR=C[J];HF=Z_['h'].astype(f32);FL=Z_['fl'].astype(f32);LEAN=.807;T0=T[J]
 P=np.array([464460.-470000,-(3731740.-3735000)])/1000+np.array([.25,-.35]);EYE=np.array([.2,12.4])
 # ---- one clock (minutes of storm a second of film) and one zoom (log of the view height in km), both smooth
-Q=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'cues.json')));A_,B_,L_,G_,S_,O_,X_,W_,I_,END_=[Q[k] for k in('ampil','britain','london','around','inside','trap','took','back','indoors','card')];DUR=END_+.6;XF=.6;TL=S_+1.75;X_-=.15;O_-=.2
+Q=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'cues.json')));A_,B_,L_,G_,S_,X_,C_,W_,I_,END_=[Q[k] for k in('ampil','britain','hole','around','inside','house','stops','other','quiet','card')];DUR=END_+.6;XF=.55;TL=S_+1.75;L_+=1.1;X_-=.5;O_=X_+9
 tt=np.arange(0,DUR+2.2,1/240)
 def keys(k):from scipy.interpolate import PchipInterpolator as I;a=np.array(k);return I(a[:,0],a[:,1])(np.clip(tt,a[0,0],a[-1,0]))
 lk=lambda K:keys([(a,np.log(b)) for a,b in K])
 RATE=np.exp(lk([(0,12.2),(L_-1.2,12.2),(L_+.8,5.),(S_-.3,5.),(S_+1.2,.35),(S_+1.7,.083),(O_,.083),(O_+.7,1.5),(O_+1.6,16),(DUR+2,16)]))
 HR=np.r_[0,np.cumsum(RATE)[:-1]]/240/60;HR+=T0-np.interp(TL,tt,HR)
 LV=lk([(0,14800),(.9,12500),(A_+.9,4700),(A_+3.4,4100),(B_-.9,3850),(B_+1.6,3600),(L_-1.2,3400),(L_+.9,212),(G_,204),(S_-.35,192),(S_+1.35,5.9),(S_+2.2,5.3),(O_+.05,5.),(O_+1.75,215),(DUR+2,262)])
-SYK=keys([(0,330),(.9,360),(A_+1.2,455),(B_-.8,450),(B_+1.,420),(L_-1.2,395),(L_-.1,60),(DUR+2,0)])                  # how far down the frame the storm sits, so Japan clears the words
+SYK=keys([(0,330),(.9,360),(A_+1.2,455),(B_-.8,470),(B_+1.,455),(L_-1.2,440),(L_-.1,60),(DUR+2,0)])                  # how far down the frame the storm sits, so Japan clears the words
 g=np.exp(-.5*(np.arange(-240,241)/60.)**2);g/=g.sum();SM=lambda q,w:np.convolve(np.pad(q,240,'edge'),(lambda z:z/z.sum())(np.exp(-.5*(np.arange(-240,241)/w)**2)),'valid');LV=SM(LV,45.);SYK=SM(SYK,60.)
 # ---- the explainer: one fixed place that the eye passes almost straight over, from the start of the pictures
 import threading
@@ -26,7 +26,7 @@ class Seg(threading.local):
     v='A'
     def __getitem__(s,i):return s.v
     def __setitem__(s,i,v):s.v=v
-SEG=Seg();HB=keys([(X_,22.75),(X_+1.5,23.6),(W_-.8,27.75),(W_+.9,28.5),(I_,29.0),(DUR+2,30.6)]);HB=SM(HB,48.)
+SEG=Seg();HB=keys([(X_,22.55),(C_-.5,23.45),(C_+.9,24.15),(W_-.2,27.4),(W_+.7,28.),(I_,28.75),(DUR+2,30.4)]);HB=SM(HB,40.)
 simh=lambda t:float(min(np.interp(t,tt,HR if SEG[0]=='A' else HB),T[-1]-.01))
 def hv(t):return float(np.exp(np.interp(t,tt,LV))) if SEG[0]=='A' else 300.-10*float(sm(t,X_,DUR))
 def rel_(h):return np.array([np.interp(h,T,C[:,i]) for i in(0,1)])
@@ -171,10 +171,84 @@ def flat(t,X,Y,k,scale,ss):
             if g>0:m=cover(n,xs,ys,3. if n=='s20' else 1.5)*g;s=s*(1-m)+tex(n,xs,ys,fp,seaat(sec) if n=='s10' and v<45 and abs(dt)<8 else None)*m
         m=cov*w2;out=out*(1-m)+s*m
     b=float(1-sm(np.log(v),np.log(13),np.log(48)));return grade(out,b,36*scale*ss,.42 if v>40 else .42-.22*b)
+# ---- the house scene: the same storm in three dimensions, seen from the north looking south, the wind drawn as streaks
+EX=2.3;PITCH=np.radians(33.);SX=1
+def ocam(t):
+    """Camera for the house scene: distance to the house (km) and where the house's ground sits on the screen."""
+    u=float(sm(t,X_-.1,X_+2.4));D=62+(128-62)*u-10*float(sm(t,X_+2.4,DUR));sy=1290.;b=PITCH+np.arctan((sy-H/2)/F);return D,b,D*np.sin(b),D*np.cos(b)
+def prof(r):
+    """Cloud top height (km) against distance from the eye: the mean of Himawari's own heights."""
+    p=PROF();return np.interp(r,np.arange(len(p))*2+1,p).astype(f32)
+@lru_cache(None)
+def PROF():
+    y,x=np.mgrid[0:HF.shape[0],0:HF.shape[1]].astype(f32);q=np.hypot(x*.5+HX-(EYE[0]-CR[0]),y*.5+HY-(EYE[1]-CR[1]));i=np.minimum((q/2).astype(int),199);m=np.bincount(i.ravel(),HF.ravel(),200)/np.maximum(np.bincount(i.ravel(),minlength=200),1);r=np.arange(200)*2+1.;m=np.interp(np.where(r<44,np.clip(31+(r-31)*1.75,1,r+9),r),r,m);return cv2.GaussianBlur(m.astype(f32)[None],(0,0),.8)[0]
+def opx(t,x,y,h):
+    """Screen place and depth of a point: x, y km from the house (east, south), h km up."""
+    D,b,Zc,back=ocam(t);dy=np.asarray(y)+back;dz=np.asarray(h)*EX-Zc;cp,sp=np.cos(PITCH),np.sin(PITCH);d=dy*cp-dz*sp;u=dy*sp+dz*cp;return W/2-np.asarray(x)*F/d,H/2-u*F/d,d
+def light(t):
+    """How far the eye's daylight has reached the house, 0 to 1."""
+    h=simh(t);e=EYE+rel_(h)-CR;return float(1-sm(np.hypot(*(SPOT-e)),17,27))
+def oblique(t,scale,ss):
+    SEG[0]='B';w,h=int(W*scale*ss),int(H*scale*ss);k=1/(scale*ss);X,Y=np.meshgrid((np.arange(w)+.5)*k-W/2,(np.arange(h)+.5)*k-H/2);X,Y=X.astype(f32),Y.astype(f32);D,b,Zc,back=ocam(t);cp,sp=np.cos(PITCH),np.sin(PITCH);hr=simh(t);e=EYE+rel_(hr)-CR;ex,ey=[f32(v) for v in(e-SPOT)]
+    dz=(-sp*F-Y*cp).astype(f32);dy=(cp*F-Y*sp).astype(f32);dx=-X;dz=np.minimum(dz,-F*.045)                                     # ray: east, south, up
+    dx,dy=dx/-dz,dy/-dz;hh=lambda x,y:prof(np.hypot(x-ex,y-ey));q=max(1,int(round(3*scale*ss)));a,c=dx[::q,::q],dy[::q,::q];top=17.2;N=64;done=np.zeros(a.shape,bool);A=np.full(a.shape,top,f32);B=np.zeros(a.shape,f32)
+    for i in range(1,N+1):
+        z=top*(1-i/N);s=f32(Zc-z*EX);hit=(~done)&(hh(a*s,c*s-f32(back))>=z);B[hit]=z;A[hit]=top*(1-(i-1)/N);done|=hit
+    for _ in range(7):M_=(A+B)/2;s=f32(Zc)-M_*EX;u=hh(a*s,c*s-f32(back))>=M_;B=np.where(u,M_,B);A=np.where(u,A,M_)
+    z=cv2.resize(cv2.GaussianBlur(B,(0,0),1.),(w,h),interpolation=cv2.INTER_CUBIC);s=f32(Zc)-z*EX;x,y=dx*s,dy*s-f32(back);dist=np.sqrt(x*x+(y+back)**2+(Zc-z*EX)**2)
+    r=np.hypot(x-ex,y-ey);v=himawari(hr,x+f32(SPOT[0]-0),y+f32(SPOT[1]-0)) if 0 else himawari(hr,x-ex+f32(EYE[0]-CR[0]),y-ey+f32(EYE[1]-CR[1])-z*f32(LEAN))
+    g=((np.clip(v,1300,16500)-1300)/15200)**.62;g=np.clip(g+.75*(g-cv2.GaussianBlur(g,(0,0),30*scale*ss)),0,1.1)
+    # light: a low key from the left, and the bowl's own shade
+    dr=(prof(r+1.5)-prof(r-1.5))/3*EX;nx,ny=-(x-ex)/np.maximum(r,1)*dr,-(y-ey)/np.maximum(r,1)*dr;nn=np.sqrt(nx*nx+ny*ny+1);kx,ky,kz=.62,-.30,.72;lam=np.clip((nx*kx+ny*ky+kz)/nn,0,1.2);L_=light(t);deep=np.clip(z/13,0,1);eyein=1-sm(r,24,40)
+    f=g*(.14+1.0*lam)*(.5+.5*deep)*(.50+.48*np.exp(-(np.maximum(r-36,0)/42)**2));f=f*(1+.55*L_*eyein);y_=np.clip(f,0,1);i=(y_*4095).astype(f32);R=np.stack([np.interp(i,np.arange(4096),DK[:,j]) for j in range(3)],-1).astype(f32)
+    warm=(L_*eyein*np.clip(lam*1.1,0,1)*g)[...,None];R=R*(1-.5*warm)+np.array([1.,.80,.52],f32)*warm*.46
+    fog=(sm(dist,190,520))[...,None].astype(f32);R=R*(1-fog)+np.array([.020,.050,.098],f32)*fog;return R,cv2.resize(dist,(W//4,H//4),interpolation=cv2.INTER_AREA)
+DK=np.stack([PI([0,.12,.3,.5,.72,1.],np.array(c)/255)(np.linspace(0,1,4096)) for c in([3,8,24,62,120,214],[10,26,56,104,164,232],[24,52,92,146,200,248])],-1).astype(f32)
+RS=np.random.default_rng(11);NP=1150;PA=RS.uniform(0,2*np.pi,NP);PR=RS.uniform(0,1,NP);PL=RS.uniform(0,1,NP);PV=RS.uniform(.8,1.25,NP);PH=RS.uniform(0,1,NP)
+def spd(r):return np.interp(r,[0,16,22,29,38,50,75,120,190],[0,.0,.08,.75,1.,.9,.66,.45,.3])
+def streaks(t):
+    """Wind streaks: seeded, so any frame can be drawn alone. Anticlockwise, leaning 22 degrees in, fastest in the eye wall, none in the eye. Returns x, y from the eye (east, south), radius, age."""
+    life=1.5;u=(t/life+PL);n=np.floor(u);a=u-n;g=np.modf(np.sin((np.arange(NP)+1)*12.9898+n*78.233)*43758.5453)[0];g=np.abs(g);r0=27+(PR+g)%1.*1.0*0;r0=27+125*((PR+g)%1.)**1.7;th=PA+g*6.283;K=14;o=[]
+    for j in range(K):
+        q=np.maximum(a-j*.018,0)*life;w=spd(r0)*PV*62/r0;ph=w*q;lo=np.minimum(r0,28+(r0-28)*.72);r=lo+(r0-lo)*np.exp(-np.tan(np.radians(22))*ph*1.6);an=th+ph;o.append((r*np.cos(an),-r*np.sin(an),r))
+    return o,np.sin(np.pi*np.clip(a,0,1))**.8*np.clip(spd(r0)*1.3,0,1),r0
+def drawstreaks(t,dist,proj):
+    o,al,r0=streaks(t);m=np.zeros((H,W,2),f32);lay=[np.zeros((H,W),'u1') for _ in range(4)];P_=[proj(x,y,prof(r)+.5) for x,y,r in o];X=np.stack([p[0] for p in P_]);Y=np.stack([p[1] for p in P_]);Dp=np.stack([p[2] for p in P_])
+    ok=np.ones(NP,bool)
+    if dist is not None:
+        ix=np.clip((X[0]/4).astype(int),0,dist.shape[1]-1);iy=np.clip((Y[0]/4).astype(int),0,dist.shape[0]-1);ok=(np.nan_to_num(P_[0][3])<dist[iy,ix]+5) if len(P_[0])>3 else ok
+    K=len(o)
+    for i in np.where(ok&(al>.03)&(X[0]>-200)&(X[0]<W+200)&(Y[0]>-100)&(Y[0]<H+100))[0]:
+        hot=0 if r0[i]<62 else 1;wd=1
+        for j in range(K-1):
+            c=int(255*al[i]*(1-j/(K-1))**1.3)
+            if c>4:cv2.line(lay[hot],(int(X[j,i]*16),int(Y[j,i]*16)),(int(X[j+1,i]*16),int(Y[j+1,i]*16)),c,wd+(j<4 and Dp[0,i]<150),cv2.LINE_AA,4)
+    return lay[0].astype(f32)/255,lay[1].astype(f32)/255
+def addstreaks(R,t,dist,proj,a=1.):
+    h,c=drawstreaks(t,dist,proj);rp=(.12+.88*sm(np.arange(H),500,660)).astype(f32)[:,None];h,c=h*rp,c*rp                          # faint behind the words
+    for m,col in((h,(1.,.60,.26)),(c,(.55,.80,1.))):
+        gl=cv2.GaussianBlur(m,(0,0),8)*1.1+cv2.GaussianBlur(m,(0,0),2.)*.55;q=np.array(col,f32);R=R*(1-.35*np.clip(gl,0,1)[...,None]*a);R=R+(np.clip(m,0,1)[...,None]*(q*.55+.45)*.62+gl[...,None]*q*.42)*a
+    return R
+def nproj(t):
+    c=EYE+rel_(simh(t))-CR
+    def p(x,y,h):X,Y=px(t,c[0]+x,c[1]+y,h);return X,Y,np.full(np.shape(X),100.)
+    return p
+gustk=lambda t:float(sm(t,G_-.45,G_+.25)*(1-sm(t,S_-.05,S_+.75)))
+def oproj(t):
+    e=EYE+rel_(simh(t))-CR-SPOT
+    def p(x,y,h):
+        X,Y,d=opx(t,x+e[0],y+e[1],h);D,b,Zc,back=ocam(t);return X,Y,d,np.sqrt((x+e[0])**2+(y+e[1]+back)**2+(Zc-h*EX)**2)
+    return p
+def house(t,scale=1.,ss=1.5):
+    SEG[0]='B';R,dist=oblique(t,scale,ss);R=cv2.resize(R,(W,H),interpolation=cv2.INTER_AREA if scale*ss>=1 else cv2.INTER_CUBIC);R=addstreaks(R,t,dist,oproj(t));n=np.random.default_rng(int(t*1000)).normal(0,1,R.shape[:2]).astype(f32);R=np.clip(R*255+(n*1.5)[...,None]+.5,0,255).astype('u1');return R if scale==1 else cv2.resize(R,(int(W*scale),int(H*scale)),interpolation=cv2.INTER_AREA)
 def render(t,scale=1.,ss=1.5):
-    if t<X_:SEG[0]='A';return shot(t,scale,ss)
-    if t>=X_+XF:SEG[0]='B';return shot(t,scale,ss)
-    SEG[0]='A';a=shot(t,scale,ss).astype(f32);SEG[0]='B';b=shot(t,scale,ss).astype(f32);k=f32(sm(t,X_,X_+XF));return np.clip(a*(1-k)+b*k+.5,0,255).astype('u1')
+    if t<X_:
+        SEG[0]='A';o=shot(t,scale,ss);a=gustk(t)
+        if a>0:
+            R=cv2.resize(o,(W,H),interpolation=cv2.INTER_LINEAR).astype(f32)/255;y=R.mean(-1);i=(np.clip(y*y*.80,0,1)*4095);N=np.stack([np.interp(i,np.arange(4096),DK[:,j]) for j in range(3)],-1).astype(f32);R=addstreaks(R*(1-a)+N*a,t,None,nproj(t),a);o=np.clip(R*255+.5,0,255).astype('u1');o=o if scale==1 else cv2.resize(o,(int(W*scale),int(H*scale)),interpolation=cv2.INTER_AREA)
+        return o
+    if t>=X_+XF:return house(t,scale,ss)
+    SEG[0]='A';a=shot(t,scale,ss).astype(f32);b=house(t,scale,ss).astype(f32);k=f32(sm(t,X_,X_+XF));return np.clip(a*(1-k)+b*k+.5,0,255).astype('u1')
 def shot(t,scale=1.,ss=1.5):
     v=hv(t);w,h=int(W*scale*ss),int(H*scale*ss);k=1/(scale*ss);X,Y=np.meshgrid((np.arange(w)+.5)*k-W/2,(np.arange(h)+.5)*k-H/2);X=X.astype(f32);Y=Y.astype(f32);g=wglobe(v);o=0
     if g<1:o=flat(t,X,Y,k,scale,ss)
