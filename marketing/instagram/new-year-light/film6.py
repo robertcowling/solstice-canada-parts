@@ -8,7 +8,7 @@ import film as N, film2 as M, earth2 as E2, fire
 from film import Lay, F, fade, tag, track, GL, IR, IB, INK, CREAM, PINK, SUN, smooth, HERE
 from places import P, gmt
 W, H, FPS = 1080, 1920, 30
-E2.ZGOLD = (255, 220, 168); E2.ZSEA = (244, 138, 168); E2.ZLAND, E2.ZWAT, E2.ZDAY, E2.ZLINE = .92, .70, .30, .34      # zones that have had midnight glow warm; the rest stay blue
+E2.ZGOLD = (255, 220, 168); E2.ZSEA = (255, 152, 172); E2.ZLAND, E2.ZWAT, E2.ZDAY, E2.ZLINE = .92, .78, .30, .34      # zones that have had midnight glow warm; the rest stay blue
 fire.AMBER = fire.C(255, 186, 104); fire.PAL = [(fire.CREAM, fire.ROSE), (fire.GOLD, fire.ROSE), (fire.LILAC, fire.CREAM), (fire.CREAM, fire.LILAC), (fire.CREAM, fire.ROSE), (fire.LILAC, fire.ROSE)]      # two clear colours in every shell, never plain orange
 fire.KIND = ["peony", "chrys", "peony", "ring", "chrys", "peony", "chrys"]
 K = json.load(open(os.path.join(HERE, "voice/v6/marks.json"))); a = lambda n, d=0.: K[n][0] + d; z = lambda n, d=0.: K[n][1] + d
@@ -77,10 +77,9 @@ def globe(t):
     for q in Q:
         x, y, _ = xy(q["lo"], q["la"])
         if al[q["n"]] > .01: L.d.line([(x, y), (x + q["off"][0], y + q["off"][1])], fill=CREAM + (int(255 * al[q["n"]]),), width=3)
-    k = fade(t, v("chi", 24.9), v("chi", 27.9), .5, .5)                                                     # China's five natural zones, until it lights as one
-    if k > 0:
-        for lo, p0, p1 in ((82.5, 29.5, 46), (97.5, 23, 42), (112.5, 22.5, 44), (127.5, 42, 50.5)):
-            pts = [xy(lo, q)[:2] for q in np.linspace(p0, p0 + (p1 - p0) * float(smooth(t, v("chi", 24.9), v("chi", 25.9))), 24)]; L.d.line(pts, fill=(214, 40, 108, int(255 * k)), width=7, joint="curve")
+    for i, (lo, la) in enumerate(((77, 38.6), (90, 34.5), (105, 31.5), (117.5, 30.5), (130, 46.8))):         # China's five natural zones, counted, until it lights as one
+        k = fade(t, v("chi", 25.3) + i * .22, v("chi", 27.75), .25, .3)
+        if k > .01: x, y, _ = xy(lo, la); N_ = Lay(); N_.d.ellipse((x - 33, y - 33, x + 33, y + 33), fill=(214, 40, 108), outline=CREAM, width=4); N_.text((x, y), str(i + 1), IB, 40, CREAM); N_.put(im, k)
     L.put(im, 1)
     for q in Q:
         if al[q["n"]] < .01: continue
@@ -88,7 +87,7 @@ def globe(t):
     tag(im, xy, (-157.4, 1.9), (-150, 250), "Kiritimati, Kiribati", "midnight (10:00 GMT)", fade(t, v("kir", 8.0), a("west", 1.2)))
     k = fade(t, a("west", .2), END + .1, .5, .4)
     if k > 0:
-        h = clock(t); m = int(h * 6 + .02) * 10; s = f"{m // 60 % 24:02d}:{m % 60:02d}"; L = Lay(); x = 278
+        h = clock(t); m = int(h * 12 + .02) * 5 if 17.9 < h < 18.7 else int(h * 6 + .02) * 10; s = f"{m // 60 % 24:02d}:{m % 60:02d}"; L = Lay(); x = 278
         for ch in s: w = 50 if ch == ":" else 98; L.text((x + w / 2, 300), ch, GL, 168); x += w
         L.text((x + 22, 330), "GMT", IB, 50, a="lm"); L.text((540, 430), "New Year's Eve" if m < 1440 else "1 January 2027", IB, 44, (214, 40, 108) if m >= 1440 else INK); L.put(im, k)
     L = Lay(); [L.text((540, 277 + i * 128), s, GL, 138) for i, s in enumerate(["2027 starts", "at 10am"])]; L.text((540, 494), "in London, on New Year's Eve", IB, 40); L.put(im, fade(t, -1, a("west", .1), .3, .4)); return im
