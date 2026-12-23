@@ -45,10 +45,15 @@ bpy.ops.wm.read_factory_settings(use_empty=True);S=bpy.context.scene;MOV=[]
 def link(o):S.collection.objects.link(o);return o
 def imp(p):
     old=set(bpy.data.objects);bpy.ops.import_scene.gltf(filepath=p);bpy.context.view_layer.update();return [o for o in bpy.data.objects if o not in old]
+def mem():
+    try:
+        import resource;return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1e6,2)
+    except ImportError:return -1
+LITE=os.environ.get('YARD_LITE')
 def drop(O):
-    import gc,resource
+    import gc
     for m in {o.data for o in O}:bpy.data.meshes.remove(m)      # takes its objects with it
-    gc.collect();print('memory GB',round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1e6,2),flush=True)
+    gc.collect();print('memory GB',mem(),flush=True)
 def leafy(m,k=.38):
     nt=m.node_tree;p=next((n for n in nt.nodes if n.type=='BSDF_PRINCIPLED'),None)
     if p is None or not p.inputs['Alpha'].is_linked or not p.inputs['Base Color'].is_linked:return
@@ -101,14 +106,14 @@ def mix(f,a,b,mode='MIX'):
     return x.outputs[2]
 def noise(sc,lo,hi,det=4):
     n=nt.nodes.new('ShaderNodeTexNoise');n.inputs['Scale'].default_value=sc;n.inputs['Detail'].default_value=det;nt.links.new(geo.outputs['Position'],n.inputs['Vector']);r=nt.nodes.new('ShaderNodeMapRange');r.inputs[1].default_value=lo;r.inputs[2].default_value=hi;nt.links.new(n.outputs[0],r.inputs[0]);return r.outputs[0]
-gc=mix(.80,T('leafy_grass','Diffuse',.45,'sRGB'),(.040,.062,.016,1));vo=nt.nodes.new('ShaderNodeTexVoronoi');vo.inputs['Scale'].default_value=.0065;nt.links.new(geo.outputs['Position'],vo.inputs['Vector']);hs=nt.nodes.new('ShaderNodeSeparateColor');nt.links.new(vo.outputs['Color'],hs.inputs[0])
-fields=mix(hs.outputs[0],(.075,.125,.035,1),(.20,.21,.075,1));sx=nt.nodes.new('ShaderNodeSeparateXYZ');nt.links.new(geo.outputs['Position'],sx.inputs[0]);fr=nt.nodes.new('ShaderNodeMapRange');fr.inputs[1].default_value=45;fr.inputs[2].default_value=140;nt.links.new(sx.outputs[1],fr.inputs[0]);gc=mix(fr.outputs[0],gc,fields)
+gc=mix(.90,T('leafy_grass','Diffuse',.45,'sRGB'),(.017,.027,.007,1));vo=nt.nodes.new('ShaderNodeTexVoronoi');vo.inputs['Scale'].default_value=.0065;nt.links.new(geo.outputs['Position'],vo.inputs['Vector']);hs=nt.nodes.new('ShaderNodeSeparateColor');nt.links.new(vo.outputs['Color'],hs.inputs[0])
+fields=mix(hs.outputs[0],(.050,.090,.022,1),(.13,.145,.045,1));sx=nt.nodes.new('ShaderNodeSeparateXYZ');nt.links.new(geo.outputs['Position'],sx.inputs[0]);fr=nt.nodes.new('ShaderNodeMapRange');fr.inputs[1].default_value=45;fr.inputs[2].default_value=140;nt.links.new(sx.outputs[1],fr.inputs[0]);gc=mix(fr.outputs[0],gc,fields)
 # gravel path from the porch towards the camera
 PX,PY=PO.location.x,PO.location.y
 def path_x(y):return PX+(y-PY)*-.12+.9*np.sin((y-PY)*.13)
 va=GR.data.color_attributes.new('path','FLOAT_COLOR','POINT');g=pts(GR.data);d=np.abs(g[:,0]-path_x(g[:,1]));w=np.clip((.86-d)/.40,0,1)*(g[:,1]<PY+.5);va.data.foreach_set('color',np.repeat(w[:,None],4,1).astype(np.float32).ravel())
 at=nt.nodes.new('ShaderNodeAttribute');at.attribute_name='path';ms=nt.nodes.new('ShaderNodeMath');ms.operation='SUBTRACT';nt.links.new(at.outputs['Fac'],ms.inputs[0]);nt.links.new(noise(2.2,.9,.1),ms.inputs[1]);ms.inputs[1].default_value=.3
-mr=nt.nodes.new('ShaderNodeMapRange');mr.inputs[1].default_value=.0;mr.inputs[2].default_value=.25;nt.links.new(ms.outputs[0],mr.inputs[0]);gc=mix(mr.outputs[0],gc,mix(.55,T('gravel_floor_02','Diffuse',.5,'sRGB'),(.10,.085,.065,1)));nt.links.new(gc,p.inputs['Base Color'])
+mr=nt.nodes.new('ShaderNodeMapRange');mr.inputs[1].default_value=.0;mr.inputs[2].default_value=.25;nt.links.new(ms.outputs[0],mr.inputs[0]);gc=mix(mr.outputs[0],gc,mix(.62,T('gravel_floor_02','Diffuse',.5,'sRGB'),(.045,.038,.030,1)));nt.links.new(gc,p.inputs['Base Color'])
 rr=nt.nodes.new('ShaderNodeMapRange');rr.inputs['To Min'].default_value=.8;rr.inputs['To Max'].default_value=.34;nt.links.new(mr.outputs[0],rr.inputs[0]);nt.links.new(rr.outputs[0],p.inputs['Roughness']);nm=nt.nodes.new('ShaderNodeNormalMap');nm.inputs[0].default_value=.8;nt.links.new(T('leafy_grass','nor_gl',.45,'Non-Color'),nm.inputs[1]);nt.links.new(nm.outputs[0],p.inputs['Normal'])
 # --- plants that lean with the wind. Each mesh keeps its resting shape; every frame it is pushed over, more the higher up it is
 def sway(me,z0,top,lean,flut,ph,hard=1.7):
@@ -126,7 +131,7 @@ def tree(n,x,y,H_,rot,lean,ph,res='1k',copies=()):
             q=link(bpy.data.objects.new(n,me));q.location=(X,Y,float(hill(np.array(X*1.),np.array(Y*1.)))-.3);q.scale=(sc,sc,sc)
     drop(O)
 far=lambda n,a,b,s:[(float(rng.uniform(-.42,.42)*Y),float(Y),float(rng.uniform(.8,1.3)*s)) for Y in rng.uniform(a,b,n)]
-tree('island_tree_01',10.2,5.0,12.5,.8,.34,.3,copies=far(38,110,640,1.0)+[(-19,33,.85),(5,70,.9)]);tree('tree_small_02',-10.6,6.0,12.0,2.1,.46,1.9,copies=far(38,90,640,1.05)+[(17.5,24,.9)])
+if not LITE:tree('island_tree_01',10.2,5.0,12.5,.8,.34,.3,copies=far(38,110,640,1.0)+[(-19,33,.85),(5,70,.9)]);tree('tree_small_02',-10.6,6.0,12.0,2.1,.46,1.9,copies=far(38,90,640,1.05)+[(17.5,24,.9)])
 def clumps(n,res,hgt,spots,lean,sc,rots=5):
     O=[o for o in imp(haven(n,res)) if o.type=='MESH'];B=[]
     for o in O:
@@ -153,15 +158,16 @@ def lawn(n,hgt,spots,lean,V=8,per=46,rad=.42):
         nt=m.node_tree
         for q in [q for q in nt.nodes if q.type in('BSDF_PRINCIPLED','BSDF_TRANSLUCENT')]:
             i=q.inputs[0]
-            if i.is_linked:s_=i.links[0].from_socket;h_=nt.nodes.new('ShaderNodeHueSaturation');h_.inputs['Hue'].default_value=.478;h_.inputs['Saturation'].default_value=1.0;h_.inputs['Value'].default_value=1.75;nt.links.new(s_,h_.inputs['Color']);nt.links.new(h_.outputs[0],i)
+            if i.is_linked:s_=i.links[0].from_socket;h_=nt.nodes.new('ShaderNodeHueSaturation');h_.inputs['Hue'].default_value=.488;h_.inputs['Saturation'].default_value=1.0;h_.inputs['Value'].default_value=3.1;nt.links.new(s_,h_.inputs['Color']);nt.links.new(h_.outputs[0],i)
             if q.type=='BSDF_PRINCIPLED':q.inputs['Roughness'].default_value=.42
+    keep={m.name for m,_ in pcs}|{b.name for b,*_ in MOV}
     for k in range(V):
-        ob=[]
+        ob=[];keep|={b.name for b in B}
         for _ in range(per):
-            me,h=pcs[rng.integers(len(pcs))];a,q=rng.uniform(0,6.283),rad*math.sqrt(rng.random());f=hgt/top*rng.uniform(.75,1.3);o=bpy.data.objects.new('b',me);link(o);o.matrix_world=Matrix.Translation((q*math.cos(a),q*math.sin(a),0)) @ Matrix.Rotation(rng.uniform(0,6.283),4,'Z') @ Matrix.Scale(f,4);ob.append(o)
+            me,h=pcs[rng.integers(len(pcs))];a,q=rng.uniform(0,6.283),rad*math.sqrt(rng.random());f=hgt/top*rng.uniform(.75,1.3);o=bpy.data.objects.new('b',me.copy());link(o);o.matrix_world=Matrix.Translation((q*math.cos(a),q*math.sin(a),0)) @ Matrix.Rotation(rng.uniform(0,6.283),4,'Z') @ Matrix.Scale(f,4);ob.append(o)
         bpy.context.view_layer.update()
         with bpy.context.temp_override(active_object=ob[0],object=ob[0],selected_objects=ob,selected_editable_objects=ob):bpy.ops.object.join()
-        me=ob[0].data.copy();me.transform(ob[0].matrix_world);od=ob[0].data;bpy.data.objects.remove(ob[0]);bpy.data.meshes.remove(od) if od.users==0 else None;sway(me,0,hgt,lean,.012,k*1.3,1.4);B.append(me)
+        me=ob[0].data.copy();me.transform(ob[0].matrix_world);bpy.data.meshes.remove(ob[0].data);[bpy.data.meshes.remove(z) for z in list(bpy.data.meshes) if z.users==0 and z is not me and z.name not in keep];sway(me,0,hgt,lean,.012,k*1.3,1.4);B.append(me)
     Z=hill(spots[:,0],spots[:,1])
     for (x,y),z,i in zip(spots,Z,rng.integers(0,V,len(spots))):q=link(bpy.data.objects.new(n,B[i]));q.location=(x,y,z-.015);r=rng.uniform(.75,1.2);q.scale=(r,r,r*rng.uniform(.7,1.15))
     drop(O)
@@ -177,7 +183,7 @@ ei=bpy.data.images.new('eye',512,256,float_buffer=True,is_data=True);ei.pixels.f
 sl=bpy.data.lights.new('sun','SUN');sl.color=(1,.90,.74);sl.angle=.012;SU=link(bpy.data.objects.new('sun',sl));d=Vector((-.80,-.42,.74)).normalized();SU.rotation_euler=d.to_track_quat('Z','Y').to_euler()
 cd=bpy.data.cameras.new('c');CA=link(bpy.data.objects.new('c',cd));S.camera=CA;CA.rotation_euler=(math.pi/2,0,0);cd.sensor_fit='HORIZONTAL';cd.sensor_width=36;cd.lens=36*f_px;cd.shift_y=(HOR-.5)*1920/1080;cd.clip_end=4000
 if __name__=='__main__':
-    out,W,N=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]);os.makedirs(out,exist_ok=True);import time
+    out,W,N=os.path.abspath(sys.argv[1]),int(sys.argv[2]),int(sys.argv[3]);os.makedirs(out,exist_ok=True);import time
     S.render.engine='CYCLES';S.cycles.samples=N;S.cycles.use_adaptive_sampling=True;S.cycles.adaptive_threshold=.03;S.cycles.use_denoising=True;S.cycles.max_bounces=6;S.cycles.transparent_max_bounces=24;S.cycles.sample_clamp_indirect=4;S.render.use_persistent_data=True;S.render.film_transparent=True;S.render.resolution_x=W;S.render.resolution_y=W*16//9
     S.view_layers[0].use_pass_z=True;I=S.render.image_settings
     try:I.media_type='MULTI_LAYER_IMAGE'
@@ -186,4 +192,4 @@ if __name__=='__main__':
     for t in map(float,sys.argv[4:]):
         k=time.time();L=light(t);blow(t);CA.location=camera(t);wm.inputs[0].default_value=L;sl.energy=8.5*L;lp.energy=60*(1-.85*L)
         for g in GLOW:g.default_value=1.9*(1-L)+.02
-        S.cycles.seed=int(t*30);S.render.filepath=os.path.join(out,f'y{t:06.2f}.exr');bpy.ops.render.render(write_still=True);print('FRAME',t,'light',round(L,2),'wind',round(wind(t),2),'peak GB',round(__import__('resource').getrusage(0).ru_maxrss/1e6,1),round(time.time()-k,1),'s',flush=True)
+        S.cycles.seed=int(t*30);S.render.filepath=os.path.join(out,f'y{t:06.2f}.exr');bpy.ops.render.render(write_still=True);print('FRAME',t,'light',round(L,2),'wind',round(wind(t),2),'peak GB',mem(),round(time.time()-k,1),'s',flush=True)
