@@ -21,12 +21,12 @@ clock = track([(0, 9.93), (.9, 10.0), (z("kir"), 10.12), (a("west", .6), 10.5), 
                (z("spa", .4), 23.4), (z("uk", -.15), 24.0), (z("uk", 1.6), 25.6), (a("nyc", .2), 29.0), (z("nyc", 1.4), 31.7), (a("last", 2.0), 35.0), (SAM + 1, 35.05), (DUR, 35.1)])
 _g = np.arange(-6, DUR + 6, 1 / 30)
 def glide(keys, s): q = track([(-6, keys[0][1])] + keys + [(DUR + 6, keys[-1][1])]); v = gaussian_filter1d(np.array([q(x) for x in _g]), s * 30); return lambda t: float(np.interp(t, _g, v))
-lon_ = glide([(0, 203), (z("kir"), 193), (z("west"), 176), (z("west", 2.4), 150), (a("jap", 2.2), 124), (a("ind", 2.2), 76), (z("ind", 1.8), 36), (a("spa", 1.8), 4), (z("uk", .3), -14), (z("nyc", -.4), -72), (a("last", 2.6), -146), (SAM + 1.5, -172)], 1.5)
+lon_ = glide([(0, 203), (z("kir"), 193), (z("west"), 176), (z("west", 2.4), 150), (a("jap", 2.2), 124), (a("ind", 2.2), 76), (z("ind", 1.8), 36), (a("spa", 1.8), 4), (z("uk", .3), -15), (z("nyc", -.4), -70), (a("last", 2.6), -135), (SAM - 1.4, -168), (SAM + 1.5, -172)], 1.5)
 lat_ = glide([(0, 0), (z("kir"), -2), (z("west", 2.2), -12), (a("jap", 2.2), 18), (a("ind", 2.2), 14), (z("ind", 1.8), 6), (a("spa", 1.8), 30), (z("uk", .5), 36), (z("nyc"), 24), (a("last", 3.0), 2), (SAM + 1, -6)], 1.8)
 rad_ = glide([(0, 452), (z('kir'), 462), (z('west', 1), 496), (DUR, 496)], 1.5)
 def zones(t):
     def f(mid):
-        T0 = N.cached("reach", lambda: np.array([reach(m) if m >= 10 else 999. for m in mid])); q = t - T0; on = np.clip(q / 1.1, 0, 1); on = on * on * (3 - 2 * on); return on, np.where(q > 0, np.clip(q / .3, 0, 1) * np.exp(-np.clip(q, 0, None) / .9) * .6, 0), 1.
+        T0 = N.cached("reach", lambda: np.array([reach(min(m, 35.0)) if m >= 10 else 999. for m in mid])); q = t - T0; on = np.clip(q / 1.1, 0, 1); on = on * on * (3 - 2 * on); return on, np.where(q > 0, np.clip(q / .3, 0, 1) * np.exp(-np.clip(q, 0, None) / .9) * .6, 0), 1.
     return f
 def reach(h): return next((x for x in np.arange(0, SAM + 1, 1 / 60) if clock(x) >= h - 1e-3), 999.)
 def proj(t, lo, la):
@@ -71,9 +71,13 @@ def globe(t):
             if p[2] > 0 and q[2] > 0: L.d.line([p[:2], q[:2]], fill=(255, 246, 226, 235), width=6)
         g = L.im.filter(ImageFilter.GaussianBlur(14)); g.alpha_composite(L.im.filter(ImageFilter.GaussianBlur(1.6))); L.im = g; L.put(im, al)
     Q = N.cached("plan", plan); im = glint(im, [xy(q["lo"], q["la"])[:2] + (t - q["t0"],) for q in Q if xy(q["lo"], q["la"])[2] > .2]); sh = []
-    x, y, _ = xy(-157.4, 1.9); sh += fire.show(x - 10, y - 40, t, .15, 4, 200, 8, .55, .95) + fire.show(x - 10, y - 40, t, z("kir", -1.0), 9, 200, 6, .5, .95)      # only a few displays, big, and over dark sea
-    for lo, la, dx, dy, t0, sd, r_, n in ((151.2, -33.9, 190, -30, z("west", 1.6), 12, 135, 5), (-.13, 51.5, -235, 330, z("uk", -.1), 9, 165, 7)): x, y, q = xy(lo, la); sh += fire.show(x + dx, y + dy, t, t0, sd, r_, n, .45, .9) if q > .2 else []
-    im = fire.fireworks(im, sh, (540, 1000, R0)); al = {q["n"]: fade(t, q["t0"], q["t1"] + .3, .35, .45) for q in Q}; L = Lay()
+    x, y, _ = xy(-157.4, 1.9); sh += fire.show(x - 10, y - 40, t, .15, 4, 200, 8, .55, .95) + fire.show(x - 10, y - 40, t, z("kir", -1.0), 9, 180, 4, .45, .8)      # only a few displays, big, and over dark sea
+    for lo, la, dx, dy, t0, sd, r_, n in ((151.2, -33.9, 190, -30, z("west", 1.6), 12, 135, 3), (-.13, 51.5, -300, 350, z("uk", -.1), 9, 165, 4)): x, y, q = xy(lo, la); sh += fire.show(x + dx, y + dy, t, t0, sd, r_, n, .45, .55 if n == 4 else .8) if q > .2 else []
+    def inside(q):                                                                                          # every burst stays wholly on the globe
+        X, Y, A, S, r_, kd = q; d = math.hypot(X - 540, Y - 1000); m = R0 - r_ * 1.12; k = min(1, m / max(d, 1)); return 540 + (X - 540) * k, 1000 + (Y - 1000) * k, A, S, r_, kd
+    was = np.asarray(im.convert("RGB"), np.float32); im = fire.fireworks(im, [inside(q) for q in sh], (540, 1000, R0))
+    if sh: Y, X = np.mgrid[0:H, 0:W].astype(np.float32); k = np.clip((R0 - np.hypot(X - 540, Y - 1000)) / 10, 0, 1)[..., None]; im = Image.fromarray((was * (1 - k) + np.asarray(im.convert("RGB"), np.float32) * k).astype(np.uint8)).convert("RGBA")
+    al = {q["n"]: fade(t, q["t0"], q["t1"] + .3, .35, .45) for q in Q}; L = Lay()
     for q in Q:
         x, y, _ = xy(q["lo"], q["la"])
         if al[q["n"]] > .01: L.d.line([(x, y), (x + q["off"][0], y + q["off"][1])], fill=CREAM + (int(255 * al[q["n"]]),), width=3)
@@ -86,7 +90,7 @@ def globe(t):
     if k > 0:
         h = clock(t); m = int(h * 6 + .02) * 10; s = f"{m // 60 % 24:02d}:{m % 60:02d}"; L = Lay(); x = 278
         for ch in s: w = 50 if ch == ":" else 98; L.text((x + w / 2, 300), ch, GL, 168); x += w
-        L.text((x + 22, 330), "GMT", IB, 50, a="lm"); L.text((540, 430), "New Year's Eve" if h < 23.99 else "1 January 2027", IB, 44, (214, 40, 108) if h >= 23.99 else INK); L.put(im, k)
+        L.text((x + 22, 330), "GMT", IB, 50, a="lm"); L.text((540, 430), "New Year's Eve" if m < 1440 else "1 January 2027", IB, 44, (214, 40, 108) if m >= 1440 else INK); L.put(im, k)
     L = Lay(); [L.text((540, 277 + i * 128), s, GL, 138) for i, s in enumerate(["2027 starts", "at 10am"])]; L.text((540, 494), "on New Year's Eve, UK time", IB, 40); L.put(im, fade(t, -1, a("west", .1), .3, .4)); return im
 def samoa(t):
     o = t - OFF; im, xy = E2.earth(t, -171.55 + .05 * smooth(t, SAM - 1, END + 1), -13.80, 16800 * (1 + .08 * (t - SAM) / (END - SAM)), M.clock(max(o, 46.0)), fine=(("samoa_z9", 700),)); im = M.samoa(im, xy, o)       # hardly moves
