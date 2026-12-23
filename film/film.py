@@ -23,10 +23,10 @@ def rise(t):
     """54.6 to 60.6 s: back up again to the whole Earth"""
     u = min(max((t - 54.6) / 6.0, 0), 1); k = .22 * u + .78 * e3(u); k = 1 - k; return math.exp(math.log(3.0) * (1 - k) + math.log(NEAR) * k), k
 def path(t): return fall(t) if t < 30 else rise(t)
-def globecam(t): d, k = path(t); m = e3(k / .62); s = 1 if t < 30 else -.8; return E.look(9.6 + 1.5 * (1 - m), -71.5 - 21 * s * (1 - m), d, roll=9 * s * (1 - m), cy=1010 - 10 * m)
+def globecam(t): d, k = path(t); m = e3(k / .62); s = 1 if t < 30 else .9; return E.look(9.6 + 1.5 * (1 - m), -71.5 - 21 * s * (1 - m), d, roll=9 * s * (1 - m), cy=1010 - 10 * m)
 def landcam(t): d, k = path(t); x, y = G.km(9.6, -71.5); return G.cam(x, y - 2, d * 6371 * .847, 0, 89.8, 42, .5208)
 def globe(t, sc=1.):
-    d, k = path(t); h = hour(t); g = float(sm(-math.log(d), -math.log(.150), -math.log(.112))); im = 0
+    d, k = path(t); h = hour(t); g = float(sm(-math.log(d), -math.log(.185), -math.log(.135))); im = 0
     if g < 1: im = G.finish(E.render(globecam(t), h, t, sc, cl=float(sm(math.log(d), math.log(.20), math.log(.62)))), t, sc).astype(f32) * (1 - g)
     if g > 0: im = im + basemap(landcam(t), t, sc, [(p, q, float(e), z, i) for p, q, e, z, i in L.lapse(t, hour, zheroes(t > 30))], lk=.72).astype(f32) * g
     return np.clip(im, 0, 255).astype(np.uint8)
@@ -58,7 +58,7 @@ def basin(t, sc=1.):
     c = basincam(t); n = e3((t - 32.6) / 2.6); w = G.wind(e3((t - 34.3) / 1.6), t - 33.0) if t > 34.3 else None; return G.finish(G.render(c, night=n * .96, sc=sc, t=t, wind=w, haze=.62), t, sc, expo=1 - .16 * (1 - n))
 def out(t, sc=1.):
     """Night, gliding away north over the lit coast and out to sea, the lake still flashing behind."""
-    u = (t - 46.5) / 4.5; k = .55 * u + .45 * e3(u); c = G.cam(4 - 10 * k, 150 + 150 * k, 150 - 62 * k, 183 - 3 * k, 45 - 19 * k); it = [(a, b, e * 2.4, z * 1.25, i) for a, b, e, z, i in L.lapse(t, hour, oheroes())]; return basemap(c, t, sc, it, .80)
+    u = (t - 46.5) / 4.5; k = .55 * u + .45 * e3(u); c = G.cam(4 - 10 * k, 150 + 150 * k, 150 - 62 * k, 183 - 3 * k, 45 - 19 * k); it = [(a, b, e * (1.5 if i is not None else 1.2), z * 1.5, None) for a, b, e, z, i in L.lapse(t, hour, oheroes())]; return basemap(c, t, sc, it, .80, L.marks(t, hour, -1), .95)
 @lru_cache(None)
 def oheroes(): return L.heroes(46.5, 50.9, hour, 7.0, 9)
 def raw(t, sc=1.):
@@ -78,10 +78,9 @@ if __name__ == "__main__":
     if a[0] == "--part":
         cv2.setNumThreads(1)      # before any drawing: a fork after OpenCV has started its own threads hangs for ever
         import imageio_ffmpeg; from multiprocessing import Pool
-        i, n = int(a[1]), int(a[2]); cost = np.cumsum([12 if 4.46 <= f / FPS < 9.9 else 11 if 14.98 <= f / FPS < 28.45 else 16 if 28.45 <= f / FPS < 41.35 else 3 for f in range(N)]); part = np.minimum((cost - 1) * n // cost[-1], n - 1); fr = [int(f) for f in np.flatnonzero(part == i)]; ts = [f / FPS for f in fr]
-        if any(4.46 <= t < 9.9 or 14.98 <= t < 41.35 for t in ts): [getattr(G, k)() for k in ("dem", "water", "base", "lights", "lightb", "demw", "shw", "seaw", "colour", "wide")]; G.shade(245, 24); G.shade(120, 38)
+        i, n = int(a[1]), int(a[2]); cost = np.cumsum([16 if t < 11.3 or t >= 54.6 else 11 if 14.98 <= t < 28.45 else 16 if 28.45 <= t < 41.35 else 14 if 46.5 <= t < 51 else 4 for t in (f / FPS for f in range(N))]); part = np.minimum((cost - 1) * n // cost[-1], n - 1); fr = [int(f) for f in np.flatnonzero(part == i)]; ts = [f / FPS for f in fr]
+        if any(t < 11.3 or 14.98 <= t < 41.35 or 46.5 <= t < 51 or t >= 54.6 for t in ts): [getattr(G, k)() for k in ("dem", "water", "base", "lights", "lightb", "demw", "shw", "seaw", "colour", "wide")]; G.shade(245, 24); G.shade(120, 38)
         if any(34.3 < t < 41.35 for t in ts): G.threads()
-        if any(4.46 <= t < 9.9 for t in ts): S.puffs()
         p = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "1080x1920", "-r", "30", "-i", "-", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:v", "libx264", "-preset", "medium", "-crf", "13", "-pix_fmt", "yuv420p", f"{OUTD}/p{i:02d}.mp4"], stdin=subprocess.PIPE)
         with Pool(min(3, os.cpu_count())) as P:
             it = P.imap(job, [(t, 1.) for t in ts])

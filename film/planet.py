@@ -25,7 +25,7 @@ def at(m, lon, lat): q = 22; return cv2.remap(m, ((lon + 152) * q - .5).astype(f
 def sky():
     """stars: many faint, a few bright, true star colours; and a faint band of the Milky Way"""
     g = np.random.default_rng(11); n = 34000; v = g.normal(size=(n, 3)); v /= np.linalg.norm(v, axis=1)[:, None]; ax = np.array([.55, -.35, .76]); ax /= np.linalg.norm(ax); b = np.abs(v @ ax); keep = g.random(n) < .30 + .70 * np.exp(-(b / .20) ** 2); v = v[keep]; m = .040 * g.random(len(v)) ** (-1 / 1.55); T = g.random(len(v))
-    col = np.where((T < .62)[:, None], A(.92, .96, 1.08), np.where((T < .84)[:, None], A(.74, .87, 1.28), A(1.22, .95, .68))); return v, np.minimum(m, 2.6).astype(f32), col.astype(f32), ax
+    col = np.where((T < .62)[:, None], A(.98, 1.0, 1.02), np.where((T < .84)[:, None], A(.84, .96, 1.10), A(1.22, .95, .68))); return v, np.minimum(m, 2.6).astype(f32), col.astype(f32), ax
 def stars(cam, T, sc):
     c, R, U, F, f, cy = cam; v, m, col, ax = sky(); z = v @ F; k = z > .3; x, y = (W / 2 + f * (v[k] @ R) / z[k]) * sc, (cy - f * (v[k] @ U) / z[k]) * sc; w, h = int(W * sc), int(H * sc); ok = (x > 2) & (x < w - 3) & (y > 2) & (y < h - 3); x, y, mm, cc = x[ok], y[ok], m[k][ok], col[k][ok]; i = np.flatnonzero(k)[ok]; mm = mm * (1 + .16 * np.sin(T * (1.3 + i % 7 * .33) + i)); im, big = np.zeros((h, w, 3), f32), np.zeros((h, w, 3), f32); xi, yi = x.astype(int), y.astype(int); fx, fy = x - xi, y - yi
     for ox, oy, ww in ((0, 0, (1 - fx) * (1 - fy)), (1, 0, fx * (1 - fy)), (0, 1, (1 - fx) * fy), (1, 1, fx * fy)): np.add.at(im, (yi + oy, xi + ox), (mm * ww)[:, None] * cc); np.add.at(big, (yi + oy, xi + ox), (np.maximum(mm - .30, 0) * ww)[:, None] * cc)
@@ -55,11 +55,11 @@ def render(cam, h, T, sc=1., SS=1.4, cl=1., lk=1.):
     moon = np.clip(sum(N[i] * MOON[i] for i in range(3)), 0, 1).astype(f32)[..., None]; hv = [MOON[i] - d[i] for i in range(3)]; hn = np.sqrt(sum(a * a for a in hv)); gl = np.clip(sum(hv[i] * N[i] for i in range(3)) / hn, 0, 1).astype(f32)[..., None]
     nland = (g + .012) * A(.20, .30, .42) * (.34 + .80 * sh) * (.55 + .60 * moon); nsea = (A(.0045, .0150, .0300) * (1 - dep) + A(.0016, .0058, .0150) * dep) * (.7 + .5 * moon) + (gl ** 26) * A(.010, .015, .021); gnd = nland * land + nsea * (1 - land)
     dcol = (g * 1.15 * land + (A(.020, .105, .160) * (1 - dep) + A(.010, .045, .105) * dep) * (1 - land)) * np.clip(mu * 2.2 + .10, 0, 1)[..., None]; gnd = gnd * (1 - day) + dcol * day
-    C = at(cloud(int(round(h * 240))), lon, lat); vis = sm(cv_, .05, .22); al = (C[..., 0] * .90 * vis * cl)[..., None]; rel = (1 + .95 * C[..., 1:2]); top = np.clip(C[..., 2:3], 0, 1.1)
+    C = at(cloud(int(round(h * 240))), lon, lat); vis = sm(cv_, .05, .22) * sm(np.minimum(lon + 152, 2 - lon), .5, 12); al = (C[..., 0] * .90 * vis * cl)[..., None]; rel = (1 + .95 * C[..., 1:2]); top = np.clip(C[..., 2:3], 0, 1.1)
     f1, f2 = flashes(cam, h, T, sc * SS, w, hh); lt = lt * (1 - day[..., 0]); bl = cv2.GaussianBlur(lt.astype(f32), (0, 0), 2.6 * sc * SS); city = (lt[..., None] * A(1.7, 1.02, .46) * 1.25 + bl[..., None] * A(.60, .30, .11)) * lk; gnd = gnd + city * (1 - al * .82)
     ccol = (A(.030, .040, .056) + A(.105, .132, .168) * top ** 1.3) * rel * (.35 + .85 * moon) * (1 - day) + (A(1.0, .98, .95) * (.35 + .65 * top) * rel * np.clip(mu * 2.6 + .06, 0, 1)[..., None]) * day + A(1.3, .46, .16) * tw * .30 * (.3 + .7 * top) * rel; gnd = gnd * (1 - al) + ccol * al
     # lightning inside the cloud: it lights the cloud's own shape
-    gnd = gnd + f2[..., None] * A(.26, .38, .56) * (.28 + .9 * top * rel) * (.4 + .6 * cl) + f1[..., None] * A(1.05, 1.20, 1.45) * (.35 + .6 * top)
+    gnd = gnd + f2[..., None] * A(.26, .38, .56) * (.28 + .9 * top * rel) * (.4 + .6 * cl) + f1[..., None] * float(.25 + .75 * sm(dist, .15, .7)) * A(1.05, 1.20, 1.45) * (.35 + .6 * top)
     # air over the ground, thicker toward the edge, blue by night and gold at the sunset line
     am = 1 - np.exp(-.026 / np.maximum(cv_, .03))[..., None]; gnd = gnd * (1 - am * .75) + (A(.010, .030, .068) * (1 - day) + A(.26, .48, .90) * day * np.clip(mu * 2.5 + .15, 0, 1)[..., None] + A(.85, .34, .12) * tw * .55) * am; aa = np.clip((1 - per) * f / nr * sc * SS / max(math.sqrt(cc - 1), .05) + .5, 0, 1)[..., None] * (b < 0)[..., None]; out = gnd * aa + out * (1 - aa)
     return cv2.resize(out.astype(f32), (int(W * sc), int(H * sc)), interpolation=cv2.INTER_AREA)
