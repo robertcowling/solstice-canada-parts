@@ -1,0 +1,33 @@
+{
+ "places": {
+  "Edinburgh": [
+   55.9521,
+   -3.1965
+  ],
+  "Moscow": [
+   55.7558,
+   37.6173
+  ],
+  "Nain": [
+   56.5422,
+   -61.6928
+  ],
+  "FortSevern": [
+   55.99,
+   -87.63
+  ],
+  "Krasnoyarsk": [
+   56.0184,
+   92.8672
+  ]
+ },
+ "december_mean_c": {
+  "Edinburgh": 4.09,
+  "Moscow": -5.2,
+  "Nain": -11.8,
+  "FortSevern": -18.53,
+  "Krasnoyarsk": -14.3,
+  "source": "Open-Meteo historical archive, ERA5 family, 1991-2020"
+ },
+ "edinburgh_north_of_moscow_km": 21.828560000000092
+}
