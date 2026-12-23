@@ -1,1 +1,1 @@
-low --scale 30 --spp 5
+full --scale 100 --spp 24

@@ -17,12 +17,12 @@ def keys(f, K):
     x, y = zip(*K); return float(PchipInterpolator(x, y)(np.clip(f, x[0], x[-1])))
 yr = lambda y: y - 1940
 # ── the camera: a focus on the field (row, x, height), how far off, how steeply it looks down, and where the focus sits in frame
-ROW = [(-40, yr(2028.4)), (0, yr(2025.2)), (b(7), yr(2008.5)), (b(12.8), yr(1979.2)), (b(17), yr(1976.2)), (b(18.8), yr(1964.8)), (b(21.6), yr(1962.6)), (b(24.5), 43), (b(27), 43.5), (b(29.2), yr(1989)), (b(32), yr(1989.6)), (b(38), yr(2007.6)), (b(41), yr(2007.5)), (9999, yr(2007.5))]
-X = [(0, -11), (b(4), -13), (b(9), -6), (b(13), 1), (b(17), 0), (b(19), -19), (b(21.6), -20), (b(24.5), 0), (b(27), 0), (b(29.2), -11.5), (b(32), -11), (b(38), 0), (9999, 0)]
-DIST = [(0, 34), (b(3), 39), (b(16), 40), (b(21.6), 40), (b(24.5), 196), (b(27), 188), (b(29.2), 34), (b(32), 31), (b(38), 126), (b(41), 118.8), (9999, 118.8)]
-ELEV = [(0, 30), (b(3), 33), (b(11), 34), (b(21.6), 33), (b(24.5), 58), (b(27), 61), (b(29.2), 40), (b(32), 36), (b(38), 74), (b(40.6), 90), (9999, 90)]
-SHIFT = [(0, .205), (b(3), .205), (b(21.6), .205), (b(24.5), .15), (b(27), .15), (b(29.2), .06), (b(32), .06), (b(38), .05), (b(40.6), 0), (9999, 0)]
-TALL = [(0, 1), (b(21.6), 1), (b(24.5), .8), (b(27), .8), (b(39), .8), (b(40.8), .012), (9999, .012)]
+ROW = [(-40, yr(2028.4)), (0, yr(2025.2)), (b(7), yr(2008.5)), (b(12.8), yr(1979.2)), (b(17), yr(1976.2)), (b(18.8), yr(1964.8)), (b(21.6), yr(1962.6)), (b(24.5), 43), (b(30), 43.5), (b(32.2), yr(1989)), (b(36), yr(1989.6)), (b(42), yr(2007.6)), (b(45), yr(2007.5)), (9999, yr(2007.5))]
+X = [(0, -11), (b(4), -13), (b(9), -6), (b(13), 1), (b(17), 0), (b(19), -19), (b(21.6), -20), (b(24.5), 0), (b(30), 0), (b(32.2), -11.5), (b(36), -11), (b(42), 0), (9999, 0)]
+DIST = [(0, 34), (b(3), 39), (b(16), 40), (b(21.6), 40), (b(24.5), 196), (b(30), 188), (b(32.2), 34), (b(36), 31), (b(42), 126), (b(45), 118.8), (9999, 118.8)]
+ELEV = [(0, 30), (b(3), 33), (b(11), 34), (b(21.6), 33), (b(24.5), 58), (b(30), 61), (b(32.2), 40), (b(36), 36), (b(42), 74), (b(44.6), 90), (9999, 90)]
+SHIFT = [(0, .205), (b(3), .205), (b(21.6), .205), (b(24.5), .15), (b(30), .15), (b(32.2), .06), (b(36), .06), (b(42), .05), (b(44.6), 0), (9999, 0)]
+TALL = [(0, 1), (b(21.6), 1), (b(24.5), .8), (b(30), .8), (b(43), .8), (b(44.8), .012), (9999, .012)]
 FOV = math.radians(52)
 def pitch(f): return PF + (P0 - PF) * float(sm(f, b(21.7), b(24.4)))
 def cam(f):
@@ -33,15 +33,15 @@ def field(f):
     p = pitch(f); r = np.repeat(np.arange(NY), 366).reshape(NY, 366); c = np.tile(np.arange(366), (NY, 1)); t = np.nan_to_num(G[..., 3]); ok = np.isfinite(G[..., 3])
     tall = keys(f, TALL); n = np.clip(t, -.35, 1.45); hgt = (1.0 + 4.7 * np.clip(n + .12, 0, 2) ** 1.25)
     col = srgb(np.nan_to_num(G[..., :3])).astype(float); one = (r == LIFE) & (c == BDAY); life = (r > LIFE) | ((r == LIFE) & (c >= BDAY)); keep = np.ones((NY, 366))
-    if f > b(26.6):                                                  # all but one birthday sinks into the paper, spreading from it
-        far = np.hypot((c - BDAY) * CW, (r - LIFE) * P0); t0 = b(27) + far * .55; keep = 1 - sm(f, t0, t0 + 24)
-        since = (r - LIFE) * 366 + c - BDAY; T1 = b(32) + np.clip(since, 0, None) / (38 * 366) * (b(38) - b(32) - 16); back = sm(f, T1, T1 + 16) * life
-        keep = np.where(one, 1, np.maximum(keep, back)); pop = float(sm(f, b(28), b(29.6)) * (1 - sm(f, b(32.2), b(34)))); hgt = np.where(one, hgt * (1 + 1.5 * pop), hgt)
-        edge = np.sin(np.pi * np.clip((f - T1) / 16, 0, 1)) * life * (f > b(32)); hgt = hgt * (1 + .55 * edge)
+    if f > b(29.6):                                                  # all but one birthday sinks into the paper, spreading from it
+        far = np.hypot((c - BDAY) * CW, (r - LIFE) * P0); t0 = b(30) + far * .55; keep = 1 - sm(f, t0, t0 + 24)
+        since = (r - LIFE) * 366 + c - BDAY; T1 = b(36) + np.clip(since, 0, None) / (38 * 366) * (b(42) - b(36) - 16); back = sm(f, T1, T1 + 16) * life
+        keep = np.where(one, 1, np.maximum(keep, back)); pop = float(sm(f, b(31), b(32.6)) * (1 - sm(f, b(36.2), b(38)))); hgt = np.where(one, hgt * (1 + 1.5 * pop), hgt)
+        edge = np.sin(np.pi * np.clip((f - T1) / 16, 0, 1)) * life * (f > b(36)); hgt = hgt * (1 + .55 * edge)
     hgt = hgt * tall * (.02 + .98 * keep); ghost = PAPER * .93; col = col * keep[..., None] + ghost * (1 - keep[..., None])
-    if f > b(38.5): col = np.where((~life)[..., None], ghost + (PAPER - ghost) * float(sm(f, b(38.5), b(40.5))), col); hgt = np.where(life, hgt, hgt * (1 - float(sm(f, b(38.5), b(40.2)))) - .03 * float(sm(f, b(40), b(40.4))))
-    gap = .04 * (1 - float(sm(f, b(38), b(40)))); half = .5 * P0 * .82; x0 = (c - 183) * CW + gap * CW / 2; x1 = (c - 182) * CW - gap * CW / 2; yc = -(r + .5) * p
-    if f > b(28): w = np.where(one, .22 * pop, 0); x0, x1 = x0 - w, x1 + w
+    if f > b(42.5): col = np.where((~life)[..., None], ghost + (PAPER - ghost) * float(sm(f, b(42.5), b(44.5))), col); hgt = np.where(life, hgt, hgt * (1 - float(sm(f, b(42.5), b(44.2)))) - .03 * float(sm(f, b(44), b(44.4))))
+    gap = .04 * (1 - float(sm(f, b(42), b(44)))); half = .5 * P0 * .82; x0 = (c - 183) * CW + gap * CW / 2; x1 = (c - 182) * CW - gap * CW / 2; yc = -(r + .5) * p
+    if f > b(31): w = np.where(one, .22 * pop, 0); x0, x1 = x0 - w, x1 + w
     m = ok.ravel(); return [a.ravel()[m] for a in (x0, x1, yc - half, yc + half, hgt)], col.reshape(-1, 3)[m]
 # ── the scene
 def mat(name, color=None, rough=.55, attr=False, emit=0.):
@@ -75,7 +75,7 @@ def pose(S, f):
     co = S.camera; co.location, e, s, d = cam(f); co.rotation_euler = (math.pi / 2 - e, 0, 0); co.data.shift_y = s
     a = float(sm(f, b(21.6), b(24.4))); fog0, fog1 = 44 + a * 4000, 128 + a * 6000
     for m in bpy.data.materials: r = m.node_tree.nodes["fog"]; r.inputs["From Min"].default_value, r.inputs["From Max"].default_value = fog0, fog1
-    q = float(sm(f, b(38), b(40.5))); su = bpy.data.objects["sun"]; su.data.energy = 2.75 - .8 * q; su.rotation_euler = (math.radians(50 - 26 * q), math.radians(8), math.radians(-52)); S.frame_set(f)
+    q = float(sm(f, b(42), b(44.5))); su = bpy.data.objects["sun"]; su.data.energy = 2.75 - .8 * q; su.rotation_euler = (math.radians(50 - 26 * q), math.radians(8), math.radians(-52)); S.frame_set(f)
 def main():
     a = sys.argv; opt = lambda k, d: float(a[a.index(k) + 1]) if k in a else d
     if "--stills" in a:
