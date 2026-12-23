@@ -1,0 +1,121 @@
+{
+ "places": {
+  "London": [
+   51.5085,
+   -0.1257
+  ],
+  "Edinburgh": [
+   55.9521,
+   -3.1965
+  ],
+  "Lerwick": [
+   60.1545,
+   -1.1494
+  ],
+  "Unst": [
+   60.861,
+   -0.87
+  ],
+  "Lizard": [
+   49.9593,
+   -5.2065
+  ],
+  "StAgnes": [
+   49.883,
+   -6.343
+  ],
+  "Brighton": [
+   50.8284,
+   -0.1395
+  ],
+  "Calgary": [
+   51.0501,
+   -114.0853
+  ],
+  "PeaceRiver": [
+   56.234,
+   -117.2894
+  ],
+  "HayRiver": [
+   60.8156,
+   -115.7999
+  ],
+  "Winnipeg": [
+   49.8844,
+   -97.147
+  ],
+  "Edmonton": [
+   53.5501,
+   -113.4687
+  ],
+  "Vancouver": [
+   49.2497,
+   -123.1193
+  ],
+  "Montreal": [
+   45.5088,
+   -73.5878
+  ],
+  "Toronto": [
+   43.7001,
+   -79.4163
+  ],
+  "Ottawa": [
+   45.4112,
+   -75.6981
+  ],
+  "Paris": [
+   48.8534,
+   2.3488
+  ],
+  "Milan": [
+   45.4643,
+   9.1895
+  ],
+  "Nice": [
+   43.7031,
+   7.2661
+  ],
+  "Cannes": [
+   43.5513,
+   7.0128
+  ],
+  "Manchester": [
+   53.4809,
+   -2.2374
+  ],
+  "Seattle": [
+   47.6062,
+   -122.3321
+  ]
+ },
+ "slide": -113.95960000000001,
+ "london_north_of_calgary_km": 50.97175437386569,
+ "edinburgh_to_peace_river_km": 32.41805238526367,
+ "lerwick_lands": [
+  60.1545,
+  -115.10900000000001
+ ],
+ "lerwick_north_of_60_km": 17.18039999999986,
+ "lerwick_to_hay_river_km": 82.68089810500517,
+ "gaps_km": {
+  "Vancouver-Paris": 44.068559999999614,
+  "Montreal-Milan": 4.948399999999924,
+  "Toronto-Nice": -0.33360000000001266,
+  "Toronto-Cannes": 16.546560000000152,
+  "Edmonton-Manchester": 7.6950400000002395,
+  "Lizard-Winnipeg": 8.328879999999947,
+  "StAgnes-Winnipeg": -0.1556799999996372,
+  "Brighton-Calgary": -24.65303999999983,
+  "London-Seattle": 433.9357599999997
+ },
+ "december_mean_c": {
+  "London": 5.82,
+  "Calgary": -6.83,
+  "source": "ERA5 1991-2020, Open-Meteo"
+ },
+ "day_21dec_min": {
+  "London": 474.1,
+  "Calgary": 478.6
+ }
+}
