@@ -1,7 +1,7 @@
-"""film3.py: timed to the narration (cues.json). From the whole Earth down to the waves in the eye of Typhoon Ampil, 16 August 2024, and up again while the storm passes.
+"""film4.py: timed to the narration (cues.json). From the whole Earth down to the waves in the eye of Typhoon Ampil, 16 August 2024, and up again while the storm passes.
 Himawari-9 (Earth at 23:10 GMT; storm every 2.5 to 5 minutes, 22:18 to 05:30 GMT) and Sentinel-2A (10 m, 01:16:51 GMT). One clock runs the whole way. The sharp Sentinel
 picture is turned about the eye at the speed measured from Himawari, so it agrees with the clock. Swell: deep-water wave physics, direction measured between Sentinel's bands.
-  python film2.py --part I N | --at t t ... [--scale .5]"""
+  python film4.py --part I N | --at t t ... [--scale .5]"""
 import json,os,sys
 from functools import lru_cache
 import cv2,numpy as np
@@ -11,30 +11,31 @@ def sm(x,a,b):t=np.clip((np.asarray(x,dtype=np.float64)-a)/(b-a),0,1);return t*t
 Z_=np.load(f'{D}/field.npz');J=int(Z_['j']);CK=json.load(open(f'{D}/clock.json'));T=np.array(CK['t']);C=np.array(CK['c']);CR=C[J];HF=Z_['h'].astype(f32);FL=Z_['fl'].astype(f32);LEAN=.807;T0=T[J]
 P=np.array([464460.-470000,-(3731740.-3735000)])/1000+np.array([.25,-.35]);EYE=np.array([.2,12.4])
 # ---- one clock (minutes of storm a second of film) and one zoom (log of the view height in km), both smooth
-Q=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'cues.json')));B_,L_,S_,O_,X_,END_=[Q[k] for k in('britain','london','inside','over','why','card')];DUR=END_+.6;XF=.6;TL=S_+2.9
+Q=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'cues.json')));A_,B_,L_,G_,S_,O_,X_,W_,I_,END_=[Q[k] for k in('ampil','britain','london','around','inside','trap','took','back','indoors','card')];DUR=END_+.6;XF=.6;TL=S_+1.75;X_-=.15;O_-=.2
 tt=np.arange(0,DUR+2.2,1/240)
 def keys(k):from scipy.interpolate import PchipInterpolator as I;a=np.array(k);return I(a[:,0],a[:,1])(np.clip(tt,a[0,0],a[-1,0]))
 lk=lambda K:keys([(a,np.log(b)) for a,b in K])
-RATE=np.exp(lk([(0,13),(L_-2.4,13),(L_+.4,4.5),(S_-.3,4.),(S_+1.9,.35),(S_+2.7,.083),(O_-1.,.083),(O_+.2,1.2),(O_+2.2,16),(DUR+2,16)]))
+RATE=np.exp(lk([(0,12.2),(L_-1.2,12.2),(L_+.8,5.),(S_-.3,5.),(S_+1.2,.35),(S_+1.7,.083),(O_,.083),(O_+.7,1.5),(O_+1.6,16),(DUR+2,16)]))
 HR=np.r_[0,np.cumsum(RATE)[:-1]]/240/60;HR+=T0-np.interp(TL,tt,HR)
-LV=lk([(0,16600),(B_-3.2,13900),(B_+.1,2650),(L_-2.4,2250),(L_+.4,150),(S_-.3,122),(S_+2.4,5.7),(S_+4.4,5.2),(O_-1.1,4.6),(O_+1.9,235),(DUR+2,262)])
-g=np.exp(-.5*(np.arange(-240,241)/60.)**2);g/=g.sum();LV=np.convolve(np.pad(LV,240,'edge'),g,'valid')
+LV=lk([(0,14800),(.9,12500),(A_+.9,4700),(A_+3.4,4100),(B_-.9,3850),(B_+1.6,3600),(L_-1.2,3400),(L_+.9,212),(G_,204),(S_-.35,192),(S_+1.35,5.9),(S_+2.2,5.3),(O_+.05,5.),(O_+1.75,215),(DUR+2,262)])
+SYK=keys([(0,330),(.9,360),(A_+1.2,455),(B_-.8,450),(B_+1.,420),(L_-1.2,395),(L_-.1,60),(DUR+2,0)])                  # how far down the frame the storm sits, so Japan clears the words
+g=np.exp(-.5*(np.arange(-240,241)/60.)**2);g/=g.sum();SM=lambda q,w:np.convolve(np.pad(q,240,'edge'),(lambda z:z/z.sum())(np.exp(-.5*(np.arange(-240,241)/w)**2)),'valid');LV=SM(LV,45.);SYK=SM(SYK,60.)
 # ---- the explainer: one fixed place that the eye passes almost straight over, from the start of the pictures
 import threading
 class Seg(threading.local):
     v='A'
     def __getitem__(s,i):return s.v
     def __setitem__(s,i,v):s.v=v
-SEG=Seg();HB=keys([(X_,21.82)]+[(Q[k],h) for k,h in(('stand',22.45),('front',22.75),('eye',23.62),('calm',24.6),('moving',25.7),('back',27.75),('same',28.35),('west',29.1),('indoors',29.75))]+[(DUR+2,30.7)]);HB=np.convolve(np.pad(HB,240,'edge'),g,'valid')
+SEG=Seg();HB=keys([(X_,22.75),(X_+1.5,23.6),(W_-.8,27.75),(W_+.9,28.5),(I_,29.0),(DUR+2,30.6)]);HB=SM(HB,48.)
 simh=lambda t:float(min(np.interp(t,tt,HR if SEG[0]=='A' else HB),T[-1]-.01))
-def hv(t):return float(np.exp(np.interp(t,tt,LV))) if SEG[0]=='A' else 322.-10*float(sm(t,X_,DUR))
+def hv(t):return float(np.exp(np.interp(t,tt,LV))) if SEG[0]=='A' else 300.-10*float(sm(t,X_,DUR))
 def rel_(h):return np.array([np.interp(h,T,C[:,i]) for i in(0,1)])
 SPOT=EYE+rel_(25.7)-CR
 def cam(t):
     v=hv(t)
     if SEG[0]=='B':return SPOT+np.array([2.,-.040*v]),v,0.
-    r=rel_(simh(t));w=float(sm(np.log(v),np.log(24),np.log(125)));up=float(sm(t,O_-1.3,O_+.9));e=EYE+(r-CR);c=P+(e*(1-up)+(P+(EYE-P)*.55)*up-P)*w                     # going up it stays over the landing place
-    return c+np.array([0,-.058*min(v,2600)*float(sm(np.log(v),np.log(40),np.log(130)))*(1-.6*up)]),v,np.radians(24*float(sm(t,S_-.7,S_+3.)*(1-sm(t,O_-1.,O_+2.2))))
+    r=rel_(simh(t));w=float(sm(np.log(v),np.log(24),np.log(125)));up=float(sm(t,O_-.2,O_+1.5));e=EYE+(r-CR);c=P+(e*(1-up)+(P+(EYE-P)*.55)*up-P)*w                     # going up it stays over the landing place
+    return c+np.array([0,-.058*min(v,2600)*float(sm(np.log(v),np.log(40),np.log(130)))*(1-.6*up)]),v,np.radians(24*float(sm(t,S_-.7,S_+1.9)*(1-sm(t,O_-.1,O_+1.9))))
 # ---- the storm's turn, degrees a minute against distance from the eye (km), measured from Himawari
 TR=np.array([0,5,11,17,23.5,31,42,60,85,125,185,400.]);TW=np.array([2.0,1.96,1.84,1.59,1.23,1.05,.88,.64,.46,.42,.26,.1])
 def turn(x,y,r,dt):
@@ -100,7 +101,7 @@ def geos(lon,lat):                                                       # degre
     return EM['co']+np.degrees(np.arctan(-b/a))*2**-16*EM['cf']-1,EM['lo']+np.degrees(np.arcsin(-c/n))*2**-16*EM['lf']-1
 def gcam(t):
     """Earth camera: straight above lon, lat at Z km. Far out it keeps to where Himawari can see."""
-    c,v,a=cam(t);Z=v*.91;lon,lat=ll(*c);cap=np.degrees(np.arccos(R0/(R0+Z)));m=79.3-cap;lat=float(-4*np.log(np.exp(-lat/4)+np.exp(-m/4)));sy=150*float(sm(np.log(v),np.log(2300),np.log(14000)));return float(lon),lat,Z,a,sy
+    c,v,a=cam(t);Z=v*.91;lon,lat=ll(*c);cap=np.degrees(np.arccos(R0/(R0+Z)));m=79.3-cap;lat=float(-4*np.log(np.exp(-lat/4)+np.exp(-m/4)));sy=float(np.interp(t,tt,SYK));return float(lon),lat,Z,a,sy
 def axes(lon,lat):
     o,p=np.radians(lon),np.radians(lat);n=np.array([np.cos(p)*np.cos(o),np.cos(p)*np.sin(o),np.sin(p)]);e=np.array([-np.sin(o),np.cos(o),0]);return n,e,np.cross(n,e)
 wglobe=lambda v:float(sm(np.log(v),np.log(800),np.log(1130)))
