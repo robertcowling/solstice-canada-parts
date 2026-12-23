@@ -15,7 +15,7 @@ TL=19.5;tt=np.arange(0,DUR+.2,1/240)
 def keys(k):from scipy.interpolate import PchipInterpolator as I;a=np.array(k);return I(a[:,0],a[:,1])(np.clip(tt,a[0,0],a[-1,0]))
 RATE=np.exp(keys([(a,np.log(b)) for a,b in((0,13),(9.8,13),(12.6,4.5),(16.2,4.),(18.5,.35),(19.3,.083),(25,.083),(26.2,1.2),(28.4,37),(36,37))]))
 HR=np.r_[0,np.cumsum(RATE)[:-1]]/240/60;HR+=T0-np.interp(TL,tt,HR);simh=lambda t:float(min(np.interp(t,tt,HR),T[-1]-.01))
-LV=keys([(a,np.log(b)) for a,b in((0,16600),(2.8,13900),(6.0,2650),(9.8,2250),(12.6,150),(16.2,122),(19,5.6),(21,4.9),(23.2,4.25),(25,4.0),(27.9,235),(36,262))])
+LV=keys([(a,np.log(b)) for a,b in((0,16600),(2.8,13900),(6.0,2650),(9.8,2250),(12.6,150),(16.2,122),(19,5.7),(21,5.2),(23.2,4.8),(25,4.6),(27.9,235),(36,262))])
 g=np.exp(-.5*(np.arange(-240,241)/60.)**2);g/=g.sum();LV=np.convolve(np.pad(LV,240,'edge'),g,'valid');hv=lambda t:float(np.exp(np.interp(t,tt,LV)))
 def rel_(h):return np.array([np.interp(h,T,C[:,i]) for i in(0,1)])
 def cam(t):
