@@ -50,6 +50,23 @@ def ball(t):
         return 540, (905 - 85 * up) * (1 - a) + 950 * a - 1700 * v, 325 + 25 * up + 55 * a + 10 * np.clip((t - UP) / 5, 0, 1), .95 * (1 - ez(t / (UP + 1.2))) ** 1.1, 1.
     if l5 - .3 < t < l6 + 2: u = np.clip((t - l5 - .4) / (l6 - l5), 0, 1.4); v = ramp(t, l6 - .7, l6 + .7); return 690, 1000 - 190 * u - 1500 * v, 215, .9 - .45 * min(u, 1), ramp(t, l5 + .2, l5 + 1.2)
     if t > l8 - 1.1: v = ramp(t, l8 - .9, l8 + .8); return 540, -500 + 1520 * v, 385 + 5 * (t - l8), .06, 1.
+@lru_cache(None)
+def shore(): return [np.array([S.pt(la, lo) for lo, la in r]) for r in json.load(open(os.path.join(HERE, "../data/uk_outline.json")))]
+def lift_uk(im, c, scale, k):
+    """The United Kingdom a little brighter than its neighbours, with a thin soft light along its coast."""
+    if k <= .01: return im
+    p, R, U, F, f, cy = c; m = np.zeros(im.shape[:2], np.uint8); ln = m.copy(); sh = 4
+    for v in shore():
+        q = v - p; z = q @ F
+        if (z <= .01).any() or ((-q * v).sum(1) <= 0).mean() > .5: continue
+        xy = np.stack([W / 2 + f * (q @ R) / z, cy - f * (q @ U) / z], 1) * scale; a = np.round(np.clip(xy, -4000, 6000) * 2 ** sh).astype(np.int32)[None]; cv2.fillPoly(m, a, 255, cv2.LINE_AA, sh); cv2.polylines(ln, a, True, 255, max(1, int(round(2 * scale))), cv2.LINE_AA, sh)
+    m, ln = (cv2.GaussianBlur(x, (0, 0), s * scale).astype(np.float32)[..., None] / 255 for x, s in ((m, 1.2), (ln, .9))); g = im.astype(np.float32); glow = cv2.GaussianBlur(m[..., 0], (0, 0), 16 * scale)[..., None] * (1 - m)
+    g = g * (1 + .42 * k * m) + np.array((226, 232, 255), np.float32) * (.42 * k * ln + .05 * k * glow); return g
+def limb(c, x): m = S.mask(c, 1., .25)[:, int(x * .25)]; return float(np.argmax(m > .5) * 4)
+OPTS = [(54.4, -3, 4, 54, .33, 1150, 540, 290), (54.4, -3, 10, 54, .33, 1150, 620, 290), (54.4, -3, 6, 58, .36, 1130, 540, 300), (54.4, -3, 4, 48, .38, 1190, 540, 300), (53.8, -3, 20, 56, .33, 1130, 800, 215), (53.8, -3, 25, 60, .31, 1130, 830, 215)]
+def option(i, scale=.5):
+    la, lo, hd, ti, di, cy, x, r = OPTS[i]; c = S.orbit(la, lo, hd, ti, di, 36, cy); im = lift_uk(S.frame(c, 17., 1., "uk", None, SS=1.25, scale=scale), c, scale, 1.); y = limb(c, x) - (20 if i < 4 else 110)
+    return np.clip(B.draw(im, x * scale, y * scale, r * scale, tint=.9 if i < 4 else .6, glow=1., alpha=1., mask=1 - S.mask(c, 1., scale), roll=-24) + .5, 0, 255).astype(np.uint8)
 def frame(t, SS=1.25, scale=1.):
     c = cam(t); b = ball(t); im = S.frame(c, hours(t), t, "uk", cloud(t), SS=SS, scale=scale)
     if b is None: return im
@@ -61,6 +78,9 @@ if __name__ == "__main__":
         from PIL import Image
         os.makedirs(a[1], exist_ok=True)
         for t in map(float, a[2:]): Image.fromarray(frame(t, 1.25, .5)).save(f"{a[1]}/t_{t:05.2f}.jpg", quality=90); print(t, flush=True)
+    if a[0] == "--opts":
+        from PIL import Image
+        os.makedirs(a[1], exist_ok=True); i = int(a[2]); Image.fromarray(option(i)).save(f"{a[1]}/o_{i}.jpg", quality=92)
     if a[0] == "--part":
         import imageio_ffmpeg; from multiprocessing import Pool
         i, n = int(a[1]), int(a[2]); lo, hi = N * i // n, N * (i + 1) // n; os.makedirs(a[3], exist_ok=True)

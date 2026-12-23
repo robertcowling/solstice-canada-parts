@@ -1,0 +1,15 @@
+name: opts-uk
+on: {push: {branches: [moon-uk], paths: [opts.txt]}}
+permissions: {contents: read}
+jobs:
+  part:
+    runs-on: ubuntu-latest
+    strategy: {fail-fast: false, matrix: {i: [0,1,2,3,4,5]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q numpy pillow scipy opencv-python-headless imageio-ffmpeg
+      - run: python moon/uk/film.py --opts out ${{ matrix.i }}
+      - uses: actions/upload-artifact@v4
+        with: {name: 'opt-${{ matrix.i }}', path: 'out/*', retention-days: 3}
