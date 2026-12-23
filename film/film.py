@@ -5,7 +5,7 @@ from functools import lru_cache
 import cv2, numpy as np
 import storm as S, lights as L, land as G, planet as E, sat as V, cloud as C
 HERE = os.path.dirname(os.path.abspath(__file__)); OUTD = os.path.join(HERE, "../out"); FPS, END = 30, 60.6; N = int(END * FPS); f32 = np.float32; sm = S.sm
-CLOCK = [(14.98, -.55), (17.0, .7), (25.6, 6.6), (28.5, 7.1)]
+CLOCK = [(14.98, 1.0), (17.0, 1.95), (25.6, 6.6), (28.5, 7.1)]
 def hour(t):
     if t < 14.98: return 6.26 + t * .002
     if t > 46: return 6.268 + (t - 46.5) * .003
@@ -56,7 +56,7 @@ def close(t, sc=1.):
 def npick(): return C.pick(15.6, 25.7, hour)
 def night(t, sc=1.):
     """The basin from above through one real night: the storm grows over the lake, lit from inside, and a gold spark is kept for every flash."""
-    c = G.cam(-6 + 1.2 * (t - 15), 14 - 1.0 * (t - 15), 372 - 5.0 * (t - 15), 0, 83.5, 42, .5); h = hour(t); q = sm(t, 24.6, 26.4); return storm(c, t, h, C.shown(t, npick()), sc, .85 - .3 * q, C.murmur(h, .06) * (1 - q), L.marks(t, hour, -1), .28 + 1.5 * q, cover=.95 - .4 * q)
+    c = G.cam(-6 + 1.2 * (t - 15), -40 - .8 * (t - 15), 360 - 5.0 * (t - 15), 0, 83.5, 42, .5); h = hour(t); q = sm(t, 24.6, 26.4); return storm(c, t, h, C.shown(t, npick()), sc, .85 - .3 * q, C.murmur(h, .06) * (1 - q), L.marks(t, hour, -1), .24 + 1.54 * q, cover=.95 - .4 * q, gain=1.4)
 def basincam(t): u = (t - 28.45) / 12.9; k = .5 * u + .5 * e3(u); return G.cam(14 - 8 * k, 176 - 34 * k, 232 - 46 * k, 184 - 2.5 * k, 55 - 1.5 * k)
 SUNS = [(91, 14), (94, 34), (100, 58), (180, 80), (260, 58), (266, 34), (268, 16)]                          # bearing and height through a September day at the lake
 def lakehour(t): return 11.0 + 10.9 * min(max((t - 28.45) / 5.0, 0), 1)                              # 7am to nearly 6pm (GMT less four)
