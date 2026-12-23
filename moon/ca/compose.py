@@ -40,7 +40,7 @@ def when(n):
     """Film time at which the line reaches a place."""
     T = np.arange(M.DOWN + .3, l4 + .7, 1 / 60); h = np.array([M.hours(t, 1) for t in T]); k = np.argmax(h >= TOWN[n]["h"]); return float(T[k])
 #        town            side dx  dy  big   (side: +1 the words sit right of the dot, -1 left, 0 centred under)
-SPOT = [("St John's", -1, 0, -44, 0), ("Halifax", -1, 90, 74, 0), ("Montreal", -1, 0, -58, 0), ("Toronto", -1, 12, 60, 1), ("Winnipeg", -1, 16, 74, 0), ("Calgary", 1, -10, 32, 0), ("Edmonton", 1, 0, -44, 0), ("Vancouver", 1, -178, 96, 1)]
+SPOT = [("St John's", -1, 0, -44, 0), ("Halifax", -1, 90, 74, 0), ("Montreal", -1, 0, -58, 0), ("Toronto", -1, 12, 60, 1), ("Winnipeg", -1, 16, 76, 0), ("Calgary", 1, 0, -70, 1), ("Edmonton", -1, 0, -60, 0), ("Vancouver", 1, -172, 96, 1)]
 LAST = l4 - .05; W_ = {n: when(n) for n, *_ in SPOT}; END = {}
 PINS = [(n, sd, dx, dy, big, W_[n], END.get(n, LAST)) for n, sd, dx, dy, big in SPOT]
 @lru_cache(None)
@@ -164,7 +164,7 @@ def main():
         if r: r.kill()
         if os.path.exists(os.path.join(a[4], "list.txt")): os.remove(os.path.join(a[4], "list.txt"))
     if a[0] == "--cover":
-        im = cv2.resize(np.asarray(Image.open(a[1]).convert("RGB")), (W, H), interpolation=cv2.INTER_CUBIC).astype(np.float32); line(im, "Look east", 350, 190, 1, GL, HONEY, blur=30); line(im, "tonight", 545, 190, 1, GL, HONEY, blur=30); line(im, "The closest supermoon since 2018", 1500, 52, 1, dark=230); line(im, "warmsector.com", 1580, 38, 1); Image.fromarray(np.clip(im, 0, 255).astype(np.uint8)).save(os.path.join(HERE, "cover.jpg"), quality=94)
+        im = cv2.resize(np.asarray(Image.open(a[1]).convert("RGB")), (W, H), interpolation=cv2.INTER_CUBIC).astype(np.float32); outline(im, 1.6); line(im, "Look east", 350, 190, 1, GL, HONEY, blur=30); line(im, "tonight", 545, 190, 1, GL, HONEY, blur=30); line(im, "The closest supermoon since 2018", 1560, 52, 1, dark=230); line(im, "warmsector.com", 1640, 38, 1); Image.fromarray(np.clip(im, 0, 255).astype(np.uint8)).save(os.path.join(HERE, "cover.jpg"), quality=94)
     if a[0] == "--check":                                                                     # overlapping labels, and how long each stays up
         bad, up = set(), {}
         for t in np.arange(M.DOWN, l4 + .5, .1):
