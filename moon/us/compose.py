@@ -80,7 +80,7 @@ CAPS = caps(); GET = next((a for a, _, s in reversed(words()) if s == "Get"), l7
 # ---- the state map: outlines from Natural Earth (public domain), lists in states.json
 CLR, GEO = json.load(open(os.path.join(HERE, "states.json"))), json.load(open(os.path.join(HERE, "borders.json")))
 #          words, latitude, longitude, size, colour on the state (1) or beside it (0)
-NAME = dict(NV=("Nevada", 39.6, -116.75, 27, 1), UT=("Utah", 39.2, -111.6, 30, 1), AZ=("Arizona", 34.4, -111.7, 30, 1), NM=("New|Mexico", 34.4, -106.1, 29, 1), NE=("Nebraska", 41.5, -99.7, 31, 1), KS=("Kansas", 38.5, -98.4, 32, 1), OK=("Oklahoma", 35.5, -97.0, 25, 1), TX=("Texas", 31.4, -99.0, 42, 1), LA=("Louisiana", 27.4, -91.6, 31, 0), CA=("Calif.", 37.35, -120.3, 22, 1), CO=("Colorado", 39.0, -105.5, 29, 1), WY=("Wyoming", 43.0, -107.5, 28, 1), MS=("Miss.", 32.7, -89.6, 23, 1), FL=("Florida", 26.0, -85.3, 28, 0))
+NAME = dict(SD=("South|Dakota", 44.45, -100.3, 26, 1), NV=("Nevada", 39.6, -116.75, 27, 1), UT=("Utah", 39.2, -111.6, 30, 1), AZ=("Arizona", 34.4, -111.7, 30, 1), NM=("New|Mexico", 34.4, -106.1, 29, 1), NE=("Nebraska", 41.5, -99.7, 31, 1), KS=("Kansas", 38.5, -98.4, 32, 1), OK=("Oklahoma", 35.5, -97.0, 25, 1), TX=("Texas", 31.4, -99.0, 42, 1), LA=("Louisiana", 27.4, -91.6, 31, 0), CA=("Calif.", 37.35, -120.3, 22, 1), CO=("Colorado", 39.0, -105.5, 29, 1), WY=("Wyoming", 43.0, -107.5, 28, 1), MS=("Miss.", 32.7, -89.6, 23, 1), FL=("Florida", 26.0, -85.3, 28, 0))
 AMBER, SOFT, BLUE = np.array((255, 200, 104), np.float32), np.array((255, 211, 140), np.float32), np.array((22, 46, 88), np.float32)
 @lru_cache(None)
 def states():

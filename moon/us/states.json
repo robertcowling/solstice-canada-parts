@@ -1,3 +1,3 @@
-{"bright": ["NV", "UT", "AZ", "NM", "NE", "KS", "OK", "TX", "LA"],
+{"bright": ["NV", "UT", "AZ", "NM", "SD", "NE", "KS", "OK", "TX", "LA"],
  "soft": ["CA", "CO", "WY", "MS", "FL"],
  "source": "ECMWF 18:00 GMT 22 Dec and GFS, clear from about half an hour to 2.5 hours after sunset"}

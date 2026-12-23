@@ -9,7 +9,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: {run-id: 0, github-token: '${{ github.token }}', pattern: 'part-*', path: plates}
+        with: {run-id: 51299616672, github-token: '${{ github.token }}', pattern: 'part-*', path: plates}
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: pip install -q numpy pillow scipy opencv-python-headless imageio-ffmpeg
