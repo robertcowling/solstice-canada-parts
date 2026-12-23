@@ -37,9 +37,9 @@ T0,CALM,BACK,T1=25.9,29.35,35.2,43.7
 light=lambda t:SM(CALM-.55,CALM+.75,t)*(1-SM(BACK-.75,BACK+.15,t))
 def wind(t):  # + blows left to right, - right to left
     g=.80+.13*math.sin(t*2.3+.4)+.09*math.sin(t*5.1+1.7)+.05*math.sin(t*9.7)
-    return g*(1-SM(CALM-.7,CALM+.35,t))-1.06*g*SM(BACK-.35,BACK+.35,t)
+    return g*(1-SM(CALM-.7,CALM+.35,t))-1.25*g*SM(BACK-.35,BACK+.35,t)
 f_px=1303/1080;HOR=1330/1920
-def camera(t):u=SM(T0-1,T1+1,t);return Vector((.6-1.0*u,-33+5.0*u,3.6+.9*u))
+def camera(t):u=SM(T0-1,T1+1,t);k=SM(36.6,46.2,t);return Vector((.6-1.0*u-1.0*k,-33+5.0*u+13.5*k,3.6+.9*u-1.9*k))      # last: in towards the lit windows
 rng=np.random.default_rng(5)
 bpy.ops.wm.read_factory_settings(use_empty=True);S=bpy.context.scene;MOV=[]
 def link(o):S.collection.objects.link(o);return o

@@ -6,7 +6,7 @@ SM=lambda a,b,x:(lambda q:q*q*(3-2*q))(np.clip((np.asarray(x,np.float32)-a)/(b-a
 T0,CALM,BACK,T1=25.9,29.35,35.2,43.7;W,H,HY=1080,1920,1330.
 light=lambda t:float(SM(CALM-.55,CALM+.75,t)*(1-SM(BACK-.75,BACK+.15,t)))
 def wind(t):
-    g=.80+.13*math.sin(t*2.3+.4)+.09*math.sin(t*5.1+1.7)+.05*math.sin(t*9.7);return float(g*(1-SM(CALM-.7,CALM+.35,t))-1.06*g*SM(BACK-.35,BACK+.35,t))
+    g=.80+.13*math.sin(t*2.3+.4)+.09*math.sin(t*5.1+1.7)+.05*math.sin(t*9.7);return float(g*(1-SM(CALM-.7,CALM+.35,t))-1.25*g*SM(BACK-.35,BACK+.35,t))
 def fetch():
     p=os.path.join(A,'wall.jpg')
     if not os.path.exists(p):
@@ -91,7 +91,7 @@ def exr(p):
 def layer(p):
     C=exr(p);k=next(k for k in C if k.endswith('Combined') or k.endswith('Combined.RGBA') or k.endswith('Combined.R'));z=next(C[q] for q in C if '.Depth' in q or q.endswith('Z'))
     c=C[k] if C[k].ndim==3 else np.stack([C[k[:-1]+a] for a in 'RGBA'],-1)
-    z=z if z.ndim==2 else z[...,0];z=np.where(z>1e5,3000,z)
+    z=z if z.ndim==2 else z[...,0];z=np.where(z>1e5,3000,z).astype(np.float32);al=(c[...,3]>.002)&(c[...,3]<.985);near=cv2.erode(z,np.ones((5,5),np.uint8));z=np.where(al&(z>600)&(near<200),near,z)      # leaf edges are as near as the leaf, not the sky behind
     if c.shape[1]!=W:c=cv2.resize(c,(W,H),interpolation=cv2.INTER_CUBIC);z=cv2.resize(z,(W,H),interpolation=cv2.INTER_NEAREST)
     return np.maximum(c[...,:3],0),np.clip(c[...,3],0,1),z.astype(np.float32)
 if __name__=='__main__':

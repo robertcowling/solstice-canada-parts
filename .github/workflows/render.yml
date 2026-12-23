@@ -14,7 +14,7 @@ jobs:
         with: {path: yard/assets, key: "yard-assets-full", restore-keys: yard-assets-}
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq libxrender1 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 libxxf86vm1 libxfixes3 libxext6 > /dev/null
       - run: pip install -q bpy==5.3.1 OpenEXR opencv-python-headless
-      - run: cd yard && python -u yard.py out 432 12 $(python -c "print(*[f'{k/30:.5f}' for k in range(775+2*${{ matrix.i }},1307,40)])") 2>&1 | grep --line-buffered -v "^Fra:"
+      - run: cd yard && python -u yard.py out 1080 40 $(python -c "print(*[f'{k/30:.5f}' for k in range(775+${{ matrix.i }},1307,20)])") 2>&1 | grep --line-buffered -v "^Fra:"
       - run: cd yard && python sky.py out final && ls final | wc -l
       - uses: actions/upload-artifact@v4
         with: {name: "part-${{ matrix.i }}", path: yard/final/*, retention-days: 3}
