@@ -5,12 +5,10 @@ import cv2, imageio_ffmpeg, numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__)); MOON = os.path.join(HERE, ".."); ROOT = os.path.abspath(os.path.join(HERE, "../../../..")); VO = os.path.join(MOON, "voice/uk"); VO = VO if os.path.isdir(VO) else HERE; FF = imageio_ffmpeg.get_ffmpeg_exe()
 W, H, FPS = 1080, 1920, 30; FD = os.path.join(MOON, "fonts"); GL, IB = os.path.join(FD, "Gloock-Regular.ttf"), os.path.join(FD, "Inter-Bold.ttf")
-PEARL, HONEY, INK = (246, 243, 255), (255, 205, 128), (24, 17, 42); PLATES, OUT, PHONE = (os.path.join(HERE, f) for f in ("plates.mp4", "moon-uk-v2.mp4", "moon-uk-v2-phone.mp4")); X = .5; SILENT = os.path.join(HERE, "silent.mp4")
+PEARL, HONEY, INK = (246, 243, 255), (255, 205, 128), (24, 17, 42); PLATES, OUT, PHONE = (os.path.join(HERE, f) for f in ("plates.mp4", "moon-uk-v4.mp4", "moon-uk-v4-phone.mp4")); X = .5; SILENT = os.path.join(HERE, "silent.mp4")
 norm = lambda s: re.sub(r"[^a-z0-9]", "", s.lower())
-GAP = 1.9                                                                             # a breath added before the print line, for the unspoken "Tell someone"
 sys.path.insert(0, HERE); import film as M  # noqa: E402
-S = M.S; TM = M.TM; F = M.FACT; l1, l2, l3, l4, l5, l6, l7, l8, l9 = (TM[f"l{i}"] for i in range(1, 10)); WALL = l9 + .15; DUR = round(max(TM["end"] + 2.2, WALL + 5.2), 2); ez = lambda x: float(M.ez(x))
-def ck(hm): h, m = map(int, hm.split()[-1].split(":")); return f"{(h % 12) or 12}:{m:02d}{'am' if h < 12 else 'pm'}"
+S = M.S; TM = M.TM; F = M.FACT; hook, closest, rises, up, when, look, where, eve, tell, prnt = (TM[k] for k in ("hook", "closest", "rises", "up", "when", "look", "where", "eve", "tell", "print")); WALL = prnt + .15; DUR = round(max(TM["end"] + 2.6, WALL + 5.2), 2); ez = lambda x: float(M.ez(x))
 # ---- type
 @lru_cache(None)
 def font(p, s): return ImageFont.truetype(p, s)
@@ -28,48 +26,20 @@ def line(im, s, y, size, a, path=IB, col=PEARL, x=W / 2, **k):
 @lru_cache(None)
 def spark():
     r = 34; y, x = np.mgrid[-r:r + 1, -r:r + 1].astype(np.float32); q = np.hypot(x, y); core = np.clip(8.5 - q, 0, 1); g = np.exp(-(q / 13) ** 2) * .75; al = core + g * (1 - core); return np.array(PEARL, np.float32) * core[..., None] + np.array(HONEY, np.float32) * (g * (1 - core))[..., None], al, 0
-# ---- the towns, lit as the line reaches them.   side: 1 label to the right, -1 to the left; dy nudges
-SPOTS = {"Lerwick": ("Shetland", 1, 0, 1), "Inverness": ("Inverness", -1, -14, 0), "Aberdeen": ("Aberdeen", 1, -28, 0), "Edinburgh": ("Edinburgh", 1, -10, 1), "Glasgow": ("Glasgow", -1, 6, 0), "Newcastle": ("Newcastle", 1, 36, 0), "Belfast": ("Belfast", -1, 0, 0), "Manchester": ("Manchester", -1, 0, 1), "Norwich": ("Norwich", -1, 0, 0), "Cardiff": ("Cardiff", -1, -4, 1), "London": ("London", 1, 0, 1), "Penzance": ("Penzance", -1, -10, 1)}
-@lru_cache(None)
-def lit(): T = np.arange(M.DOWN + .1, l5 + 1, 1 / 60); h = np.array([M.hours(t) for t in T]); return {k: float(T[np.argmax(h >= M.R0[k])]) for k in SPOTS}
-def pins(im, t):
-    cam = M.cam(t)
-    for k, (nm, side, dy, big) in SPOTS.items():
-        v = M.TOWN[k]; x, y, ok = S.project(cam, S.pt(v["lat"], v["lon"])); a = win(t, lit()[k], l5 - .2, .3) * (1 - ez((t - l4 - 6) / .5) * (k == "Lerwick") * ez((600 - y) / 40))
-        if not ok or a <= .003 or not (40 < x < W - 30 and 480 < y < 1500): continue
-        a *= np.clip((y - 480) / 60, 0, 1) * np.clip((1500 - y) / 60, 0, 1); pop = 1 + .8 * math.exp(-max(t - lit()[k], 0) / .25); g, al, _ = spark(); n = int(g.shape[0] * pop); put(im, (cv2.resize(g, (n, n)), cv2.resize(al, (n, n)), 0), x, y, a)
-        s1, s2 = (42, 46) if big else (36, 36); A, B_ = label(nm, IB, s1, PEARL, 12, 225), label(ck(v["moonrise"]), IB, s2, HONEY, 12, 225); w = max(A[2], B_[2])
-        for L, q in ((A, -.5), (B_, .5)): put(im, L, x + side * (24 + L[2] / 2), y + dy + q * (s1 + 7), a)
-def caps():
-    p = os.path.join(VO, "words-v3.json"); p = p if os.path.exists(p) else os.path.join(VO, "words.json")
-    if not os.path.exists(p): return []
-    w = [[x[0] + GAP * (x[0] >= TM["split"]), x[1] + GAP * (x[0] >= TM["split"]), x[2]] for x in json.load(open(p, encoding="utf-8"))]; out, cur = [], []
-    for i, x in enumerate(w):
-        cur.append(x); L = len(" ".join(q[2] for q in cur)); stop = x[2].endswith((".", "?", "!")); gap = i + 1 < len(w) and w[i + 1][0] - x[1] > .45
-        if stop or gap or L > 47 or " ".join(q[2] for q in cur[-2:]) == "see it" or (x[2].endswith(",") and L > 20): out.append([cur[0][0] - .06, cur[-1][1] + .35, " ".join(q[2] for q in cur)]); cur = []
-    if cur: out.append([cur[0][0] - .06, cur[-1][1] + .35, " ".join(q[2] for q in cur)])
-    for a, b in zip(out, out[1:]): a[1] = min(a[1], b[0] - .02)
-    return out
-CAPS = caps()
-def caption(im, t):
-    for a, b, s in CAPS:
-        if a <= t <= b and t < WALL - .1 and a > l3 - .3:
-            f = font(IB, 46); L = [s]
-            if f.getlength(s) > 830: q = s.split(); j = min(range(1, len(q)), key=lambda j: max(f.getlength(" ".join(q[:j])), f.getlength(" ".join(q[j:])))); L = [" ".join(q[:j]), " ".join(q[j:])]
-            for k, x in enumerate(L): line(im, x, 1556 - 30 * (len(L) - 1) + 60 * k, 46, win(t, a, b, .14), blur=16, dark=235)
-assert round(F["wider_than_farthest_pct"]) == 14 and F["farthest_2026"][0].startswith("2026/5/31") and F["uk23"]["London"]["moonrise"].endswith("14:48") and F["uk24"]["London"]["moonrise"].endswith("16:07") and F["full_gmt"].startswith("2026/12/24 01:28")
+assert round(F["wider_than_farthest_pct"]) == 14 and F["farthest_2026"][0].startswith("2026/5/31") and F["uk23"]["Lerwick"]["moonrise"].endswith("13:10") and F["uk23"]["Penzance"]["moonrise"].endswith("15:20") and F["closest_since"][0].startswith("2018/1/")
+def two(im, a, s1, s2, y=306, z1=84, z2=100, c1=PEARL, c2=HONEY, gap=100): line(im, s1, y, z1, a, GL, c1, blur=28, dark=190); line(im, s2, y + gap, z2, a, GL, c2, blur=28, dark=190)
 def overlay(im, t):
-    im = im.astype(np.float32); yy = np.arange(H, dtype=np.float32)[:, None, None]; sh = .34 * np.clip((yy - 1360) / 260, 0, 1); im = im * (1 - sh) + np.array(INK, np.float32) * sh; line(im, "warmsector.com", 226, 32, .9, blur=10, dark=150)
-    a = 1 - ez((t - l2 + .45) / .4)                                                    # frame 0 carries the whole hook
-    line(im, "Don't wait for", 306, 80, a, GL, blur=26); line(im, "Christmas Eve.", 404, 108, a, GL, blur=26); line(im, "Look up tonight.", 1494, 124, a, GL, HONEY, blur=30, dark=200); line(im, "Wednesday 23 December", 1598, 42, a, dark=210)
-    a = win(t, l2 + .15, l3 - .1); line(im, "The closest full moon", 306, 84, a, GL, blur=26); line(im, "since January 2018", 404, 94, a, GL, HONEY, blur=26); b = win(t, l2 + 1.0, l3 - .1); line(im, "Nearly 14% wider", 1490, 118, b, GL, HONEY, blur=28, dark=200); line(im, "than the full moon on 31 May", 1592, 48, b, dark=215)
-    a = win(t, l3 + .25, M.DOWN + .2); line(im, "Full at 1:28am", 346, 128, a, GL, HONEY, blur=26); line(im, "GMT, Christmas Eve morning", 450, 42, a)
-    if l4 - .9 < t < l5 + .4:
-        a = win(t, l4 + .1, l5 - .1); h = M.hours(t); m = int(h * 60 + .5); line(im, "Moonrise today", 318, 84, a, GL, blur=26); line(im, ck(f"{m // 60}:{m % 60:02d}") + " GMT", 420, 78, a, GL, HONEY, blur=24, tab=True); pins(im, t)
-    a = win(t, l5 + .55, l6 - .45); line(im, "Look east", 326, 136, a, GL, HONEY, blur=28); line(im, "once the sky is dark, from about 5pm GMT", 434, 42, a, dark=210)
-    a = win(t, l6 + .1, l7 - .15); line(im, "Tonight's cloud", 330, 116, a, GL, blur=28, dark=200); line(im, "ECMWF forecast, 5pm to 9pm GMT", 436, 40, a, dark=225)
-    a = win(t, l7 + .15, l8 - .5); line(im, "Christmas Eve", 330, 116, a, GL, HONEY, blur=28, dark=200); line(im, "ECMWF cloud forecast, 5pm to 9pm GMT", 436, 40, a, dark=225)
-    a = win(t, l8 + .05, WALL + .4); line(im, "Tell someone", 356, 124, a, GL, blur=26); line(im, "to look up tonight", 482, 104, a, GL, HONEY, blur=26); caption(im, t); return im
+    """Few words at a time: they say what the voice says, so there are no captions."""
+    im = im.astype(np.float32); line(im, "warmsector.com", 226, 32, .9, blur=10, dark=150)
+    a = 1 - ez((t - closest + .45) / .4); two(im, a, "Don't wait for", "Christmas Eve.", 306, 80, 108, c2=PEARL, gap=98); line(im, "Look up tonight.", 1494, 124, a, GL, HONEY, blur=30, dark=200); line(im, "Wednesday 23 December", 1598, 42, a, dark=210)      # frame 0 carries the whole hook
+    a = win(t, closest + .15, rises - .35); two(im, a, "The closest full moon", "since January 2018", 306, 84, 94, gap=98); b = win(t, closest + 1.0, rises - .35); line(im, "Nearly 14% wider", 1490, 118, b, GL, HONEY, blur=28, dark=200); line(im, "than the full moon on 31 May", 1592, 48, b, dark=215)
+    a = win(t, rises + .5, up + .1)
+    if a > .003: x, y, _ = S.project(M.rising_cam(t), S.pt(60.3, -1.3)); g, al, _ = spark(); put(im, (g, al, 0), x, y, a)
+    two(im, a, "Shetland", "just after 1pm", 306, 96, 104); two(im, win(t, up + .45, when - .4), "Up everywhere", "by half past three", 306, 96, 104)
+    two(im, win(t, when + .3, where - .6), "Best time to look", "from about 5pm", 306, 100, 124, gap=112); line(im, "Look east", 1506, 140, win(t, look - .1, where - .6), GL, blur=30, dark=200)
+    two(im, win(t, where + .3, eve - .1), "Best places", "tonight", 306, 104, 124, gap=112, c2=PEARL); line(im, "The south-west", 1500, 100, win(t, where + 1.9, eve - .1), GL, HONEY, blur=28, dark=200); line(im, "and along the south coast", 1598, 66, win(t, where + 3.0, eve - .1), GL, HONEY, blur=28, dark=200)
+    line(im, "Christmas Eve", 340, 132, win(t, eve + .3, tell - .4), GL, blur=30, dark=200); line(im, "Probably just cloud", 1512, 104, win(t, eve + 2.2, tell - .4), GL, blur=30, dark=210); line(im, "ECMWF forecast for 5pm to 9pm", 1604, 38, max(win(t, where + 3.4, eve - .1) * 0, win(t, eve + 2.2, tell - .4)), dark=215)
+    two(im, win(t, tell + .2, WALL + .4), "Tell someone", "to look up tonight", 356, 124, 104, gap=126); return im
 # ---- the ending: the print, in a photographed frame
 sys.path.insert(0, MOON); import ending as EN  # noqa: E402
 @lru_cache(None)
