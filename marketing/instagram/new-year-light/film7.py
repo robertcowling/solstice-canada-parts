@@ -35,7 +35,7 @@ class Lay:                                                                      
         im.alpha_composite(s.im)
 SKIP = {"Auckland", "Fiji", "Karachi", "Bangkok", "Newfoundland", "Denver", "Reykjavik", "Lima", "Paris", "Lagos", "Buenos Aires", "Singapore", "Mexico City", "Cape Town"}
 MORE = [("Adelaide", -34.93, 138.6, "Australia/Adelaide", 1), ("Darwin", -12.46, 130.84, "Australia/Darwin", 1), ("Kathmandu", 27.7, 85.3, "Asia/Kathmandu", 1), ("Vienna", 48.2, 16.4, "Europe/Vienna", 1), ("Madrid", 40.4, -3.7, "Europe/Madrid", 1)]
-AUS = {"Sydney": 1, "Adelaide": 2, "Brisbane": 3, "Darwin": 4, "Perth": 5}; HOLD = {**{q: 26.4 for q in AUS}, "Canberra": 26.4, "Beijing": 30.4, "Vienna": 49.0, "American Samoa": v("sam", 53.6), "Kathmandu": 36.2, "Delhi": 36.2, "London": 63.6}
+AUS = {"Sydney": 1, "Adelaide": 2, "Brisbane": 3, "Darwin": 4, "Perth": 5}; HOLD = {**{q: 26.4 for q in AUS}, "Canberra": 26.4, "Beijing": 30.4, "Vienna": 49.0, "New Zealand": 20.9, "Hawaii": 75.2, "American Samoa": v("sam", 53.6), "Kathmandu": 36.2, "Delhi": 36.2, "London": 63.6}
 def plan():
     L = []
     for n, la, lo, zz, q in P + MORE:
@@ -56,7 +56,7 @@ def plan():
                         if abs(OX - cx) < q["w"][0] / 2 + 24 and abs(OY - cy) < q["w"][1] / 2 + 24: c += 6
                         if abs(X - px) < o["w"][0] / 2 + 24 and abs(Y - py) < o["w"][1] / 2 + 24: c += 6
             if best is None or c < best[0]: best = (c, dx, dy)
-        best = {"Brisbane": (0, 170, -70), "Sydney": (0, 200, 40), "Canberra": (0, 60, 190), "Adelaide": (0, -70, 160), "Darwin": (0, 0, -110), "Perth": (0, -30, 105)}.get(q["n"], best)      # Australia placed by hand
+        best = {"Brisbane": (0, 170, -70), "Sydney": (0, 200, 40), "Canberra": (0, 60, 190), "Adelaide": (0, -70, 160), "Darwin": (0, 0, -110), "Perth": (0, -30, 105), "Vienna": (0, 0, -130)}.get(q["n"], best)      # Australia placed by hand
         q["off"] = best[1:]; q["cost"] = best[0]
         if q["v"] or best[0] < 14: done.append(q)
     return sorted(done, key=lambda q: q["t0"])
@@ -83,7 +83,7 @@ def samoa(im, xy, t):                                                           
         L.text((cx, 1306), n, IB, 40); L.text((cx, 1358), "midnight", IB, 34, STONE); L.text((cx, 1406), d, IB, 38, GOLD)
     L.put(im, al)
 def globe(t):
-    R0 = rad_(t); im, xy = E.earth(t, lon_(t), lat_(t), R0, clock(t), CY, zones(t)); al = fade(t, a("west", -.4), END + 2, .8, .5) * (1 - .75 * float(smooth(R0, 800, 1100))); lo = (24 - clock(t)) * 15
+    R0 = rad_(t); im, xy = E.earth(t, lon_(t), lat_(t), R0, clock(t), CY, zones(t)); al = fade(t, a("west", -.4), a("sam", .8), .8, .7) * (1 - .75 * float(smooth(R0, 800, 1100))); lo = (24 - clock(t)) * 15
     if al > 0:                                                                                              # the midnight line
         L = Lay(); pts = [xy(lo, q) for q in np.arange(-89, 89.1, 1)]
         for p, q in zip(pts, pts[1:]):
@@ -147,7 +147,7 @@ def frame(t):
     return np.asarray(im.convert("RGB"))
 def cover():
     im, xy = E.earth(3., 353, 36, 500, 9.95, 1190, None); L = Lay(); L.text((540, 408), "2027 starts", GL, 186); L.text((540, 582), "at 10am", GL, 186, GOLD); L.put(im, 1, True)
-    b = Lay(); b.d.rounded_rectangle((255, 1500, 825, 1604), 52, fill=GOLD); b.text((540, 1551), "on New Year's Eve", IB, 50, DARK); b.put(im, 1); c = Lay(); c.text((540, 118), "warmsector.com", IB, 34, STONE); c.put(im, 1); return im.convert("RGB")
+    b = Lay(); b.d.rounded_rectangle((225, 1500, 855, 1604), 52, fill=GOLD); b.text((540, 1551), "on New Year's Eve (GMT)", IB, 46, DARK); b.put(im, 1); c = Lay(); c.text((540, 118), "warmsector.com", IB, 34, STONE); c.put(im, 1); return im.convert("RGB")
 if __name__ == "__main__":
     if sys.argv[1] == "plan":
         for q in plan(): print(f"{q['n']:15} {q['t0']:.1f} to {q['t1']:.1f} cost {q['cost']:.1f}")
