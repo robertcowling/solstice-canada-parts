@@ -45,6 +45,10 @@ bpy.ops.wm.read_factory_settings(use_empty=True);S=bpy.context.scene;MOV=[]
 def link(o):S.collection.objects.link(o);return o
 def imp(p):
     old=set(bpy.data.objects);bpy.ops.import_scene.gltf(filepath=p);bpy.context.view_layer.update();return [o for o in bpy.data.objects if o not in old]
+def drop(O):
+    import gc,resource
+    for m in {o.data for o in O}:bpy.data.meshes.remove(m)      # takes its objects with it
+    gc.collect();print('memory GB',round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1e6,2),flush=True)
 def leafy(m,k=.38):
     nt=m.node_tree;p=next((n for n in nt.nodes if n.type=='BSDF_PRINCIPLED'),None)
     if p is None or not p.inputs['Alpha'].is_linked or not p.inputs['Base Color'].is_linked:return
@@ -108,7 +112,7 @@ mr=nt.nodes.new('ShaderNodeMapRange');mr.inputs[1].default_value=.0;mr.inputs[2]
 rr=nt.nodes.new('ShaderNodeMapRange');rr.inputs['To Min'].default_value=.8;rr.inputs['To Max'].default_value=.34;nt.links.new(mr.outputs[0],rr.inputs[0]);nt.links.new(rr.outputs[0],p.inputs['Roughness']);nm=nt.nodes.new('ShaderNodeNormalMap');nm.inputs[0].default_value=.8;nt.links.new(T('leafy_grass','nor_gl',.45,'Non-Color'),nm.inputs[1]);nt.links.new(nm.outputs[0],p.inputs['Normal'])
 # --- plants that lean with the wind. Each mesh keeps its resting shape; every frame it is pushed over, more the higher up it is
 def sway(me,z0,top,lean,flut,ph,hard=1.7):
-    b=pts(me).copy();h=np.clip((b[:,2]-z0)/top,0,1.2);MOV.append((me,b,h**hard*top*lean,(h**.8)*flut,b[:,0]*1.7+b[:,1]*2.3+b[:,2]*1.1+ph,ph))
+    b=pts(me).copy();h=np.clip((b[:,2]-z0)/top,0,1.2);MOV.append((me,b,(h**hard*top*lean).astype(np.float32),((h**.8)*flut).astype(np.float32),(b[:,0]*1.7+b[:,1]*2.3+b[:,2]*1.1+ph).astype(np.float32),ph))
 def blow(t):
     W=wind(t)
     for me,b,L,F,q,ph in MOV:
@@ -120,9 +124,9 @@ def tree(n,x,y,H_,rot,lean,ph,res='1k',copies=()):
         me=baked(o);me.transform(M);[leafy(k) for k in me.materials if k];z=float(hill(np.array(x*1.),np.array(y*1.)))-.12;q=link(bpy.data.objects.new(n,me));q.location=(x,y,z);sway(me,H_*.12,H_,lean,.06,ph)
         for X,Y,sc in copies:
             q=link(bpy.data.objects.new(n,me));q.location=(X,Y,float(hill(np.array(X*1.),np.array(Y*1.)))-.3);q.scale=(sc,sc,sc)
-    for o in O:bpy.data.objects.remove(o)
+    drop(O)
 far=lambda n,a,b,s:[(float(rng.uniform(-.42,.42)*Y),float(Y),float(rng.uniform(.8,1.3)*s)) for Y in rng.uniform(a,b,n)]
-tree('island_tree_01',10.2,5.0,12.5,.8,.34,.3,copies=far(26,120,520,1.0));tree('tree_small_02',-10.6,6.0,12.0,2.1,.46,1.9,copies=far(26,90,480,1.05)+[(17.5,24,.9)]);tree('jacaranda_tree',-17,30,10.5,.4,.32,4.0,copies=far(30,140,700,1.2)+[(6,60,1.0)])
+tree('island_tree_01',10.2,5.0,12.5,.8,.34,.3,copies=far(38,110,640,1.0)+[(-19,33,.85),(5,70,.9)]);tree('tree_small_02',-10.6,6.0,12.0,2.1,.46,1.9,copies=far(38,90,640,1.05)+[(17.5,24,.9)])
 def clumps(n,res,hgt,spots,lean,sc,rots=5):
     O=[o for o in imp(haven(n,res)) if o.type=='MESH'];B=[]
     for o in O:
@@ -131,7 +135,7 @@ def clumps(n,res,hgt,spots,lean,sc,rots=5):
     Z=hill(spots[:,0],spots[:,1])
     for (x,y),z,i in zip(spots,Z,rng.integers(0,len(B),len(spots))):
         q=link(bpy.data.objects.new(n,B[i]));q.location=(x,y,z-.02);r=rng.uniform(*sc);q.scale=(r,r,r*rng.uniform(.8,1.15))
-    for o in O:bpy.data.objects.remove(o)
+    drop(O)
     print(n,'pieces',len(B),'placed',len(spots))
 # where the house stands: keep grass off its floor and off the path
 hp=np.concatenate([np.array([(o.matrix_world @ v.co)[:] for v in o.data.vertices]) for o in H if o.type=='MESH' and('Walls' in o.name or 'Floor' in o.name)]);hp=hp[hp[:,2]<.8]
@@ -157,10 +161,10 @@ def lawn(n,hgt,spots,lean,V=8,per=46,rad=.42):
             me,h=pcs[rng.integers(len(pcs))];a,q=rng.uniform(0,6.283),rad*math.sqrt(rng.random());f=hgt/top*rng.uniform(.75,1.3);o=bpy.data.objects.new('b',me);link(o);o.matrix_world=Matrix.Translation((q*math.cos(a),q*math.sin(a),0)) @ Matrix.Rotation(rng.uniform(0,6.283),4,'Z') @ Matrix.Scale(f,4);ob.append(o)
         bpy.context.view_layer.update()
         with bpy.context.temp_override(active_object=ob[0],object=ob[0],selected_objects=ob,selected_editable_objects=ob):bpy.ops.object.join()
-        me=ob[0].data.copy();me.transform(ob[0].matrix_world);bpy.data.objects.remove(ob[0]);sway(me,0,hgt,lean,.012,k*1.3,1.4);B.append(me)
+        me=ob[0].data.copy();me.transform(ob[0].matrix_world);od=ob[0].data;bpy.data.objects.remove(ob[0]);bpy.data.meshes.remove(od) if od.users==0 else None;sway(me,0,hgt,lean,.012,k*1.3,1.4);B.append(me)
     Z=hill(spots[:,0],spots[:,1])
     for (x,y),z,i in zip(spots,Z,rng.integers(0,V,len(spots))):q=link(bpy.data.objects.new(n,B[i]));q.location=(x,y,z-.015);r=rng.uniform(.75,1.2);q.scale=(r,r,r*rng.uniform(.7,1.15))
-    for o in O:bpy.data.objects.remove(o)
+    drop(O)
     print('lawn size','polys',sum(len(b.polygons) for b in B),'placed',len(spots))
 lawn('grass_medium_01',.17,scatter(17000,-31.8,42),.6)
 k=np.linspace(0,1,260,endpoint=False);e=np.array([hull[int(u*len(hull))]*(1-(u*len(hull))%1)+hull[(int(u*len(hull))+1)%len(hull)]*((u*len(hull))%1) for u in k]);e=c0+(e-c0)*rng.uniform(1.03,1.12,(len(e),1));e=e[np.hypot(e[:,0]-PX,e[:,1]-PY)>2.4]
@@ -182,4 +186,4 @@ if __name__=='__main__':
     for t in map(float,sys.argv[4:]):
         k=time.time();L=light(t);blow(t);CA.location=camera(t);wm.inputs[0].default_value=L;sl.energy=8.5*L;lp.energy=60*(1-.85*L)
         for g in GLOW:g.default_value=1.9*(1-L)+.02
-        S.cycles.seed=int(t*30);S.render.filepath=os.path.join(out,f'y{t:06.2f}.exr');bpy.ops.render.render(write_still=True);print('FRAME',t,'light',round(L,2),'wind',round(wind(t),2),round(time.time()-k,1),'s',flush=True)
+        S.cycles.seed=int(t*30);S.render.filepath=os.path.join(out,f'y{t:06.2f}.exr');bpy.ops.render.render(write_still=True);print('FRAME',t,'light',round(L,2),'wind',round(wind(t),2),'peak GB',round(__import__('resource').getrusage(0).ru_maxrss/1e6,1),round(time.time()-k,1),'s',flush=True)

@@ -14,6 +14,6 @@ jobs:
         with: {path: yard/assets, key: "yard-assets-${{ matrix.t }}", restore-keys: yard-assets-}
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq libxrender1 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 libxxf86vm1 libxfixes3 libxext6 > /dev/null
       - run: pip install -q bpy==5.3.1
-      - run: cd yard && python yard.py out 1080 48 ${{ matrix.t }} 2>&1 | grep -v '^Fra:' | tail -80; ls -la out
+      - run: cd yard && python -u yard.py out 1080 48 ${{ matrix.t }} 2>&1 | grep --line-buffered -v "^Fra:"; ls -la out
       - uses: actions/upload-artifact@v4
         with: {name: "still-${{ matrix.t }}", path: yard/out/*, retention-days: 3}
