@@ -39,7 +39,7 @@ def when(n):
     T = np.arange(M.DOWN + .3, l4 + 1, 1 / 60); h = np.array([M.hours(t) for t in T]); k = np.argmax(h >= TOWN[n]["h"]); return float(T[k])
 #        town            side dx  dy  big   (side: +1 the words sit right of the dot, -1 left, 0 centred under)
 SPOT = [("Boston", 1, 0, -64, 0), ("New York", 1, 0, 22, 1), ("Washington", -1, 0, 26, 0), ("Atlanta", 1, 0, 6, 0), ("Miami", -1, 0, 0, 0), ("Chicago", -1, 0, 6, 1), ("Minneapolis", -1, 0, -44, 0), ("Dallas", 1, 0, -6, 1), ("Houston", -1, 0, 26, 0), ("Denver", -1, 0, 0, 1), ("Phoenix", 1, 0, 10, 0), ("Seattle", -1, 0, 0, 0), ("Los Angeles", -1, 0, 30, 1), ("San Francisco", -1, 0, -34, 0)]
-LAST = l4 + .1; W_ = {n: when(n) for n, *_ in SPOT}; END = {"Atlanta": W_["Dallas"] - .1, "Minneapolis": W_["Denver"] - .1, "Washington": W_["Dallas"], "Chicago": W_["Phoenix"], "Houston": W_["Los Angeles"], "Denver": LAST}
+LAST = l4 + .55; W_ = {n: when(n) for n, *_ in SPOT}; END = {"Atlanta": W_["Dallas"] - .1, "Minneapolis": W_["Denver"] - .1, "Washington": W_["Dallas"], "Chicago": W_["Phoenix"], "Houston": W_["Los Angeles"], "Denver": LAST}
 PINS = [(n, sd, dx, dy, big, W_[n], END.get(n, LAST)) for n, sd, dx, dy, big in SPOT]
 @lru_cache(None)
 def dot(big=0): n = 61; y, x = np.mgrid[:n, :n] - 30.; d = np.hypot(x, y); m = np.clip(8.5 + big - d, 0, 1); g = np.exp(-(d / 13) ** 2) * .55; al = m + g * (1 - m); return (np.array((255, 250, 242), np.float32) * m[..., None] + np.array(HONEY, np.float32) * (g * (1 - m))[..., None]).astype(np.float32), al.astype(np.float32)
@@ -63,10 +63,12 @@ def caps():
     w, out, cur = words(), [], []
     for i, x in enumerate(w):
         cur.append(x); s = " ".join(q[2] for q in cur); gap = i + 1 < len(w) and w[i + 1][0] - x[1] > .45
-        if s[-1] in ".?!" or gap or len(s) > 44 or (s[-1] == "," and len(s) > 20): out.append([cur[0][0] - .05, cur[-1][1] + .35, s]); cur = []
+        if s[-1] in ".?!" or s == "Tonight, the closest full moon" or gap or len(s) > 44 or (s[-1] == "," and len(s) > 20): out.append([cur[0][0] - .05, cur[-1][1] + .35, s]); cur = []
     if cur: out.append([cur[0][0] - .05, cur[-1][1] + .35, " ".join(q[2] for q in cur)])
     for p_, q_ in zip(out, out[1:]): p_[1] = min(p_[1], q_[0] - .01)
+    out.append([M.CL + .7, l5 - .25, CLEAR]); out.sort()
     return [c for c in out if c[0] < l7 + 2.4]                                                   # the last lines are the title on the wall
+CLEAR = "Clearest: Texas, the Southwest and Los Angeles"                                         # checked against us/cloud_us.json by cloud.py
 CAPS = caps()
 def overlay(im, t):
     im = im.astype(np.float32); yy = np.arange(H, dtype=np.float32)[:, None, None]; sh = .34 * np.clip((yy - 1330) / 240, 0, 1) + .30 * np.clip((620 - yy) / 420, 0, 1); im = im * (1 - sh) + np.array((3, 12, 26), np.float32) * sh; line(im, "warmsector.com", 214, 32, 1, blur=10, dark=150)
@@ -74,11 +76,15 @@ def overlay(im, t):
     line(im, "Tonight, the closest", 316, 88, a, GL, blur=26); line(im, "full moon", 446, 178, a, GL, HONEY, blur=30); line(im, "since January 2018", 582, 92, a, GL, blur=26)
     a = win(t, l2 - .15, M.DOWN + .15); line(im, "Best view", 312, 84, a, GL, blur=26); line(im, "30 minutes", 436, 172, a, GL, HONEY, blur=30); line(im, "after sunset", 578, 128, a, GL, HONEY, blur=28)
     b = min(a, ez((t - l2 - .9) / .4)); line(im, "Look east-northeast,", 1424, 58, b, blur=18, dark=230); line(im, "low in the sky", 1494, 58, b, blur=18, dark=230)
-    a = win(t, M.DOWN + .75, l4 - .35); h = M.hours(t); m = int(h * 60 + .5); d = 23 + m // 1440; m %= 1440
+    a = win(t, M.DOWN + .75, l4 + .45); h = M.hours(t); m = int(h * 60 + .5); d = 23 + m // 1440; m %= 1440
     line(im, "Best time to look", 318, 104, a, GL, HONEY, blur=26); line(im, "30 minutes after sunset, local time", 420, 44, a, blur=16, dark=220); line(im, f"The line now: {m // 60:02d}:{m % 60:02d} GMT, {d} December", 480, 32, a * .92, blur=14, dark=220)
     pins(im, t)
-    a = win(t, l4 + .15, l5 - .1); line(im, "Exactly full", 330, 150, a, GL, HONEY, blur=30); line(im, "5:28pm Pacific", 466, 78, a, GL, blur=26); line(im, "8:28pm Eastern", 558, 78, a, GL, blur=26); line(im, "01:28 GMT, 24 December", 1500, 38, a * .95, blur=14, dark=200)
-    a = win(t, l5 + .05, l7 + .75); line(im, "Send this to someone", 352, 98, a, GL, blur=26); line(im, "who'd want to see it", 462, 98, a, GL, HONEY, blur=26); return im
+    a = win(t, l4 + .8, M.CL + .05); line(im, "Exactly full", 330, 150, a, GL, HONEY, blur=30); line(im, "5:28pm Pacific", 466, 78, a, GL, blur=26); line(im, "8:28pm Eastern", 558, 78, a, GL, blur=26); line(im, "01:28 GMT, 24 December", 1500, 38, a * .95, blur=14, dark=200)
+    a = win(t, M.CL + .45, l5 - .3); line(im, "Tonight's cloud", 330, 120, a, GL, blur=28, dark=200); line(im, "ECMWF forecast, half an hour after sunset", 440, 40, a, blur=14, dark=225)
+    if a > .003:
+        cam = M.cam(t)
+        for n, sd, dy in (("Los Angeles", -1, 0), ("Phoenix", 1, 0), ("Dallas", 1, 0)): v = TOWN[n]; x, y, _ = S.project(cam, S.pt(v["lat"], v["lon"])); L = label(n, IB, 34, PEARL, 11, 235); tw = L[1].shape[1] - 66; put(im, dot(), x, y, a); put(im, L, max(x + sd * (24 + tw / 2), 34 + tw / 2) if sd < 0 else x + 24 + tw / 2, y + (44 if sd < 0 and x - 24 - tw < 34 else dy), a)
+    a = win(t, l5 + .25, l7 + .75); line(im, "Send this to someone", 352, 98, a, GL, blur=26); line(im, "who'd want to see it", 462, 98, a, GL, HONEY, blur=26); return im
 def caption(im, t, dark=False):
     for a, b, s in CAPS:
         if a <= t <= b:
@@ -111,7 +117,7 @@ def main():
         im = cv2.resize(np.asarray(Image.open(a[1]).convert("RGB")), (W, H), interpolation=cv2.INTER_CUBIC).astype(np.float32); line(im, "Look east", 350, 190, 1, GL, HONEY, blur=30); line(im, "tonight", 545, 190, 1, GL, HONEY, blur=30); line(im, "The closest full moon since 2018", 1500, 52, 1, dark=230); line(im, "warmsector.com", 1580, 38, 1); Image.fromarray(np.clip(im, 0, 255).astype(np.uint8)).save(os.path.join(HERE, "cover.jpg"), quality=94)
     if a[0] == "--check":                                                                     # overlapping labels, and how long each stays up
         bad, up = set(), {}
-        for t in np.arange(M.DOWN, l4 + .2, .1):
+        for t in np.arange(M.DOWN, l4 + .5, .1):
             pins(np.zeros((H, W, 3), np.float32), t); L = [b for b in BOXES if b[5] > .15]
             for b in L:
                 if b[5] > .6: up[b[0]] = up.get(b[0], 0) + .1

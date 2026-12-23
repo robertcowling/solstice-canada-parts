@@ -13,17 +13,17 @@ l1, l2, l3, l4, l5, l6 = (TM[k] for k in ("hook", "best", "newyork", "full", "se
 S.BOX["usa"] = (-128, -64, 22, 52, 64); S.USE["us"] = ("usa",)
 S.PAL["us"] = dict(night=(.20, .40, .66), base=(.014, .040, .086), moon=(.42, .72, 1.12), silver=(1.18, 1.0, .92), honey=(1.30, .62, .34), city=(1.55, 1.02, .46), air=(.16, .46, .62), dusk=(1.25, .46, .46), day=(2.75, 2.45, 2.20), sea=(.012, .052, .098), glint=(.50, .80, .95), sat=.50, top=(.005, .014, .034), bot=(.010, .046, .072))
 S.RISE = .8333; S.moon = lambda h: -S.sun(h - .5)                # "moonlit" now means: at least half an hour after sunset. The line is sunset + 30 min.
-UP, DOWN = l2 - .9, l3 - 1.5
+UP, DOWN = l2 - .9, l3 - 1.5; CL = l4 + 4.75                      # CL: the forecast cloud, seen from above, until just before "send"
 def ez(x): x = np.clip(x, 0, 1); return x * x * x * (x * (6 * x - 15) + 10)
 def ramp(t, a, b): return float(ez((t - a) / (b - a)))
-SW = [TM["newyork"] + .35, (TM["dallas"] + TM["denver"]) / 2 + .35, TM["losangeles"] + .5]       # the line's steady march west
+SW = [TM["newyork"] + .35, (TM["dallas"] + TM["denver"]) / 2, TM["losangeles"] + .4]       # the line's steady march west
 #       t           lat    lon  head tilt dist  cy (lens shift: larger looks up into the sky)
 KEYS = [(-.5, 37.2, -97.0, 0, 47, 1.02, 1265), (l2 - 1.0, 37.6, -96.0, 2, 49, .97, 1265), (UP + 1.7, 38.6, -92, 8, 60, .80, 1900), (DOWN, 38.8, -90, 8, 60, .78, 1900),
-        (DOWN + 1.6, 38.4, -81.5, 0, 16, .95, 1010), (SW[0] + 2.4, 38.2, -84.0, 0, 16, .97, 1010), (SW[1], 38.0, -97.0, 0, 16, 1.08, 1010), (SW[2], 38.3, -112.0, 0, 17, 1.02, 1010), (l4 - .9, 38.4, -113.2, 0, 18, 1.0, 1010),
-        (l4 + 1.2, 39.5, -108, 6, 58, .80, 2500), (PLATE + 1, 39.5, -107, 8, 58, .80, 2500)]
-HOLD = [0, 2, 4, 7, 9]
+        (DOWN + 1.6, 38.4, -81.5, 0, 16, .95, 1010), (SW[0] + 2.4, 38.2, -84.0, 0, 16, .97, 1010), (SW[1], 38.0, -97.0, 0, 16, 1.08, 1010), (SW[2], 38.3, -112.0, 0, 17, 1.02, 1010), (l4 - .2, 38.4, -113.4, 0, 18, .99, 1010),
+        (l4 + 1.8, 39.5, -108, 6, 58, .80, 2500), (CL - .6, 39.5, -100, 4, 50, .95, 2500), (CL + 1.0, 38.2, -96.5, 0, 18, 1.33, 1010), (l5 - .9, 38.2, -96.5, 0, 18, 1.28, 1010), (l5 + .7, 39.5, -100, 8, 58, .80, 2500), (PLATE + 1, 39.5, -99, 8, 58, .80, 2500)]
+HOLD = [0, 2, 4, 7, 9, 11, 13]
 #        film time : hours after 00:00 GMT 23 December
-h_ = lambda n: TOWN[n]["h"]; CLOCK = [(-1, 23.0), (UP, 23.35), (DOWN - .02, 24.1), (DOWN, 21.0), (DOWN + 1.2, 21.45), (SW[0], h_("New York")), (SW[1], (h_("Dallas") + h_("Denver")) / 2), (SW[2], h_("Los Angeles")), (SW[2] + 1.0, h_("San Francisco") + .06), (PLATE + 1, 26.0)]
+h_ = lambda n: TOWN[n]["h"]; CLOCK = [(-1, 23.0), (UP, 23.35), (DOWN - .02, 24.1), (DOWN, 21.0), (DOWN + 1.2, 21.45), (SW[0], h_("New York")), (SW[1], (h_("Dallas") + h_("Denver")) / 2), (SW[2], h_("Los Angeles")), (SW[2] + .75, h_("San Francisco") + .06), (CL - .5, 26.4), (PLATE + 1, 27.2)]
 @lru_cache(None)
 def path():
     n = N + 60; T = np.arange(n) / FPS; k = np.array(KEYS, float); M = []
@@ -43,10 +43,22 @@ def ball(t):
     if t < DOWN + 2:
         a = ramp(t, UP, UP + 1.9); v = ramp(t, DOWN - .1, DOWN + 1.4); u = np.clip((t + .4) / (UP + .9), 0, 1.2); d = np.clip((t - UP - 1.7) / (DOWN - UP), 0, 1)
         return 540, (1035 - 60 * u) * (1 - a) + (1040 - 22 * d) * a - 1700 * v, 325 + 12 * u + 14 * a + 8 * d, .95 - .30 * a - .12 * d, -52
-    if t > l4 - 1.0: v = ramp(t, l4 - .9, l4 + 1.1); u = max(0, t - l4 - 1); return 540, -520 + 1570 * v, 388 + 3.5 * u, .30 - .24 * ramp(t, l4, l4 + 3), -52 - 1.2 * u
+    if t > l4 - .4: v = ramp(t, l4 - .2, l4 + 1.5) * (1 - ramp(t, CL - .5, CL + .8)) + ramp(t, l5 - .8, l5 + .7); u = max(0, t - l4 - 1); return 540, -520 + 1570 * v, 388 + 1.8 * u, .30 - .24 * ramp(t, l4, l4 + 3), -52 - .8 * u
 LIFT = .66
+@lru_cache(None)
+def _fluff(): a = sum(S.noise(s, 40 + i) * w for i, (s, w) in enumerate(((34, 1.), (15, .62), (7, .38), (3.2, .2)))); return S.sm(a / a.std(), -1.8, 1.8).astype(np.float32)
+S.fluff = _fluff                                                 # the same cloud texture as Britain's, sized for a whole continent
+@lru_cache(None)
+def grid(): j = json.load(open(os.path.join(HERE, "cloud_us.json"))); return j["lon"], j["lat"], {k: cv2.resize(np.array(j[k], np.float32) / 100, None, fx=4, fy=4, interpolation=cv2.INTER_CUBIC) for k in ("low", "mid", "high")}
+def cloud(t):
+    """ECMWF cloud, each place at its own best time (sunset + 30 minutes)."""
+    on = ramp(t, CL - .2, CL + 1.2) * (1 - ramp(t, l5 - .6, l5 + .4))
+    if on <= 0: return None
+    lo, la, g = grid()
+    def f(lon, lat): X, Y = ((lon - lo[0]) / (lo[1] - lo[0]) * 4 + 1.5).astype(np.float32), ((lat - la[0]) / (la[1] - la[0]) * 4 + 1.5).astype(np.float32); e = S.sm(np.minimum(np.minimum(lon - lo[0], lo[-1] - lon), np.minimum(lat - la[0], la[-1] - lat)), -.5, 3) * on; return [cv2.remap(g[k], X, Y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).clip(0, 1) * e for k in ("low", "mid", "high")]
+    return f
 def frame(t, SS=1.25, scale=1.):
-    c = cam(t); b = ball(t); im = S.frame(c, hours(t), t, "us", None, SS=SS, scale=scale, lift=LIFT, edge=1.15)
+    c = cam(t); b = ball(t); im = S.frame(c, hours(t), t, "us", cloud(t), SS=SS, scale=scale, lift=LIFT, edge=1.15)
     if b is None: return im
     x, y, r, tint, roll = (float(v) for v in b); m = 1 - S.mask(c, 1., scale)
     return np.clip(B.draw(im, x * scale, y * scale, r * scale, tint=tint, glow=1.0, mask=m, roll=roll) + .5, 0, 255).astype(np.uint8)
