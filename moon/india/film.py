@@ -1,5 +1,6 @@
 """film.py: the India supermoon film's plates: the globe, the big Moon, and nightfall spreading west (towns are timed to an hour after sunset). No words here.
     py india/film.py --stills OUT t t t   half size   |   py india/film.py --part i n OUT"""
+import queue  # noqa: F401  the built-in one, loaded first: this folder also holds a queue.py (it queues the post), which must never run from here
 import json, math, os, subprocess, sys
 import cv2, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, "..")]; import moonsky as S, moonball as B, sky_india as Y  # noqa: E401,E402
@@ -10,10 +11,10 @@ l1, l2, l3, l4, l5, l6 = (TM[k] for k in ("hook", "best", "first", "full", "send
 S.RISE = .8333; S.moon = lambda h: -S.sun(h - 1)                 # used only to time things: "up" = an hour after sunset
 FADE = .9; DOWN = min(l3 - 1.35, TM["best_end"] + .1); CL = TM["clear"] - .25               # DOWN: the map arrives. CL: the state map arrives
 CUT = [DOWN, l4 + .1, CL, l5 - .25]                             # where each dissolve is half way
-SW = [TM["first"] + .35, TM["mid"] + .2, TM["second"] + .4]; ENDS = ("Kolkata", "Delhi", "Mumbai"); FROM = (35.75, 35.9)       # FROM: the hour when the map arrives. nightfall's steady march west, between the two spoken cities
+SW = [TM["first"] + .15, TM["mid"] + .12, TM["second"] - .05]; ENDS = ("Kolkata", "Delhi", "Mumbai"); FROM = (35.55, 35.66)       # FROM: the hour when the map arrives. one unbroken march west, a city as each is named
 h_ = lambda n: TOWN[n]["h"]; 
 #        (lat, lon, heading, tilt, dist, lens shift) at the start and the end of each shot
-SHOT = [((12.0, 80.0, 0, 44, .95, 1290), (12.5, 80.4, 1, 45, .93, 1290)), ((21.6, 81.4, 0, 0, .89, 1010), (21.6, 79.2, 0, 0, .89, 1010)), ((18, 82, 4, 57, .82, 2500), (18, 83.5, 4, 57, .81, 2500)), ((21.6, 80.6, 0, 0, .84, 1010),) * 2, ((18, 84, 6, 57, .82, 2500), (18, 85.5, 6, 57, .81, 2500))]
+SHOT = [((13.5, 80.0, 0, 43, .84, 1290), (14.0, 80.4, 1, 44, .82, 1290)), ((21.8, 79.4, 0, 0, .80, 1015),) * 2, ((18, 82, 4, 57, .82, 2500), (18, 83.5, 4, 57, .81, 2500)), ((21.8, 79.4, 0, 0, .80, 1015),) * 2, ((18, 84, 6, 57, .82, 2500), (18, 85.5, 6, 57, .81, 2500))]
 SPAN = [(-FADE, CUT[0] + FADE), (CUT[0] - FADE, CUT[1] + FADE), (CUT[1] - FADE, CUT[2] + FADE), (CUT[2] - FADE, CUT[3] + FADE), (CUT[3] - FADE, PLATE + 1)]
 def smooth(u): u = min(max(u, 0), 1); return u * u * (3 - 2 * u)
 def shot(t): return sum(t >= c for c in CUT)
@@ -23,7 +24,7 @@ def cam(t, k=None):
     q = [p * (1 - u) + r * u for p, r in zip(A, B_)]; return S.orbit(*q[:5], cy=q[5])
 def hours(t, k=None):
     k = shot(t) if k is None else k; a, b = SPAN[k]; u = min(max((t - a) / (b - a), 0), 1)
-    if k == 1: return float(np.interp(t, [a, DOWN + .2, *SW, SW[-1] + .8, b], [*FROM, *(h_(n) for n in ENDS), h_("Mumbai") + .06, h_("Mumbai") + .22]))
+    if k == 1: return float(np.interp(t, [a, DOWN + .2, *SW, SW[-1] + .9, SW[-1] + 1.9, b], [*FROM, *(h_(n) for n in ENDS), h_("Mumbai") + .16, h_("Mumbai") + .24, h_("Mumbai") + .28]))
     return (36.0 + .6 * u, 0, 41.0 + .25 * u, 42.5, 42.0 + .25 * u)[k]
 def ball(t, k):
     """x, y, radius, honey, turn of the face. Drawn far larger than life."""

@@ -1,5 +1,6 @@
 """compose.py: words, town labels and the print ending over the globe plates from film.py (India). Silent; finish.py adds the sound.
     py india/compose.py --stills OUT PLATEDIR | --part i n PLATEDIR OUT | --cover PLATE.jpg"""
+import queue  # noqa: F401  the built-in one, loaded first: this folder also holds a queue.py (it queues the post), which must never run from here
 import glob, json, math, os, re, subprocess, sys
 from functools import lru_cache
 import cv2, numpy as np, imageio_ffmpeg
@@ -10,16 +11,7 @@ WORDS = os.path.join(HERE, "words.json")
 norm = lambda s: re.sub(r"[^a-z0-9]", "", s.lower())
 def words(): w = json.load(open(WORDS)); return w["words"] if isinstance(w, dict) else w
 import film as M, moonsky as S, moonball as B  # noqa: E401,E402
-@lru_cache(1)
-def _clip(): return cv2.VideoCapture(os.path.join(HERE, "ending.mp4"))
-_at = [-1, None]
-def print_shot(u):
-    """The print ending, from ending.mp4: the clean moving picture that finish.py --ending makes."""
-    k = min(int(round(max(u, 0) * FPS)), int(_clip().get(7)) - 1)
-    if k < _at[0]: _clip().set(1, 0); _at[0] = -1
-    while _at[0] < k: _at[1] = _clip().read()[1]; _at[0] += 1
-    return cv2.cvtColor(_at[1], cv2.COLOR_BGR2RGB)
-TM = M.TM; l1, l2, l3, l4, l5, l7 = M.l1, M.l2, M.l3, M.l4, M.l5, M.l6; DUR = TM["end"]
+TM = M.TM; l1, l2, l3, l4, l5, l7 = M.l1, M.l2, M.l3, M.l4, M.l5, M.l6; DUR = TM["end"]; KEND = int(round((l7 + .3) * FPS))
 def ez(u): u = min(max(u, 0), 1); return u * u * (3 - 2 * u)
 def win(t, a, b, f=.35): return ez((t - a) / f) * ez((b - t) / f)
 @lru_cache(None)
@@ -40,7 +32,7 @@ def when(n):
     """Film time at which the line reaches a place."""
     T = np.arange(M.DOWN + .3, l4 + .7, 1 / 60); h = np.array([M.hours(t, 1) for t in T]); k = np.argmax(h >= TOWN[n]["h"]); return float(T[k])
 #        town            side dx  dy  big   (side: +1 the words sit right of the dot, -1 left, 0 centred under)
-SPOT = [("Kolkata", 1, -64, 96, 1), ("Delhi", -1, 0, 0, 1), ("Chennai", 1, 0, 0, 0), ("Hyderabad", 1, -10, -10, 0), ("Bengaluru", -1, 0, 30, 0), ("Mumbai", -1, 8, 0, 1)]
+SPOT = [("Kolkata", 1, -118, 100, 1), ("Delhi", -1, 0, 0, 1), ("Chennai", 1, 0, 0, 0), ("Hyderabad", 1, -10, -10, 0), ("Bengaluru", -1, 0, 30, 0), ("Mumbai", -1, 8, 0, 1)]
 LAST = l4 - .05; W_ = {n: when(n) for n, *_ in SPOT}; END = {}
 PINS = [(n, sd, dx, dy, big, W_[n], END.get(n, LAST)) for n, sd, dx, dy, big in SPOT]
 @lru_cache(None)
@@ -67,13 +59,13 @@ def pins(im, t):
         g = (z1 + z2) * .30
         for L, q, k in ((A, wd[0], -1), (B_, wd[1], 1)): put(im, L, x + dx + sd * (34 + q / 2), y + dy + k * g + (4 if k > 0 else -4), w)
         x0 = x + dx + (34 if sd > 0 else -34 - tw); BOXES.append((n, x0, y + dy - g - z1 * .62, x0 + tw, y + dy + g + z2 * .62, w, x, y))
-SHOWN = {"Tonight, the closest supermoon", "The best view?", "About an hour after sunset.", "Look low in the east.", "It's closest to Earth at two in the afternoon,", "Send this to someone who'd want to see it."}     # already on screen in the titles, so not repeated small
+SHOWN = {"In India tonight, the closest supermoon", "For the best view, look", "low in the east,", "For the best view, look low in the east,", "about an hour after sunset.", "It comes closest to Earth at two in the afternoon,", "It comes closest to Earth at two in the", "afternoon,", "Send this to someone who'd want to see it."}     # already on screen in the titles, so not repeated small
 def caps():
     if not os.path.exists(WORDS): return []
     w, out, cur = words(), [], []
     for i, x in enumerate(w):
         cur.append(x); s = " ".join(q[2] for q in cur); gap = i + 1 < len(w) and w[i + 1][0] - x[1] > .45
-        if s[-1] in ".?!" or s == "Tonight, the closest supermoon" or gap or len(s) > 44 or (s[-1] == "," and len(s) > 20): out.append([cur[0][0] - .05, cur[-1][1] + .35, s]); cur = []
+        if s[-1] in ".?!" or s == "In India tonight, the closest supermoon" or gap or len(s) > 44 or (s[-1] == "," and len(s) > 20): out.append([cur[0][0] - .05, cur[-1][1] + .35, s]); cur = []
     if cur: out.append([cur[0][0] - .05, cur[-1][1] + .35, " ".join(q[2] for q in cur)])
     for p_, q_ in zip(out, out[1:]): p_[1] = min(p_[1], q_[0] - .01)
     return [c for c in out if c[0] < l7 + 2.4 and c[2] not in SHOWN]                                                   # the last lines are the title on the wall
@@ -90,7 +82,7 @@ def glows():
 def clearmap(im, t):
     a = ez((t - M.CL + .45) / .9) * ez((l5 - .3 - t) / .5)
     if a <= .003: return
-    G, xy = glows(); L = [ez((t - q) / 1.1) for q in CLR["at"]]; g = np.maximum(G[0] * L[0], G[1] * L[1]) * a; br = 1 + .08 * math.sin(t * 2.2); im[:] = im * (1 - .82 * g) + np.array((255, 190, 98), np.float32) * g * .84 * br
+    G, xy = glows(); L = [ez((t - q) / 1.1) for q in CLR["at"]]; g = np.maximum(G[0] * L[0], G[1] * L[1]) * a; br = 1 + .08 * math.sin(t * 2.2); im[:] = im * (1 - .70 * g) + np.array((255, 190, 98), np.float32) * g * .74 * br
     for k, (sd, dx, dy, w) in NAME.items():
         w = a * L[w]
         if w <= .003: continue
@@ -110,13 +102,13 @@ def outline(im, t):
         if w <= .003: continue
         c, R_, U, F, f, cy = M.cam(t, k); P = []
         for V in (A, B_): q = V - c; z = q @ F; P.append(np.stack([W / 2 + f * (q @ R_) / z, cy - f * (q @ U) / z], 1))
-        ok = ((c - A) * A).sum(1) > .004; S_ = (np.stack(P, 1)[ok] * 16).round().astype(np.int32); m = np.zeros((H, W), np.uint8); cv2.polylines(m, list(S_), False, 255, 3, cv2.LINE_AA, 4); q = m.astype(np.float32)[..., None] / 255 * .66 * w; im[:] = im * (1 - q) + np.array((206, 240, 246), np.float32) * q
+        ok = ((c - A) * A).sum(1) > .004; S_ = (np.stack(P, 1)[ok] * 16).round().astype(np.int32); m = np.zeros((H, W), np.uint8); cv2.polylines(m, list(S_), False, 255, 2, cv2.LINE_AA, 4); q = m.astype(np.float32) / 255; v = np.clip(cv2.GaussianBlur(q, (0, 0), 6) * .8, 0, .45)[..., None] * w * .5; im[:] = im * (1 - v * .4) + np.array((96, 190, 220), np.float32) * v; q = q[..., None] * .72 * w; im[:] = im * (1 - q) + np.array((216, 246, 250), np.float32) * q      # a thin bright line with a soft halo
 def overlay(im, t):
     im = im.astype(np.float32); yy = np.arange(H, dtype=np.float32)[:, None, None]; sh = .34 * np.clip((yy - 1180) / 480, 0, 1) + .30 * np.clip((620 - yy) / 420, 0, 1); im = im * (1 - sh) + np.array((3, 12, 26), np.float32) * sh; outline(im, t); clearmap(im, t); line(im, "warmsector.com", 214, 32, 1, blur=10, dark=150)
     a = 1 - ez((t - l2 + .55) / .35)                                                             # the hook is there on frame 0
-    line(im, "Tonight, the closest", 316, 88, a, GL, blur=26); line(im, "supermoon", 446, 178, a, GL, HONEY, blur=30); line(im, "since January 2018", 582, 92, a, GL, blur=26)
+    line(im, "In India tonight,", 294, 78, a, GL, blur=26); line(im, "the closest", 378, 78, a, GL, blur=26); line(im, "supermoon", 492, 178, a, GL, HONEY, blur=30); line(im, "since January 2018", 628, 78, a, GL, blur=26)
     a = win(t, l2 - .15, M.DOWN, .4); line(im, "Best view", 312, 84, a, GL, blur=26); line(im, "an hour", 436, 172, a, GL, HONEY, blur=30); line(im, "after sunset", 578, 128, a, GL, HONEY, blur=28)
-    b = min(a, ez((t - l2 - 3.1) / .4)); line(im, "Look east-northeast,", 1424, 58, b, blur=18, dark=230); line(im, "low in the sky", 1494, 58, b, blur=18, dark=230)
+    b = min(a, ez((t - l2 - 1.15) / .4)); line(im, "Look east-northeast,", 1424, 58, b, blur=18, dark=230); line(im, "low in the sky", 1494, 58, b, blur=18, dark=230)
     a = win(t, M.DOWN + .3, l4 - .1); h = M.hours(t, 1); m = 5 * int(h * 12 + .5); d = 23 + m // 1440; m %= 1440
     line(im, "Best time to look", 318, 104, a, GL, HONEY, blur=26); line(im, "About an hour after sunset, India time", 420, 44, a, blur=16, dark=220); line(im, f"On the map now: {m // 60:02d}:{m % 60:02d} GMT, {d} December", 480, 32, a * .92, blur=14, dark=220)
     pins(im, t)
@@ -130,8 +122,14 @@ def caption(im, t, dark=False):
             if f.getlength(s) > 860: q = s.split(); j = min(range(1, len(q)), key=lambda j: max(f.getlength(" ".join(q[:j])), f.getlength(" ".join(q[j:])))); L = [" ".join(q[:j]), " ".join(q[j:])]
             for k, l in enumerate(L): line(im, l, 1575 - 30 * (len(L) - 1) + 60 * k, 46, win(t, a, b, .12), blur=16, dark=235)
 def close(t):
-    u = max(t - l7 - .3, 0); im = print_shot(u).astype(np.float32); s = 2.7; a, g = ez((u - s) / .4), ez((t - GET) / .35)
-    k = dict(blur=2, dark=0); line(im, "The moon on the day", 296, 78, a, GL, INK, **k); line(im, "you were born", 388, 78, a, GL, INK, **k); line(im, "Get yours at warmsector.com", 486, 52, g, IB, (150, 84, 40), **k); return im
+    """The room (room.py, on this PC only), with the words on the wall above the frame."""
+    import room as R
+    u = max(t - l7 - .3, 0); im = R.frame(u, DUR - l7 - .3).astype(np.float32); a, g = ez((u - 3.0) / .55), ez((u - 3.35) / .5); k = dict(blur=20, dark=150)
+    for w, y, z, v, f_, c in (("The moon on the day", 322, 72, a, GL, PEARL), ("you were born", 408, 72, a, GL, PEARL), ("Get yours at warmsector.com", 504, 46, g, IB, HONEY)): put(im, label(w, f_, z, c, 20, 150), 500, y, v)      # centred on the frame, clear of the window
+    return im
+def tail(t, pl):
+    """One frame of the ending: the dissolve out of the Moon, then the room."""
+    u = ez((t - l7 - .3) / .55); im = close(t); im = im if pl is None or u >= 1 else pl.astype(np.float32) * (1 - u) + im * u; caption(im, t); return np.clip(im + .5, 0, 255).astype(np.uint8)
 def frame(t, pl):
     im = overlay(pl, t) if pl is not None and t < l7 + .85 else None
     if t > l7 + .3: u = ez((t - l7 - .3) / .5); e = close(t); im = e if im is None or u >= 1 else im * (1 - u) + e * u
@@ -143,12 +141,15 @@ def main():
         for p in glob.glob(a[2] + "/**/t_*.jpg", recursive=True): t = float(p[-9:-4]); Image.fromarray(frame(t, cv2.resize(np.asarray(Image.open(p)), (W, H), interpolation=cv2.INTER_CUBIC))).resize((540, 960)).save(f"{a[1]}/t_{t:05.2f}.jpg", quality=90)
         for t in (l7 + .95, l7 + 2.4, DUR - .1): Image.fromarray(frame(t, None)).resize((540, 960)).save(f"{a[1]}/t_{t:05.2f}.jpg", quality=90)
     if a[0] == "--part":                                                                      # one of n silent pieces: frames lo..hi, from the plate pieces in a[3]
-        i, n = int(a[1]), int(a[2]); NF = int(round(DUR * FPS)); lo, hi = NF * i // n, NF * (i + 1) // n; os.makedirs(a[4], exist_ok=True); P = sorted(glob.glob(a[3] + "/**/p*.mp4", recursive=True), key=os.path.basename); assert len(P) == 20, len(P); r = None
+        i, n = int(a[1]), int(a[2]); NF = KEND; lo, hi = NF * i // n, NF * (i + 1) // n; os.makedirs(a[4], exist_ok=True); P = sorted(glob.glob(a[3] + "/**/p*.mp4", recursive=True), key=os.path.basename); assert len(P) == 20, len(P); r = None
         if lo < M.N:
             l = os.path.join(a[4], "list.txt"); open(l, "w").write("".join(f"file '{os.path.abspath(p)}'\n" for p in P)); r = subprocess.Popen([FF, "-v", "error", "-f", "concat", "-safe", "0", "-i", l, "-vf", f"trim=start_frame={lo},setpts=PTS-STARTPTS,scale=in_color_matrix=bt709:in_range=tv:out_range=pc", "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
         p = subprocess.Popen([FF, "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-maxrate", "14M", "-bufsize", "28M", "-pix_fmt", "yuv420p", "-video_track_timescale", "15360", os.path.join(a[4], f"c{i:02d}.mp4")], stdin=subprocess.PIPE)
-        for f in range(lo, hi): pl = np.frombuffer(r.stdout.read(W * H * 3), np.uint8).reshape(H, W, 3) if f < M.N else None; p.stdin.write(frame(f / FPS, pl).tobytes()); (f - lo) % 15 == 0 and print(f, hi, flush=True)
+        if i == n - 1:                                                                        # a few extra frames, without captions, for the dissolve into the room
+            x = subprocess.Popen([FF, "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "fast", "-crf", "8", "-pix_fmt", "yuv444p", os.path.join(a[4], "x.mp4")], stdin=subprocess.PIPE); hi += 18
+        for f in range(lo, hi): pl = np.frombuffer(r.stdout.read(W * H * 3), np.uint8).reshape(H, W, 3) if f < M.N else None; (p if f < KEND else x).stdin.write((frame(f / FPS, pl) if f < KEND else np.clip(overlay(pl, f / FPS) + .5, 0, 255).astype(np.uint8)).tobytes()); (f - lo) % 15 == 0 and print(f, hi, flush=True)
         p.stdin.close(); assert p.wait() == 0
+        if i == n - 1: x.stdin.close(); assert x.wait() == 0
         if r: r.kill()
         if os.path.exists(os.path.join(a[4], "list.txt")): os.remove(os.path.join(a[4], "list.txt"))
     if a[0] == "--cover":

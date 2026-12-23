@@ -3,7 +3,7 @@ Uses ../moonsky.py's textures, Sun and stars. frame(cam, h, T) -> uint8; h = hou
 import math, os, sys
 import cv2, numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); import moonsky as S  # noqa: E401,E402
-W, H, f32, sm = S.W, S.H, np.float32, S.sm
+W, H, f32, sm = S.W, S.H, np.float32, S.sm; S.BOX["india"] = (60, 102, 0, 40, 72)
 def C(*c): return np.array(c, f32)
 def frame(cam, h, T, SS=1.25, scale=1., lights=1.):
     c, R, U, F, f, cy = cam; w, hh = int(W * scale * SS), int(H * scale * SS); q = 1 / (scale * SS); sun = S.sun(h).astype(f32)
@@ -11,8 +11,8 @@ def frame(cam, h, T, SS=1.25, scale=1., lights=1.):
     b = sum(d[i] * c[i] for i in range(3)); cc = float(c @ c); disc = b * b - (cc - 1); hit = (disc > 0) & (b < 0); per = np.sqrt(np.maximum(cc - b * b, 1e-9)); t = np.where(hit, -b - np.sqrt(np.maximum(disc, 0)), -b)
     P = [((c[i] + t * d[i]) / np.where(hit, 1, per)).astype(f32) for i in range(3)]; lat = np.degrees(np.arcsin(np.clip(P[2], -1, 1))).astype(f32); lon = np.degrees(np.arctan2(P[1], P[0])).astype(f32)
     alt = np.degrees(np.arcsin(np.clip(sum(P[i] * sun[i] for i in range(3)), -1, 1))).astype(f32)
-    day = sm(alt, -4.5, 6.5)[..., None]; bell = lambda m, s: np.exp(-((alt - m) / s) ** 2)[..., None]
-    dusk = C(1.00, .62, .22) * bell(3.2, 3.) * .50 + C(1.00, .30, .30) * bell(-1.8, 3.7) * .60 + C(.46, .20, .62) * bell(-8.5, 3.6) * .50
+    day = sm(alt, -5.5, 7)[..., None]; bell = lambda m, s: np.exp(-((alt - m) / s) ** 2)[..., None]
+    dusk = C(1.00, .60, .20) * bell(2.4, 3.2) * .60 + C(1.00, .28, .26) * bell(-1.8, 3.0) * .62 + C(.86, .16, .46) * bell(-4.8, 2.8) * .40 + C(.30, .18, .66) * bell(-8.8, 3.6) * .42
     lim = np.where(b < 0, per - 1, math.sqrt(cc) - 1 + b * .6); yy = np.linspace(0, 1, hh, dtype=f32)[:, None, None]; sky = (C(.003, .014, .034) * (1 - yy) + C(.006, .040, .064) * yy) * np.ones((hh, w, 1), f32)
     e1, e2 = np.exp(-np.maximum(lim, 0) / .010)[..., None], np.exp(-np.maximum(lim, 0) / .05)[..., None]; air = C(.08, .36, .58) * (.16 + .84 * day) + dusk * .75; sky = sky + e1 * air * .85 + e2 * air * .16
     if not hit.all():
@@ -21,14 +21,25 @@ def frame(cam, h, T, SS=1.25, scale=1., lights=1.):
     out = sky
     if hit.any():
         cv = np.clip(-sum(d[i] * P[i] for i in range(3)), .02, 1).astype(f32); fp = (np.degrees(t * nr / f * q) / np.maximum(cv, .15) ** .6).astype(f32); dy, lt, e, _ = S.tex("world").get(lon, lat, fp)
-        land = cv2.GaussianBlur(np.clip(e / 14 + .25, 0, 1).astype(f32), (0, 0), .5 * SS)[..., None]; px = np.maximum(fp, 1e-5) * 111000; gx, gy = cv2.Sobel(e, cv2.CV_32F, 1, 0, scale=.125), cv2.Sobel(e, cv2.CV_32F, 0, 1, scale=.125)
-        ex = np.clip(2.5 + 7 * sm(np.log2(px / 250), 0, 4), 2.5, 10); sh = np.clip((gx * .75 + gy * .66) / px * ex * -1.5, -.8, 1.1)[..., None]; lum = dy.mean(-1, keepdims=True); g = np.clip(lum + (dy - lum) * 1.05, 0, 1); gr = np.clip(g[..., 1:2] - np.maximum(g[..., :1], g[..., 2:]), 0, 1); wt = np.clip(gr * 9 + .25, 0, .85); g = np.clip(g * (1 - wt) + lum * C(1.17, 1.03, .74) * wt, 0, 1) ** .84
-        dl = g * C(1.20, 1.10, 1.00) * 1.10 * (1 + .75 * sh) + .02; nl = (C(.008, .066, .112) + g * C(.045, .120, .150) * .75) * (1 + .75 * sh)
-        shelf = np.exp(-np.clip(-e, 0, None) / 160)[..., None]; ds, ns = C(.05, .20, .42) + C(.05, .16, .19) * shelf, C(.002, .022, .044) + C(.003, .020, .030) * shelf
-        gnd = (nl * land + ns * (1 - land)) * (1 - day) + (dl * land + ds * (1 - land)) * day; gold = C(1.00, .62, .22) * bell(3.2, 3.) * .50 * (1 - land); gnd = gnd * (1 - .30 * bell(0, 5) - .42 * bell(3.2, 3.4) * (1 - land)) + (dusk - gold * .55) * (.34 + .55 * land * (.35 + g) + .14 * (1 - land))
-        co = cv2.GaussianBlur(land, (0, 0), 1.1 * SS); gnd = gnd + (4 * co * (1 - co))[..., None] * C(.08, .28, .36) * .30 * (1 - day)      # a thread of light keeps the shore readable at night
-        tw = 1 + .22 * S.nz(S.noise(2.2, 21), lon * 40 + T * 5, lat * 40 - T * 4)[..., None]; on = (1 - sm(alt, -13.5, -7.5))[..., None] * lights; bl, bb = cv2.GaussianBlur(lt, (0, 0), 2.4 * SS)[..., None], cv2.GaussianBlur(lt, (0, 0), 8 * SS)[..., None]
-        gnd = gnd + (lt[..., None] * C(1.55, 1.12, .58) * tw + bl * C(.62, .40, .18) + bb * C(.34, .20, .08)) * on * .92
+        inb = hit & (lon > 60) & (lon < 102) & (lat > 0) & (lat < 40); a_, b_, h_, m = S.tex("india").get(lon, lat, fp); m = (m * inb).astype(f32); dy = dy * (1 - m[..., None]) + a_ * m[..., None]; lt = lt * (1 - m) + b_ * m; e = e * (1 - m) + h_ * m
+        land = cv2.GaussianBlur(np.clip(e / 14 + .25, 0, 1).astype(f32), (0, 0), .5 * SS)[..., None]; px = np.maximum(fp, 1e-5) * 111000
+        # relief: fine ridges over broad shapes, lit from the west and a little north, as the low Sun does here
+        def lit(a, k): gx, gy = cv2.Sobel(a, cv2.CV_32F, 1, 0, scale=.125), cv2.Sobel(a, cv2.CV_32F, 0, 1, scale=.125); return (gx * .88 + gy * .42) / px * k
+        up = np.maximum(e, 0); fine, wide = lit(up, 15), lit(cv2.GaussianBlur(up, (0, 0), 4 * SS), 26); sh = fine + wide * .8; sh = (sh / np.sqrt(1 + (sh / .95) ** 2))[..., None] * land; sea = lit(np.minimum(e, 0), 5); sea = (sea / np.sqrt(1 + (sea / .5) ** 2))[..., None] * (1 - land)
+        lum = dy.mean(-1, keepdims=True); g = np.clip(lum + (dy - lum) * 1.55, 0, 1) ** .80 * C(1.05, 1.0, .90); hi = sm(e, 1800, 4600)[..., None]; snow = sm(lum[..., 0], .50, .80)[..., None] * hi
+        dl = g * C(1.14, 1.05, .93) * .98 * (1 + .95 * sh) + .012; dl = dl * (1 - snow) + C(1.0, .98, .96) * (1.02 + .55 * sh) * snow
+        nl = (C(.004, .036, .092) + g * C(.060, .150, .270) * .85) * (1 + 1.0 * sh); nl = nl * (1 - snow) + C(.22, .34, .56) * (.80 + .85 * sh) * snow              # moonlit, not murky: the ground keeps its own colours, cooled
+        depth = np.exp(-np.clip(-e, 0, None) / 240)[..., None]; deep = np.exp(-np.clip(-e, 0, None) / 2300)[..., None]
+        ds = (C(.018, .115, .300) + C(.020, .100, .130) * deep + C(.045, .220, .200) * depth) * (1 + .55 * sea); ns = (C(.004, .024, .062) + C(.004, .026, .046) * deep + C(.006, .060, .072) * depth) * (1 + .7 * sea)
+        gnd = (nl * land + ns * (1 - land)) * (1 - day) + (dl * land + ds * (1 - land)) * day
+        # dusk: on land it colours the ground and catches the slopes that face the Sun; on the sea it lies as a soft, moving sheen
+        catch = np.clip(.55 + 1.25 * sh, 0, 1.9); gnd = gnd * (1 - land * .34 * bell(-1.5, 5.) - (1 - land) * .30 * bell(0, 6)); gnd = gnd + dusk * land * (.12 + .95 * g + .45 * snow) * catch
+        n1, n2 = S.nz(S.noise(4., 21), lon * 22 + T * 3.0, lat * 34 - T * 2.0), S.nz(S.noise(9., 22), lon * 14 - T * 2.2, lat * 26 + T * 1.6); shim = np.clip(1 + .045 * n1 + .075 * n2, .7, 1.4)[..., None]; gnd = gnd + (1 - land) * dusk * C(.86, .74, .86) * (.32 + .12 * depth) * shim
+        gnd = gnd + (1 - land) * C(.10, .20, .30) * np.clip(n1 * n2 * .5, 0, 1)[..., None] ** 1.5 * .10 * (.3 + .7 * day)
+        glow = bell(-1.0, 4.5) * hi * np.clip(sh, 0, 1); gnd = gnd + C(1.0, .46, .24) * glow * .55                                                                      # last light on the high snow
+        co = cv2.GaussianBlur(land, (0, 0), 1.1 * SS); gnd = gnd + (4 * co * (1 - co))[..., None] * C(.10, .32, .40) * .26 * (1 - day)
+        tw = 1 + .16 * S.nz(S.noise(2.2, 21), lon * 40 + T * 5, lat * 40 - T * 4)[..., None]; on = (1 - sm(alt, -13.5, -6.5))[..., None] * lights; l2 = lt ** 1.15; b1, b2, b3 = (cv2.GaussianBlur(l2, (0, 0), k * SS)[..., None] for k in (1.3, 5, 17))
+        gnd = gnd + (l2[..., None] * C(1.75, 1.36, .78) * tw + b1 * C(.80, .50, .20) + b2 * C(.46, .23, .07) + b3 * C(.34, .15, .04)) * on * .95
         am = (1 - np.exp(-.030 / np.maximum(cv, .03)))[..., None]; gnd = gnd * (1 - am * .65) + (C(.10, .38, .56) * (.10 + .90 * day) + dusk * .5) * am
         aa = np.clip((1 - per) * f / nr * scale * SS / max(math.sqrt(cc - 1), .05) + .5, 0, 1)[..., None] * (b < 0)[..., None]; out = gnd * aa + sky * (1 - aa)
     im = cv2.resize(out.astype(f32), (int(W * scale), int(H * scale)), interpolation=cv2.INTER_AREA); br = np.maximum(im - .80, 0); im = im + cv2.GaussianBlur(br, (0, 0), 6 * scale) * .40 + cv2.GaussianBlur(br, (0, 0), 28 * scale) * .22
