@@ -63,15 +63,18 @@ bpy.context.view_layer.update();GLOW=[]
 for m in {s.material for o in H if o.type=='MESH' for s in o.material_slots}:
     nt=m.node_tree;p=next(n for n in nt.nodes if n.type=='BSDF_PRINCIPLED');ti=next((n for n in nt.nodes if n.type=='TEX_IMAGE'),None)
     if ti is None:continue
-    if 'Ivy' in m.name:leafy(m,.3);continue
+    hv=nt.nodes.new('ShaderNodeHueSaturation');ln=p.inputs['Base Color'].links[0];src=ln.from_socket;nt.links.remove(ln);nt.links.new(src,hv.inputs['Color']);nt.links.new(hv.outputs[0],p.inputs['Base Color'])
+    if 'Ivy' in m.name:hv.inputs['Hue'].default_value=.455;hv.inputs['Saturation'].default_value=1.15;hv.inputs['Value'].default_value=.42;leafy(m,.3);continue
+    if 'Roof' in m.name:hv.inputs['Saturation'].default_value=.62;hv.inputs['Value'].default_value=.62;p.inputs['Roughness'].default_value=.5
+    if 'Wall' in m.name:hv.inputs['Value'].default_value=.80;hv.inputs['Saturation'].default_value=.95;p.inputs['Roughness'].default_value=.7
     bw=nt.nodes.new('ShaderNodeRGBToBW');nt.links.new(ti.outputs[0],bw.inputs[0]);bu=nt.nodes.new('ShaderNodeBump');bu.inputs['Strength'].default_value=.55;bu.inputs['Distance'].default_value=.03;nt.links.new(bw.outputs[0],bu.inputs['Height']);nt.links.new(bu.outputs[0],p.inputs['Normal'])
     if 'Unique' in m.name:  # window glass sits in one corner of this picture: dark and shiny by day, lamp-lit in the storm
         im=ti.image;w,h=im.size;px=np.empty(w*h*4,np.float32);im.pixels.foreach_get(px);px=px.reshape(h,w,4);g=np.zeros((h,w),np.float32);b=px[:int(h*.289),:int(w*.517)];g[:b.shape[0],:b.shape[1]]=(b[...,1]>b[...,0]*1.35)&(b[...,:3].mean(-1)<.35)
         k=bpy.data.images.new('glass',w,h,is_data=True);q=np.repeat(g[...,None],4,2);q[...,3]=1;k.pixels.foreach_set(q.ravel());kt=nt.nodes.new('ShaderNodeTexImage');kt.image=k;uv=ti.inputs[0].links[0].from_socket if ti.inputs[0].is_linked else None
         if uv:nt.links.new(uv,kt.inputs[0])
         r=nt.nodes.new('ShaderNodeMapRange');r.inputs['To Min'].default_value=.85;r.inputs['To Max'].default_value=.06;nt.links.new(kt.outputs[0],r.inputs[0]);nt.links.new(r.outputs[0],p.inputs['Roughness'])
-        no=nt.nodes.new('ShaderNodeTexNoise');no.inputs['Scale'].default_value=1.3;tc=nt.nodes.new('ShaderNodeNewGeometry');nt.links.new(tc.outputs['Position'],no.inputs['Vector']);mu=nt.nodes.new('ShaderNodeMath');mu.operation='MULTIPLY';nt.links.new(kt.outputs[0],mu.inputs[0]);pw=nt.nodes.new('ShaderNodeMapRange');pw.inputs['From Min'].default_value=.3;pw.inputs['From Max'].default_value=.7;pw.inputs['To Min'].default_value=.45;pw.inputs['To Max'].default_value=1.3;nt.links.new(no.outputs[0],pw.inputs[0]);nt.links.new(pw.outputs[0],mu.inputs[1])
-        g2=nt.nodes.new('ShaderNodeMath');g2.operation='MULTIPLY';nt.links.new(mu.outputs[0],g2.inputs[0]);nt.links.new(g2.outputs[0],p.inputs['Emission Strength']);p.inputs['Emission Color'].default_value=(1,.56,.2,1);GLOW.append(g2.inputs[1])
+        no=nt.nodes.new('ShaderNodeTexNoise');no.inputs['Scale'].default_value=.9;tc=nt.nodes.new('ShaderNodeNewGeometry');nt.links.new(tc.outputs['Position'],no.inputs['Vector']);mu=nt.nodes.new('ShaderNodeMath');mu.operation='MULTIPLY';nt.links.new(kt.outputs[0],mu.inputs[0]);pw=nt.nodes.new('ShaderNodeMapRange');pw.inputs['From Min'].default_value=.3;pw.inputs['From Max'].default_value=.7;pw.inputs['To Min'].default_value=.12;pw.inputs['To Max'].default_value=1.25;nt.links.new(no.outputs[0],pw.inputs[0]);nt.links.new(pw.outputs[0],mu.inputs[1])
+        g2=nt.nodes.new('ShaderNodeMath');g2.operation='MULTIPLY';nt.links.new(mu.outputs[0],g2.inputs[0]);nt.links.new(g2.outputs[0],p.inputs['Emission Strength']);p.inputs['Emission Color'].default_value=(1,.60,.27,1);GLOW.append(g2.inputs[1])
 lp=bpy.data.lights.new('porch','POINT');lp.color=(1,.62,.3);lp.shadow_soft_size=.08;PO=link(bpy.data.objects.new('porch',lp))
 P=np.concatenate([np.array([o.matrix_world @ v.co for v in o.data.vertices]) for o in H if o.type=='MESH' and 'EntryHall_Floor' in o.name]);PO.location=(P[:,0].mean(),P[:,1].mean(),2.1);print('porch at',PO.location)
 # --- ground
@@ -94,15 +97,15 @@ def mix(f,a,b,mode='MIX'):
     return x.outputs[2]
 def noise(sc,lo,hi,det=4):
     n=nt.nodes.new('ShaderNodeTexNoise');n.inputs['Scale'].default_value=sc;n.inputs['Detail'].default_value=det;nt.links.new(geo.outputs['Position'],n.inputs['Vector']);r=nt.nodes.new('ShaderNodeMapRange');r.inputs[1].default_value=lo;r.inputs[2].default_value=hi;nt.links.new(n.outputs[0],r.inputs[0]);return r.outputs[0]
-gc=mix(.75,T('leafy_grass','Diffuse',.45,'sRGB'),(.115,.17,.045,1));vo=nt.nodes.new('ShaderNodeTexVoronoi');vo.inputs['Scale'].default_value=.0065;nt.links.new(geo.outputs['Position'],vo.inputs['Vector']);hs=nt.nodes.new('ShaderNodeSeparateColor');nt.links.new(vo.outputs['Color'],hs.inputs[0])
+gc=mix(.80,T('leafy_grass','Diffuse',.45,'sRGB'),(.040,.062,.016,1));vo=nt.nodes.new('ShaderNodeTexVoronoi');vo.inputs['Scale'].default_value=.0065;nt.links.new(geo.outputs['Position'],vo.inputs['Vector']);hs=nt.nodes.new('ShaderNodeSeparateColor');nt.links.new(vo.outputs['Color'],hs.inputs[0])
 fields=mix(hs.outputs[0],(.075,.125,.035,1),(.20,.21,.075,1));sx=nt.nodes.new('ShaderNodeSeparateXYZ');nt.links.new(geo.outputs['Position'],sx.inputs[0]);fr=nt.nodes.new('ShaderNodeMapRange');fr.inputs[1].default_value=45;fr.inputs[2].default_value=140;nt.links.new(sx.outputs[1],fr.inputs[0]);gc=mix(fr.outputs[0],gc,fields)
 # gravel path from the porch towards the camera
 PX,PY=PO.location.x,PO.location.y
 def path_x(y):return PX+(y-PY)*-.12+.9*np.sin((y-PY)*.13)
-va=GR.data.color_attributes.new('path','FLOAT_COLOR','POINT');g=pts(GR.data);d=np.abs(g[:,0]-path_x(g[:,1]));w=np.clip((1.05-d)/.45,0,1)*(g[:,1]<PY+.5);va.data.foreach_set('color',np.repeat(w[:,None],4,1).astype(np.float32).ravel())
+va=GR.data.color_attributes.new('path','FLOAT_COLOR','POINT');g=pts(GR.data);d=np.abs(g[:,0]-path_x(g[:,1]));w=np.clip((.86-d)/.40,0,1)*(g[:,1]<PY+.5);va.data.foreach_set('color',np.repeat(w[:,None],4,1).astype(np.float32).ravel())
 at=nt.nodes.new('ShaderNodeAttribute');at.attribute_name='path';ms=nt.nodes.new('ShaderNodeMath');ms.operation='SUBTRACT';nt.links.new(at.outputs['Fac'],ms.inputs[0]);nt.links.new(noise(2.2,.9,.1),ms.inputs[1]);ms.inputs[1].default_value=.3
-mr=nt.nodes.new('ShaderNodeMapRange');mr.inputs[1].default_value=.0;mr.inputs[2].default_value=.25;nt.links.new(ms.outputs[0],mr.inputs[0]);gc=mix(mr.outputs[0],gc,T('gravel_floor_02','Diffuse',.5,'sRGB'));nt.links.new(gc,p.inputs['Base Color'])
-nm=nt.nodes.new('ShaderNodeNormalMap');nm.inputs[0].default_value=.8;nt.links.new(T('leafy_grass','nor_gl',.45,'Non-Color'),nm.inputs[1]);nt.links.new(nm.outputs[0],p.inputs['Normal'])
+mr=nt.nodes.new('ShaderNodeMapRange');mr.inputs[1].default_value=.0;mr.inputs[2].default_value=.25;nt.links.new(ms.outputs[0],mr.inputs[0]);gc=mix(mr.outputs[0],gc,mix(.55,T('gravel_floor_02','Diffuse',.5,'sRGB'),(.10,.085,.065,1)));nt.links.new(gc,p.inputs['Base Color'])
+rr=nt.nodes.new('ShaderNodeMapRange');rr.inputs['To Min'].default_value=.8;rr.inputs['To Max'].default_value=.34;nt.links.new(mr.outputs[0],rr.inputs[0]);nt.links.new(rr.outputs[0],p.inputs['Roughness']);nm=nt.nodes.new('ShaderNodeNormalMap');nm.inputs[0].default_value=.8;nt.links.new(T('leafy_grass','nor_gl',.45,'Non-Color'),nm.inputs[1]);nt.links.new(nm.outputs[0],p.inputs['Normal'])
 # --- plants that lean with the wind. Each mesh keeps its resting shape; every frame it is pushed over, more the higher up it is
 def sway(me,z0,top,lean,flut,ph,hard=1.7):
     b=pts(me).copy();h=np.clip((b[:,2]-z0)/top,0,1.2);MOV.append((me,b,h**hard*top*lean,(h**.8)*flut,b[:,0]*1.7+b[:,1]*2.3+b[:,2]*1.1+ph,ph))
@@ -114,12 +117,12 @@ def tree(n,x,y,H_,rot,lean,ph,res='1k',copies=()):
     O=[o for o in imp(haven(n,res)) if o.type=='MESH'];V=np.concatenate([np.array([o.matrix_world @ Vector(c) for c in o.bound_box]) for o in O]);lo,hi=V.min(0),V.max(0);print(n,'size',(hi-lo).round(1),'polys',sum(len(o.data.polygons) for o in O))
     s=H_/(hi[2]-lo[2]);c=(lo+hi)/2;M=Matrix.Rotation(rot,4,'Z') @ Matrix.Scale(s,4) @ Matrix.Translation((-c[0],-c[1],-lo[2]))
     for o in O:
-        me=baked(o);me.transform(M);[leafy(k) for k in me.materials if k];z=float(hill(np.array(x*1.),np.array(y*1.)))-.12;q=link(bpy.data.objects.new(n,me));q.location=(x,y,z);sway(me,H_*.12,H_,lean,.035,ph)
+        me=baked(o);me.transform(M);[leafy(k) for k in me.materials if k];z=float(hill(np.array(x*1.),np.array(y*1.)))-.12;q=link(bpy.data.objects.new(n,me));q.location=(x,y,z);sway(me,H_*.12,H_,lean,.06,ph)
         for X,Y,sc in copies:
             q=link(bpy.data.objects.new(n,me));q.location=(X,Y,float(hill(np.array(X*1.),np.array(Y*1.)))-.3);q.scale=(sc,sc,sc)
     for o in O:bpy.data.objects.remove(o)
 far=lambda n,a,b,s:[(float(rng.uniform(-.42,.42)*Y),float(Y),float(rng.uniform(.8,1.3)*s)) for Y in rng.uniform(a,b,n)]
-tree('island_tree_01',9.6,5.0,10.5,.8,.17,.3,copies=far(26,120,520,1.0));tree('tree_small_02',-10.8,6.5,9.8,2.1,.25,1.9,copies=far(26,90,480,1.05)+[(17.5,24,.9)]);tree('jacaranda_tree',-17,30,9.0,.4,.2,4.0,copies=far(30,140,700,1.2)+[(6,60,1.0)])
+tree('island_tree_01',10.2,5.0,12.5,.8,.34,.3,copies=far(26,120,520,1.0));tree('tree_small_02',-10.6,6.0,12.0,2.1,.46,1.9,copies=far(26,90,480,1.05)+[(17.5,24,.9)]);tree('jacaranda_tree',-17,30,10.5,.4,.32,4.0,copies=far(30,140,700,1.2)+[(6,60,1.0)])
 def clumps(n,res,hgt,spots,lean,sc,rots=5):
     O=[o for o in imp(haven(n,res)) if o.type=='MESH'];B=[]
     for o in O:
@@ -137,16 +140,37 @@ hull=hp[geometry.convex_hull_2d([Vector(p_[:2]) for p_ in hp])][:,:2];c0=hull.me
 def inside(q,g=1.0):
     a=c0+(hull-c0)*g;b=np.roll(a,-1,0);s=(b[None,:,0]-a[None,:,0])*(q[:,None,1]-a[None,:,1])-(b[None,:,1]-a[None,:,1])*(q[:,None,0]-a[None,:,0]);return (s>0).all(1)|(s<0).all(1)
 def scatter(n,y0,y1):
-    y=y0+(y1-y0)*rng.random(n)**1.35;x=rng.uniform(-1,1,n)*(.47*(y+34.5)+2.5);q=np.stack([x,y],1);return q[~inside(q,.99)&(np.abs(x-path_x(y))>np.where(y<PY+.5,1.0+.25*np.sin(y*3+x),0))]
-clumps('grass_medium_01','1k',.24,scatter(15000,-31.5,38),.55,(.6,1.25))
+    y=y0+(y1-y0)*rng.random(n)**1.2;x=rng.uniform(-1,1,n)*(.47*(y+34.5)+2.5);q=np.stack([x,y],1);return q[~inside(q,.99)&(np.abs(x-path_x(y))>np.where(y<PY+.5,1.0+.25*np.sin(y*3+x),0))]
+def lawn(n,hgt,spots,lean,V=8,per=46,rad=.42):
+    O=[o for o in imp(haven(n,'1k')) if o.type=='MESH'];pcs=[]
+    for o in O:me=baked(o);v=pts(me);c=(v.min(0)+v.max(0))/2;me.transform(Matrix.Translation((-c[0],-c[1],-v[:,2].min())));pcs.append((me,float(np.ptp(v[:,2]))))
+    top=max(h for _,h in pcs);mats=list({k for me,_ in pcs for k in me.materials if k});[leafy(k,.45) for k in mats];B=[]
+    for m in mats:
+        nt=m.node_tree
+        for q in [q for q in nt.nodes if q.type in('BSDF_PRINCIPLED','BSDF_TRANSLUCENT')]:
+            i=q.inputs[0]
+            if i.is_linked:s_=i.links[0].from_socket;h_=nt.nodes.new('ShaderNodeHueSaturation');h_.inputs['Hue'].default_value=.478;h_.inputs['Saturation'].default_value=1.0;h_.inputs['Value'].default_value=1.75;nt.links.new(s_,h_.inputs['Color']);nt.links.new(h_.outputs[0],i)
+            if q.type=='BSDF_PRINCIPLED':q.inputs['Roughness'].default_value=.42
+    for k in range(V):
+        ob=[]
+        for _ in range(per):
+            me,h=pcs[rng.integers(len(pcs))];a,q=rng.uniform(0,6.283),rad*math.sqrt(rng.random());f=hgt/top*rng.uniform(.75,1.3);o=bpy.data.objects.new('b',me);link(o);o.matrix_world=Matrix.Translation((q*math.cos(a),q*math.sin(a),0)) @ Matrix.Rotation(rng.uniform(0,6.283),4,'Z') @ Matrix.Scale(f,4);ob.append(o)
+        bpy.context.view_layer.update()
+        with bpy.context.temp_override(active_object=ob[0],object=ob[0],selected_objects=ob,selected_editable_objects=ob):bpy.ops.object.join()
+        me=ob[0].data.copy();me.transform(ob[0].matrix_world);bpy.data.objects.remove(ob[0]);sway(me,0,hgt,lean,.012,k*1.3,1.4);B.append(me)
+    Z=hill(spots[:,0],spots[:,1])
+    for (x,y),z,i in zip(spots,Z,rng.integers(0,V,len(spots))):q=link(bpy.data.objects.new(n,B[i]));q.location=(x,y,z-.015);r=rng.uniform(.75,1.2);q.scale=(r,r,r*rng.uniform(.7,1.15))
+    for o in O:bpy.data.objects.remove(o)
+    print('lawn size','polys',sum(len(b.polygons) for b in B),'placed',len(spots))
+lawn('grass_medium_01',.17,scatter(17000,-31.8,42),.6)
 k=np.linspace(0,1,260,endpoint=False);e=np.array([hull[int(u*len(hull))]*(1-(u*len(hull))%1)+hull[(int(u*len(hull))+1)%len(hull)]*((u*len(hull))%1) for u in k]);e=c0+(e-c0)*rng.uniform(1.03,1.12,(len(e),1));e=e[np.hypot(e[:,0]-PX,e[:,1]-PY)>2.4]
 clumps('shrub_04','1k',.75,e[rng.random(len(e))<.62],.22,(.6,1.3),3);clumps('grass_medium_01','1k',.34,e,.4,(.7,1.3),2)
 hx=np.concatenate([np.stack([np.linspace(-21,-5.5,60),13.5+rng.normal(0,.3,60)],1),np.stack([np.linspace(7.5,24,64),14.5+rng.normal(0,.3,64)],1)]);clumps('searsia_lucida','1k',1.9,hx,.16,(.75,1.2),3)
 # --- light
 w=bpy.data.worlds.new('w');S.world=w;w.use_nodes=True;nt=w.node_tree;bg=nt.nodes['Background'];u=np.linspace(-math.pi,math.pi,512,endpoint=False);v=np.linspace(-math.pi/2,math.pi/2,256)[:,None]
-bowl=1/(1+np.exp((np.degrees(v)-29-3*np.sin(u*2))/2.2));E=np.empty((256,512,4),np.float32);E[...,3]=1;E[...,:3]=bowl[...,None]*np.array([.95,1.0,1.06])+(1-bowl[...,None])*np.array([.055,.13,.36]);E[np.degrees(v[:,0])<0,:,:3]=(.10,.12,.07)
-ei=bpy.data.images.new('eye',512,256,float_buffer=True,is_data=True);ei.pixels.foreach_set(E.ravel());et=nt.nodes.new('ShaderNodeTexEnvironment');et.image=ei;wm=nt.nodes.new('ShaderNodeMix');wm.data_type='RGBA';wm.inputs[6].default_value=(.145,.175,.205,1);nt.links.new(et.outputs[0],wm.inputs[7]);nt.links.new(wm.outputs[2],bg.inputs[0])
-sl=bpy.data.lights.new('sun','SUN');sl.color=(1,.90,.74);sl.angle=.012;SU=link(bpy.data.objects.new('sun',sl));d=Vector((-.62,-.62,.68)).normalized();SU.rotation_euler=d.to_track_quat('Z','Y').to_euler()
+bowl=1/(1+np.exp((np.degrees(v)-29-3*np.sin(u*2))/2.2));E=np.empty((256,512,4),np.float32);E[...,3]=1;E[...,:3]=bowl[...,None]*np.array([.56,.60,.66])+(1-bowl[...,None])*np.array([.055,.13,.36]);E[np.degrees(v[:,0])<0,:,:3]=(.10,.12,.07)
+ei=bpy.data.images.new('eye',512,256,float_buffer=True,is_data=True);ei.pixels.foreach_set(E.ravel());et=nt.nodes.new('ShaderNodeTexEnvironment');et.image=ei;wm=nt.nodes.new('ShaderNodeMix');wm.data_type='RGBA';wm.inputs[6].default_value=(.150,.182,.210,1);nt.links.new(et.outputs[0],wm.inputs[7]);nt.links.new(wm.outputs[2],bg.inputs[0])
+sl=bpy.data.lights.new('sun','SUN');sl.color=(1,.90,.74);sl.angle=.012;SU=link(bpy.data.objects.new('sun',sl));d=Vector((-.80,-.42,.74)).normalized();SU.rotation_euler=d.to_track_quat('Z','Y').to_euler()
 cd=bpy.data.cameras.new('c');CA=link(bpy.data.objects.new('c',cd));S.camera=CA;CA.rotation_euler=(math.pi/2,0,0);cd.sensor_fit='HORIZONTAL';cd.sensor_width=36;cd.lens=36*f_px;cd.shift_y=(HOR-.5)*1920/1080;cd.clip_end=4000
 if __name__=='__main__':
     out,W,N=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]);os.makedirs(out,exist_ok=True);import time
@@ -156,6 +180,6 @@ if __name__=='__main__':
     except Exception:pass
     I.file_format='OPEN_EXR_MULTILAYER';I.color_depth='16'
     for t in map(float,sys.argv[4:]):
-        k=time.time();L=light(t);blow(t);CA.location=camera(t);wm.inputs[0].default_value=L;sl.energy=5.2*L;lp.energy=60*(1-.85*L)
-        for g in GLOW:g.default_value=2.6*(1-L)+.03
+        k=time.time();L=light(t);blow(t);CA.location=camera(t);wm.inputs[0].default_value=L;sl.energy=8.5*L;lp.energy=60*(1-.85*L)
+        for g in GLOW:g.default_value=1.9*(1-L)+.02
         S.cycles.seed=int(t*30);S.render.filepath=os.path.join(out,f'y{t:06.2f}.exr');bpy.ops.render.render(write_still=True);print('FRAME',t,'light',round(L,2),'wind',round(wind(t),2),round(time.time()-k,1),'s',flush=True)
