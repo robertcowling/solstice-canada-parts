@@ -192,4 +192,4 @@ if __name__=='__main__':
     for t in map(float,sys.argv[4:]):
         k=time.time();L=light(t);blow(t);CA.location=camera(t);wm.inputs[0].default_value=L;sl.energy=8.5*L;lp.energy=60*(1-.85*L)
         for g in GLOW:g.default_value=1.9*(1-L)+.02
-        S.cycles.seed=int(t*30);S.render.filepath=os.path.join(out,f'y{t:06.2f}.exr');bpy.ops.render.render(write_still=True);print('FRAME',t,'light',round(L,2),'wind',round(wind(t),2),'peak GB',mem(),round(time.time()-k,1),'s',flush=True)
+        S.cycles.seed=7;S.render.filepath=os.path.join(out,f'y{t:06.2f}.exr');bpy.ops.render.render(write_still=True);print('FRAME',t,'light',round(L,2),'wind',round(wind(t),2),'peak GB',mem(),round(time.time()-k,1),'s',flush=True)

@@ -97,4 +97,4 @@ def layer(p):
 if __name__=='__main__':
     os.makedirs(sys.argv[2],exist_ok=True)
     for p in sorted(glob.glob(sys.argv[1]+'/y*.exr')):
-        t=float(os.path.basename(p)[1:-4]);cv2.imwrite(f'{sys.argv[2]}/h{round(t*30):05d}.jpg',frame(t,*layer(p))[...,::-1],[1,96]);print('done',t,flush=True)
+        t=round(float(os.path.basename(p)[1:-4])*30)/30;cv2.imwrite(f'{sys.argv[2]}/h{round(t*30):05d}.jpg',frame(t,*layer(p))[...,::-1],[1,96]);print('done',t,flush=True)

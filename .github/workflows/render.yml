@@ -1,19 +1,20 @@
-name: yard-test
+name: yard
 on: {push: {branches: [typhoon-yard]}}
 permissions: {contents: read}
 jobs:
-  still:
+  part:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    strategy: {fail-fast: false, matrix: {t: ["27.6", "29.2", "32.0", "37.4"]}}
+    timeout-minutes: 300
+    strategy: {fail-fast: false, matrix: {i: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.13'}
-      - uses: actions/cache@v4
-        with: {path: yard/assets, key: "yard-assets-${{ matrix.t }}", restore-keys: yard-assets-}
+      - uses: actions/cache/restore@v4
+        with: {path: yard/assets, key: "yard-assets-full", restore-keys: yard-assets-}
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq libxrender1 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 libxxf86vm1 libxfixes3 libxext6 > /dev/null
-      - run: pip install -q bpy==5.3.1
-      - run: cd yard && python -u yard.py out 1080 48 ${{ matrix.t }} 2>&1 | grep --line-buffered -v "^Fra:"; ls -la out
+      - run: pip install -q bpy==5.3.1 OpenEXR opencv-python-headless
+      - run: cd yard && python -u yard.py out 432 12 $(python -c "print(*[f'{k/30:.5f}' for k in range(775+2*${{ matrix.i }},1307,40)])") 2>&1 | grep --line-buffered -v "^Fra:"
+      - run: cd yard && python sky.py out final && ls final | wc -l
       - uses: actions/upload-artifact@v4
-        with: {name: "still-${{ matrix.t }}", path: yard/out/*, retention-days: 3}
+        with: {name: "part-${{ matrix.i }}", path: yard/final/*, retention-days: 3}
