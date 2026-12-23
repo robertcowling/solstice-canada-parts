@@ -85,12 +85,13 @@ if __name__ == "__main__":
     a = sys.argv[1:]; os.makedirs(OUTD, exist_ok=True)
     if a[0] == "--at":
         for t in map(float, a[2:]): cv2.imwrite(f"{OUTD}/t_{t:05.2f}.jpg", raw(t, float(a[1]))[..., ::-1], [1, 93]); print(t, flush=True)
-    if a[0] == "--patch":                                                    # --patch i n: only the frames that see south of the close map, as pictures
+    if a[0] == "--patch":                                                    # --patch i n: only the frames with the 3D storm in them, as pictures
         import glob; i, n = int(a[1]), int(a[2]); cv2.setNumThreads(4); L = []
         for k in range(N):
             t = k / FPS; g = 0 if 11.3 <= t < 54.6 else float(sm(-math.log(path(t)[0]), -math.log(.205), -math.log(.130)))
-            if g > 0 and southlat(t, 1920) < 6.75: L.append(k)
-        for k in np.array_split(L, n)[i]: cv2.imwrite(f"{OUTD}/n_{k:04d}.png", raw(k / FPS)[..., ::-1]); print(k, flush=True)
+            if g > 0 or 11.3 <= t < 23.55: L.append(k)
+        T.relief(None); T.grain()
+        for k in L[i::n]: cv2.imwrite(f"{OUTD}/n_{k:04d}.png", raw(k / FPS)[..., ::-1]); print(k, flush=True)
     if a[0] == "--part":
         cv2.setNumThreads(1)      # before any drawing: a fork after OpenCV has started its own threads hangs for ever
         import imageio_ffmpeg; from multiprocessing import Pool

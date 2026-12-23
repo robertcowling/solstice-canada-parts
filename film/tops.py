@@ -57,21 +57,23 @@ def relief(h):
 # ---- flashes as branching channels
 def tree(la, lo, g):
     """join the pixels one flash lit, nearest first in time, by crooked lines. la, lo in time order -> segments [(i, points)]"""
-    o = []; P = np.stack([lo * math.cos(math.radians(9.6)), la], 1)
+    o = []; par = {}; P = np.stack([lo * math.cos(math.radians(9.6)), la], 1)
     for i in range(1, len(P)):
         d = np.hypot(*(P[:i] - P[i]).T); j = int(np.argmin(d))
         if d[j] > .45: continue
-        a, b = P[j], P[i]; q = [a, b]; amp = .20
-        for _ in range(max(1, min(5, int(math.log2(max(d[j] / .008, 2)))))):
+        par[i] = j; a, b = P[j], P[i]; q = [a, b]; amp = .25
+        for _ in range(max(1, min(6, int(math.log2(max(d[j] / .0045, 2)))))):
             z = [q[0]]
             for u, v in zip(q, q[1:]): w = v - u; z += [(u + v) / 2 + np.array([-w[1], w[0]]) * g.normal(0, amp), v]
             q = z
-        o.append((i, np.array(q)))
+        o.append((i, np.array(q), i))
         if d[j] > .03 and g.random() < .8:                                      # a short side branch
             k = g.integers(1, max(len(q) - 1, 2)); w = (b - a) * g.uniform(.25, .6); t = g.choice([-1, 1]) * g.uniform(.5, 1.1); w = np.array([w[0] * math.cos(t) - w[1] * math.sin(t), w[0] * math.sin(t) + w[1] * math.cos(t)]); r = [q[k]]
             for _ in range(5): r.append(r[-1] + w / 5 + g.normal(0, .12, 2) * np.hypot(*w) / 2)
-            o.append((i, np.array(r)))
-    return o
+            o.append((i, np.array(r), -1))
+    n = np.ones(len(P))                                                        # how much of the flash each piece feeds: the trunk is what the rest grew from
+    for i in sorted(par, reverse=True): n[par[i]] += n[i]
+    top = max(n[1:].max(), 1) if len(n) > 1 else 1; return [(i, q, .10 if k < 0 else .13 + .87 * (n[k] / top) ** .75) for i, q, k in o]
 @lru_cache(4000)
 def grown(i, most=90):
     """flash i: when each pixel lit (s), and its channel. The pixels are about 8 km across, so each flash is set somewhere inside its own"""
@@ -88,9 +90,9 @@ def channels(t, H, B):
         tm, e, S = grown(i); f = pulse(d, i)
         if f < .02: continue
         m[:] = 0
-        for k, p in S:
+        for k, p, w in sorted(S, key=lambda s: s[2]):
             q = d - tm[k] * slow
-            if q >= 0: ink(m, B, p, 255 * min(1, .35 + .65 * math.exp(-q / .16)))
+            if q >= 0: ink(m, B, p, 255 * w * min(1, .55 + .45 * math.exp(-q / .16)), 2 if w > .80 else 1)
         o += m.astype(f32) / 255 * f; any_ = True
     return o if any_ else None
 def pulse(d, i):
@@ -126,10 +128,10 @@ def cloud(h, t=0., H=(), amb=None, moon=.62, gain=1., cover=1., sharp=False, cha
     B = SHARP if sharp else LAPSE; key = None if sharp else h; Hh, al = body(key); gx, gy, n, L, hol = relief(key); warm = np.clip(Hh / 14, 0, 1); ao = np.clip(.72 + .55 * hol, .15, 1.3); tx = np.clip(1 + .42 * grain(), .35, 1.9) if sharp else np.clip(1 + .13 * FINE[h], .55, 1.5); L, hol, tx = (L * (1 - soft) + wide_blur(L, 7) * soft, hol * (1 - .5 * soft), tx * (1 - .75 * soft) + .75 * soft) if soft > 0 else (L, hol, tx); col = (L * tx * (.35 + .65 * warm))[..., None] * MOONC * 1.65 * moon + (ao * tx * (.55 + .45 * warm))[..., None] * SKYC * moon
     lit = lamp(t, H, B); bg = 0 if amb is None else amb
     if lit is not None:
-        a, b, c = lit(1.5), lit(4.2), lit(11.); a, b, c = [np.maximum(v, 0) for v in (a * 26, b * 80, c * 260)]; tot = a * .8 + b + c * .55; lx, ly = cv2.Sobel(b, cv2.CV_32F, 1, 0, scale=.125), cv2.Sobel(b, cv2.CV_32F, 0, 1, scale=.125); m = np.sqrt(lx * lx + ly * ly) + 1e-4; face = -(gx * lx + gy * ly) / m / n                      # + where the slope faces the flash
-        tex = np.clip(.62 - .50 * hol + .42 * face, .05, 1.9) * tx * (.45 + .55 / n); x = tot * gain; x = x / (1 + .62 * x) * tex; col = col + x[..., None] * A(.30, .47, .80) + (x * x)[..., None] * A(.42, .42, .36)
+        a, b, c = lit(1.5), lit(4.2), lit(11.); a, b, c = [np.maximum(v, 0) for v in (a * 26, b * 80, c * 260)]; tot = a * .5 + b * .8 + c * 1.0; lx, ly = cv2.Sobel(b, cv2.CV_32F, 1, 0, scale=.125), cv2.Sobel(b, cv2.CV_32F, 0, 1, scale=.125); m = np.sqrt(lx * lx + ly * ly) + 1e-4; face = -(gx * lx + gy * ly) / m / n                      # + where the slope faces the flash
+        tex = np.clip(.62 - .50 * hol + .42 * face, .05, 1.9) * tx * (.45 + .55 / n); x = tot * gain; x = .62 * x / (1 + .80 * x) * tex; col = col + x[..., None] * A(.30, .50, .86) + (x * x)[..., None] * A(.16, .17, .14)
         ch = channels(t, H, B)
-        if ch is not None: k = (bl(ch, 1.0) * 1.5 * thin_(*hol.shape) + bl(ch, 3.2) * 4.6 + bl(ch, 10) * 11) * np.clip(.8 - .5 * hol, .2, 1.4) * tx * chan * gain; k = k / (1 + .55 * k); col = col + k[..., None] * A(.80, .92, 1.06) * .75
+        if ch is not None: tn = thin_(*hol.shape); k = (bl(ch, .6) * 3.2 * np.clip(tn - .12, .06, 1.3) + bl(ch, 2.6) * 1.9 * np.clip(tn, .35, 1.2) + bl(ch, 9) * 4.2) * np.clip(1 - .45 * hol, .35, 1.4) * (.5 + .5 * tx) * chan * gain; k = k / (1 + .40 * k); col = col + k[..., None] * A(.80, .92, 1.06) * .74      # trunk and branches, seen through the cloud
     col = (col + bg).astype(f32); f = lambda *_: None; f.march = layer(B, (Hh * (UPS if sharp else UP)).astype(f32), col, (al * cover).astype(f32), 23 * UP); return f
 
 # ---- the long exposure: every flash of the night
