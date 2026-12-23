@@ -1,9 +1,7 @@
-"""render_shard.py: Sharded perspective globe renderer for the 56N Latitude Shock Reel.
-Renders frames 0..1115 (0.0 -> 37.2s @ 30fps, 1080x1920).
-Product close and audio are composed locally after downloading parts.
-
-Usage:
-    python lat56/render_shard.py --part <i> <n> <out_dir>
+"""render_shard.py: Voice-locked sharded perspective globe renderer for latitude-56 (v3).
+Renders frames 0..1505 (0.0 -> 50.20s @ 30fps, 1080x1920), locked millisecond-for-millisecond
+to the Sulafat voiceover take1.wav.
+Product close (49.40..58.00s) and ducked VO/ambient mix are composed locally.
 """
 import json
 import math
@@ -31,14 +29,13 @@ FACTS_PATH = os.path.join(DATA_DIR, "facts.json")
 WORDMARK = os.path.join(HERE, "wordmark.png")
 
 GLOOCK = os.path.join(FONTS_DIR, "Gloock-Regular.ttf")
-INTER_R = os.path.join(FONTS_DIR, "Inter-Regular.ttf")
 INTER_M = os.path.join(FONTS_DIR, "Inter-Medium.ttf")
 INTER_B = os.path.join(FONTS_DIR, "Inter-Bold.ttf")
 
 FF = imageio_ffmpeg.get_ffmpeg_exe()
 W, H, FPS = 1080, 1920, 30
-GLOBE_DUR = 37.2
-N_GLOBE = int(round(GLOBE_DUR * FPS))  # 1116 frames
+GLOBE_DUR = 50.2
+N_GLOBE = int(round(GLOBE_DUR * FPS))  # 1506 frames
 
 f32 = np.float32
 BG_INK = (20, 17, 32)
@@ -68,27 +65,33 @@ CURRENTS = [
 ]
 CURRENT_WARM = [True, True, True, True, True, False, True]
 
+# Voice-locked camera timeline (matches exact Sulafat VO beats!)
 CAM_KEYS = [
-    (0.00,  55.0,   14.0, 1.88, 35.0, 1085),
-    (2.80,  55.5,   15.5, 1.62, 34.5, 1075),
-    (5.20,  55.8,   17.0, 1.18, 34.0, 1055),
-    (8.60,  55.6,   14.5, 1.22, 34.0, 1055),
-    (11.80, 53.5,  -16.0, 1.88, 35.5, 1060),
-    (15.20, 48.0,  -34.0, 1.38, 35.5, 1045),
-    (21.40, 52.0,  -24.0, 1.34, 35.5, 1045),
-    (25.20, 54.0, -104.0, 1.94, 36.0, 1055),
-    (29.00, 54.5, -110.0, 1.92, 36.0, 1055),
-    (32.50, 74.5,  -22.0, 2.26, 38.0,  890),
-    (36.80, 75.5,  -16.0, 2.28, 38.0,  890),
-    (44.00, 75.5,  -16.0, 2.28, 38.0,  890),
+    (0.00,  55.0,   14.0, 1.88, 35.0, 1085),  # Hook: full globe curve beneath title
+    (3.20,  55.5,   15.5, 1.56, 34.5, 1075),  # Gentle push into Edinburgh <-> Moscow
+    (6.20,  55.8,   17.0, 1.20, 34.0, 1055),  # Close! "why isn't it frozen?"
+    (11.80, 55.6,   15.0, 1.24, 34.0, 1055),  # Hold close on Edinburgh & Moscow
+    (15.20, 55.2,   13.0, 1.38, 34.5, 1060),  # "Edinburgh +4 ... Moscow -5"
+    (18.60, 53.5,  -16.0, 1.90, 35.5, 1060),  # Pull west for "And Labrador, Canada? -12"
+    (21.40, 53.0,  -20.0, 1.92, 35.5, 1060),
+    (24.40, 48.0,  -34.0, 1.46, 35.5, 1045),  # Close push into Gulf Stream!
+    (31.80, 52.0,  -23.0, 1.36, 35.5, 1045),  # Surge NE past Hebrides (11.3C) -> Norway (9.7C)
+    (36.80, 53.5,  -18.0, 1.44, 35.5, 1045),  # Westerlies blowing warmth onto land
+    (40.20, 54.5, -106.0, 1.94, 36.0, 1055),  # Sweep across Canada -> Ketchikan, AK
+    (43.20, 54.5, -110.0, 1.92, 36.0, 1055),
+    (46.20, 74.5,  -22.0, 2.26, 38.0,  890),  # Polar 56N ring + thermal bar
+    (50.20, 75.5,  -16.0, 2.28, 38.0,  890),
 ]
 
 CAPTIONS = [
-    (5.00,  11.80, "Same latitude. Same December.\nSixteen degrees apart."),
-    (12.20, 17.60, "Warm Atlantic water surges\nnortheast from the Gulf Stream."),
-    (18.00, 22.00, "Westerly winds carry that warmth\nstraight onto Britain and Norway."),
-    (22.60, 28.80, "On the Pacific coast, Alaska gets\nthe exact same oceanic lift."),
-    (29.50, 35.60, "Same line around the Earth.\nFour totally different winters."),
+    (6.40,  11.70, "Follow 56° North across the Atlantic —\nand the difference is wild."),
+    (12.00, 18.00, "December average: Edinburgh +4°C.\nMoscow drops to −5°C."),
+    (18.25, 21.40, "And Labrador, Canada?\nMinus twelve."),
+    (22.10, 28.80, "Warm water from the Gulf Stream\nsurges northeast across the Atlantic."),
+    (29.00, 32.80, "Even off Norway,\nthe sea stays near 10°C."),
+    (33.10, 36.90, "And prevailing westerly winds\nblow that warmth onto land."),
+    (37.50, 42.90, "On the Pacific coast, Ketchikan in Alaska\ngets the exact same oceanic lift."),
+    (43.55, 48.20, "Same line around the Earth.\nFour totally different winters."),
 ]
 
 
@@ -449,8 +452,11 @@ class Lat56World:
         x, y, vis = project(cam, ll_to_vec(lat, lon))
         if not vis or x < 60 or x > W - 60 or y < 260 or y > 1540:
             return
+        f_t = font(INTER_B, 28)
+        tw = ImageDraw.Draw(ov).textlength(txt, font=f_t) / 2.0
+        x = min(max(x, 54 + tw), W - 54 - tw)
         col = GOLD if warm else (164, 206, 255)
-        draw_text_soft(ov, (x, y), txt, font(INTER_B, 28), col + (int(240 * alpha),), anchor="mm", shadow_alpha=215, blur=5)
+        draw_text_soft(ov, (x, y), txt, f_t, col + (int(240 * alpha),), anchor="mm", shadow_alpha=215, blur=5)
 
     def draw_comparison_strip(self, ov, alpha):
         if alpha <= 0.02:
@@ -508,62 +514,62 @@ class Lat56World:
     def render_frame(self, t):
         clat, clon, dist, fov, scy = cam_at(t)
         cam = make_cam(clat, clon, dist, fov=fov, screen_cy=scy)
-        if t < 11.5:
-            sst_s = 0.56 + 0.14 * ease5((t - 5.0) / 5.0)
-        elif t < 29.0:
-            sst_s = 0.78
+        if t < 18.0:
+            sst_s = 0.56 + 0.14 * ease5((t - 6.0) / 8.0)
+        elif t < 42.5:
+            sst_s = 0.80
         else:
             sst_s = 0.62
         frame = self.render_globe(t, cam, sst_strength=sst_s)
         frame.alpha_composite(self.scrim)
         self.draw_lat_circle(frame, cam, lat_deg=56.0, alpha=0.95)
-        self.draw_currents(frame, cam, t, alpha=0.55 + 0.45 * ease5((t - 10.5) / 2.2))
+        self.draw_currents(frame, cam, t, alpha=0.58 + 0.42 * ease5((t - 20.0) / 2.6))
 
         ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        if t < 5.0:
+        if t < 6.2:
             self.draw_city_pin(ov, cam, "Edinburgh", "Edinburgh", "56.0°N", "l", -20, -40, 1.0, show_lat=True)
             self.draw_city_pin(ov, cam, "Moscow",    "Moscow",    "55.8°N", "l", -16,  52, 1.0, show_lat=True)
-        elif t < 12.2:
-            a_p = ease5((t - 5.0) / 0.6)
+        elif t < 21.8:
+            a_p = ease5((t - 6.2) / 0.6)
             self.draw_city_pin(ov, cam, "Edinburgh", "Edinburgh", "56.0°N", "l", -18, -32, a_p)
-            self.draw_city_pin(ov, cam, "Moscow",    "Moscow",    "55.8°N", "l", -16,  52, a_p * (1.0 - ease5((t - 9.5) / 1.5)))
-            self.draw_city_pin(ov, cam, "Nain",      "Labrador",  "56.5°N", "r",  18, -28, ease5((t - 6.8) / 1.2))
-        elif t < 22.0:
-            a_s = ease5((t - 12.2) / 0.8) * (1.0 - ease5((t - 20.8) / 1.1))
+            self.draw_city_pin(ov, cam, "Moscow",    "Moscow",    "55.8°N", "l", -16,  52, a_p * (1.0 - ease5((t - 18.0) / 1.2)))
+            self.draw_city_pin(ov, cam, "Nain",      "Labrador",  "56.5°N", "r",  18, -28, ease5((t - 17.5) / 1.2))
+        elif t < 37.1:
+            a_s = ease5((t - 21.8) / 0.8) * (1.0 - ease5((t - 36.0) / 1.0))
             self.draw_city_pin(ov, cam, "Edinburgh", "Edinburgh", "56.0°N", "l", -18, -42, a_s)
             self.draw_city_pin(ov, cam, "Nain",      "Labrador",  "56.5°N", "l", -18, -26, a_s)
-            self.draw_sst_tag(ov, cam, 40.5, -51.5, "Gulf Stream · 23.5°C", True, a_s)
+            self.draw_sst_tag(ov, cam, 40.5, -49.0, "Gulf Stream · 23.5°C", True, a_s)
             self.draw_sst_tag(ov, cam, 55.2, -45.0, "3.9°C", False, a_s)
             self.draw_sst_tag(ov, cam, 54.0, -19.0, "11.3°C", True, a_s)
             self.draw_sst_tag(ov, cam, 64.5,   3.0, "9.7°C", True, a_s * 0.95)
-        elif t < 29.3:
-            a_p = ease5((t - 22.8) / 0.8) * (1.0 - ease5((t - 28.4) / 0.9))
+        elif t < 43.3:
+            a_p = ease5((t - 37.2) / 0.8) * (1.0 - ease5((t - 42.4) / 0.9))
             self.draw_city_pin(ov, cam, "Ketchikan", "Ketchikan, AK", "55.3°N", "r",  20,  34, a_p, show_lat=True)
             self.draw_city_pin(ov, cam, "Churchill", "Churchill",     "58.8°N", "r",  18, -28, a_p)
             self.draw_sst_tag(ov, cam, 48.0, -138.0, "8.3°C sea", True, a_p)
         else:
-            a_c = ease5((t - 29.6) / 0.9)
+            a_c = ease5((t - 43.5) / 0.9)
             self.draw_city_pin(ov, cam, "Edinburgh", "Edinburgh", "56°N", "r",  14, -22, a_c)
             self.draw_city_pin(ov, cam, "Moscow",    "Moscow",    "56°N", "r",  14,  18, a_c)
             self.draw_city_pin(ov, cam, "Nain",      "Labrador",  "56°N", "l", -14, -22, a_c)
             self.draw_city_pin(ov, cam, "Ketchikan", "Ketchikan", "55°N", "l", -14,  18, a_c)
             self.draw_comparison_strip(ov, a_c)
 
-        if t < 5.1:
-            ha = 1.0 - ease5((t - 4.2) / 0.85)
+        if t < 6.2:
+            ha = 1.0 - ease5((t - 5.3) / 0.85)
             ia = int(255 * ha)
             draw_text_soft(ov, (W // 2, 136), "Same latitude  ·  56°N  ·  December average", font(INTER_M, 25), GOLD + (ia,), shadow_alpha=155)
             draw_text_soft(ov, (W // 2, 224), "Edinburgh is further", font(GLOOCK, 84), PAPER + (ia,), shadow_alpha=190, blur=7)
             draw_text_soft(ov, (W // 2, 314), "north than Moscow.", font(GLOOCK, 84), PAPER + (ia,), shadow_alpha=190, blur=7)
             draw_text_soft(ov, (W // 2, 392), "So why isn't it frozen?", font(INTER_B, 34), COPPER_LIGHT + (ia,), shadow_alpha=175)
         else:
-            ta = ease5((t - 4.7) / 0.6)
+            ta = ease5((t - 5.8) / 0.6)
             ia = int(255 * ta)
-            if t < 12.2:
+            if t < 21.8:
                 ey, hd = "December average · ERA5 1991–2020", "One line. Two worlds."
-            elif t < 22.0:
+            elif t < 37.1:
                 ey, hd = "23 December 2026 · Ocean surface temp", "The heat conveyor."
-            elif t < 29.3:
+            elif t < 43.3:
                 ey, hd = "North Pacific · Same latitude", "Alaska gets it too."
             else:
                 ey, hd = "Around 56° North · December average", "Four climates, one line."
