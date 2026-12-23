@@ -4,26 +4,26 @@ import json, math, os, subprocess, sys
 import cv2, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, "..")]; import moonsky as S, moonball as B, sky_us as Y  # noqa: E401,E402
 FPS = 30; W, H = 1080, 1920; TOWN = json.load(open(os.path.join(HERE, "times_us.json")))
-TM = json.load(open(os.path.join(HERE, "times.json")))          # film seconds: hook, best, newyork.., full, send, print, end
-l1, l2, l3, l4, l5, l6 = (TM[k] for k in ("hook", "best", "newyork", "full", "send", "print")); PLATE = l6 + 1.0; N = int(round(PLATE * FPS))
+TM = json.load(open(os.path.join(HERE, "times.json")))          # film seconds: hook, best, first and second spoken city, full, send, print, end
+l1, l2, l3, l4, l5, l6 = (TM[k] for k in ("hook", "best", "first", "full", "send", "print")); PLATE = l6 + 1.0; N = int(round(PLATE * FPS))
 # ---- five held shots, each with one slow drift, joined by dissolves. No pans, tilts or drops between them.
 S.RISE = .8333; S.moon = lambda h: -S.sun(h - .5)                # used only to time things: "up" = at least half an hour after sunset
-FADE = .9; DOWN = l3 - 1.35; CL = TM["clear"] - .25               # DOWN: the map arrives. CL: the state map arrives
+FADE = .9; DOWN = min(l3 - 1.35, TM["best_end"] + .1); CL = TM["clear"] - .25               # DOWN: the map arrives. CL: the state map arrives
 CUT = [DOWN, l4 + .1, CL, l5 - .25]                             # where each dissolve is half way
-SW = [TM["newyork"] + .35, (TM["dallas"] + TM["denver"]) / 2, TM["losangeles"] + .4]       # nightfall's steady march west
-h_ = lambda n: TOWN[n]["h"]; MAPT = [DOWN - 1, SW[0], SW[1], SW[2], l4 + 1]
+SW = [TM["first"] + .35, TM["second"] + .4]; ENDS = ("New York", "Los Angeles", "San Francisco"); FROM = (20.9, 21.2)       # FROM: the hour when the map arrives. nightfall's steady march west, between the two spoken cities
+h_ = lambda n: TOWN[n]["h"]; 
 #        (lat, lon, heading, tilt, dist, lens shift) at the start and the end of each shot
-SHOT = [((37.2, -97.0, 0, 47, 1.02, 1265), (37.7, -95.6, 2, 48.5, .98, 1265)), ((38.0, -83.5, 0, 12, 1.22, 1000), (38.0, -107.5, 0, 12, 1.22, 1000)), ((39.5, -106, 4, 57, .82, 2500), (39.5, -104.5, 4, 57, .81, 2500)), ((38.4, -96.2, 0, 6, 1.07, 985),) * 2, ((39.5, -101, 6, 57, .82, 2500), (39.5, -99.5, 6, 57, .81, 2500))]
+SHOT = [((37.2, -97.0, 0, 47, 1.02, 1265), (37.7, -95.6, 2, 48.5, .98, 1265)), ((38.0, -91.0, 0, 12, 1.22, 1000), (38.0, -99.0, 0, 12, 1.22, 1000)), ((39.5, -106, 4, 57, .82, 2500), (39.5, -104.5, 4, 57, .81, 2500)), ((38.4, -96.2, 0, 6, 1.07, 985),) * 2, ((39.5, -101, 6, 57, .82, 2500), (39.5, -99.5, 6, 57, .81, 2500))]
 SPAN = [(-FADE, CUT[0] + FADE), (CUT[0] - FADE, CUT[1] + FADE), (CUT[1] - FADE, CUT[2] + FADE), (CUT[2] - FADE, CUT[3] + FADE), (CUT[3] - FADE, PLATE + 1)]
 def smooth(u): u = min(max(u, 0), 1); return u * u * (3 - 2 * u)
 def shot(t): return sum(t >= c for c in CUT)
 def cam(t, k=None):
     k = shot(t) if k is None else k; a, b = SPAN[k]; u = min(max((t - a) / (b - a), 0), 1); A, B_ = SHOT[k]
-    if k == 1: x = np.linspace(a, b, 240); v = S.sm(x, SW[0] - .8, SW[0] + 1.8) * (1 - S.sm(x, SW[2] - 1.6, SW[2] + .9)); u = float(np.interp(t, x, np.cumsum(v) / v.sum()))        # one unhurried drift west, easing in and out
+    if k == 1: x = np.linspace(a, b, 240); v = S.sm(x, SW[0] - .8, SW[0] + 1.8) * (1 - S.sm(x, SW[-1] - 1.6, SW[-1] + .9)); u = float(np.interp(t, x, np.cumsum(v) / v.sum()))        # one unhurried drift west, easing in and out
     q = [p * (1 - u) + r * u for p, r in zip(A, B_)]; return S.orbit(*q[:5], cy=q[5])
 def hours(t, k=None):
     k = shot(t) if k is None else k; a, b = SPAN[k]; u = min(max((t - a) / (b - a), 0), 1)
-    if k == 1: return float(np.interp(t, [a, DOWN + .2, *SW, SW[2] + .75, b], [20.9, 21.2, h_("New York"), (h_("Dallas") + h_("Denver")) / 2, h_("Los Angeles"), h_("San Francisco") + .06, h_("San Francisco") + .3]))
+    if k == 1: return float(np.interp(t, [a, DOWN + .2, *SW, SW[-1] + .75, b], [*FROM, h_(ENDS[0]), h_(ENDS[1]), h_(ENDS[2]) + .06, h_(ENDS[2]) + .3]))
     return (22.75 + 1.0 * u, 0, 25.5 + .25 * u, 27.0, 26.2 + .25 * u)[k]
 def ball(t, k):
     """x, y, radius, honey, turn of the face. Drawn far larger than life."""

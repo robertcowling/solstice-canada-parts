@@ -32,14 +32,16 @@ def put(im, L, cx, cy, a):
     rgb, al = L; h, w = al.shape; x, y = cx - w / 2, cy - h / 2; ix, iy = math.floor(x), math.floor(y); A = np.float32([[1, 0, x - ix], [0, 1, y - iy]]); rgb = cv2.warpAffine(rgb, A, (w + 1, h + 1)); al = cv2.warpAffine(al, A, (w + 1, h + 1)); h, w = al.shape; x0, y0, x1, y1 = max(ix, 0), max(iy, 0), min(ix + w, W), min(iy + h, H)
     if x1 > x0 and y1 > y0: s = np.s_[y0 - iy:y1 - iy, x0 - ix:x1 - ix]; im[y0:y1, x0:x1] = im[y0:y1, x0:x1] * (1 - al[s][..., None] * a) + rgb[s] * a
 def line(im, s, y, size, a, path=IB, col=PEARL, **k): a > .003 and put(im, label(s, path, size, col, **k), W / 2, y, a)
-def pm(s): h, m = map(int, s.split(":")); return f"{h % 12 or 12}:{m:02d}{'am' if h < 12 else 'pm'}"
+def pm(s):
+    """Clock time to the nearest five minutes: 17:19 -> 5:20pm."""
+    h, m = map(int, s.split(":")); m = 5 * int((h * 60 + m) / 5 + .5); h, m = divmod(m, 60); return f"{h % 12 or 12}:{m:02d}{'am' if h < 12 else 'pm'}"
 TOWN = M.TOWN
 def when(n):
     """Film time at which the line reaches a place."""
     T = np.arange(M.DOWN + .3, l4 + .7, 1 / 60); h = np.array([M.hours(t, 1) for t in T]); k = np.argmax(h >= TOWN[n]["h"]); return float(T[k])
 #        town            side dx  dy  big   (side: +1 the words sit right of the dot, -1 left, 0 centred under)
-SPOT = [("Boston", 1, 0, -64, 0), ("New York", 1, -44, 62, 1), ("Washington", -1, 0, 36, 0), ("Atlanta", 1, 0, 6, 0), ("Miami", -1, 0, 0, 0), ("Chicago", -1, 0, 6, 1), ("Minneapolis", -1, 0, -44, 0), ("Dallas", 1, 0, -6, 1), ("Houston", -1, 0, 26, 0), ("Denver", -1, 0, 0, 1), ("Phoenix", 1, 0, 10, 0), ("Seattle", -1, 0, 0, 0), ("Los Angeles", -1, 70, 74, 1), ("San Francisco", -1, 74, -58, 0)]
-LAST = l4 - .05; W_ = {n: when(n) for n, *_ in SPOT}; END = {"Atlanta": W_["Dallas"] - .1, "Minneapolis": W_["Dallas"] - .35, "New York": W_["Chicago"] + .1, "Boston": W_["Chicago"], "Washington": W_["Dallas"] - 1.5, "Chicago": W_["Denver"] + .2, "Houston": W_["Los Angeles"], "Denver": LAST}
+SPOT = [("New York", -1, 40, -104, 1), ("Washington", -1, 0, 66, 0), ("Miami", -1, 0, 0, 0), ("Chicago", -1, 0, 8, 0), ("Dallas", 1, 0, 0, 0), ("Denver", 1, 0, 62, 0), ("Seattle", 1, 0, -10, 0), ("Los Angeles", 1, 0, 34, 1), ("San Francisco", 1, 0, -22, 0)]
+LAST = l4 - .05; W_ = {n: when(n) for n, *_ in SPOT}; END = {}
 PINS = [(n, sd, dx, dy, big, W_[n], END.get(n, LAST)) for n, sd, dx, dy, big in SPOT]
 @lru_cache(None)
 def mini(r):
@@ -70,11 +72,11 @@ def caps():
     w, out, cur = words(), [], []
     for i, x in enumerate(w):
         cur.append(x); s = " ".join(q[2] for q in cur); gap = i + 1 < len(w) and w[i + 1][0] - x[1] > .45
-        if s[-1] in ".?!" or s == "Tonight, the closest full moon" or gap or len(s) > 44 or (s[-1] == "," and len(s) > 20): out.append([cur[0][0] - .05, cur[-1][1] + .35, s]); cur = []
+        if s[-1] in ".?!" or s == "Tonight, the closest supermoon" or gap or len(s) > 44 or (s[-1] == "," and len(s) > 20): out.append([cur[0][0] - .05, cur[-1][1] + .35, s]); cur = []
     if cur: out.append([cur[0][0] - .05, cur[-1][1] + .35, " ".join(q[2] for q in cur)])
     for p_, q_ in zip(out, out[1:]): p_[1] = min(p_[1], q_[0] - .01)
     return [c for c in out if c[0] < l7 + 2.4]                                                   # the last lines are the title on the wall
-CAPS = caps()
+CAPS = caps(); GET = next((a for a, _, s in reversed(words()) if s == "Get"), l7 + 3) - .05          # the closing words appear as they are spoken
 # ---- the state map: outlines from Natural Earth (public domain), lists in states.json
 CLR, GEO = json.load(open(os.path.join(HERE, "states.json"))), json.load(open(os.path.join(HERE, "borders.json")))
 #          words, latitude, longitude, size, colour on the state (1) or beside it (0)
@@ -88,7 +90,7 @@ def states():
     return {k: sm_(a) for k, a in m.items()}, sm_(al), sm_(ln), sm_(o), {k: S.project(cam, S.pt(v[1], v[2]))[:2] for k, v in NAME.items()}
 def lit(t):
     """How far each state has lit up: the clearest one by one from the west, then the second group together."""
-    n = len(CLR["bright"]); t0 = TM["clear"] + .35; o = {k: ez((t - t0 - i * 2.4 / max(n - 1, 1)) / .45) for i, k in enumerate(CLR["bright"])}; o.update({k: ez((t - t0 - 2.9) / .6) for k in CLR["soft"]}); return o
+    n = len(CLR["bright"]); A_ = CLR.get("at", {}); t0 = A_.get("bright", TM["clear"] + .35); o = {k: ez((t - t0 - i * 2.4 / max(n - 1, 1)) / .45) for i, k in enumerate(CLR["bright"])}; o.update({k: ez((t - A_.get("soft", t0 + 2.9)) / .6) for k in CLR["soft"]}); return o
 def statemap(im, t):
     a = ez((t - M.CL + .45) / .9) * ez((l5 - .3 - t) / .5)
     if a <= .003: return
@@ -106,11 +108,11 @@ def statemap(im, t):
 def overlay(im, t):
     im = im.astype(np.float32); yy = np.arange(H, dtype=np.float32)[:, None, None]; sh = .34 * np.clip((yy - 1180) / 480, 0, 1) + .30 * np.clip((620 - yy) / 420, 0, 1); im = im * (1 - sh) + np.array((3, 12, 26), np.float32) * sh; statemap(im, t); line(im, "warmsector.com", 214, 32, 1, blur=10, dark=150)
     a = 1 - ez((t - l2 + .55) / .35)                                                             # the hook is there on frame 0
-    line(im, "Tonight, the closest", 316, 88, a, GL, blur=26); line(im, "full moon", 446, 178, a, GL, HONEY, blur=30); line(im, "since January 2018", 582, 92, a, GL, blur=26)
+    line(im, "Tonight, the closest", 316, 88, a, GL, blur=26); line(im, "supermoon", 446, 178, a, GL, HONEY, blur=30); line(im, "since January 2018", 582, 92, a, GL, blur=26)
     a = win(t, l2 - .15, M.DOWN + .1); line(im, "Best view", 312, 84, a, GL, blur=26); line(im, "30 minutes", 436, 172, a, GL, HONEY, blur=30); line(im, "after sunset", 578, 128, a, GL, HONEY, blur=28)
     b = min(a, ez((t - l2 - .9) / .4)); line(im, "Look east-northeast,", 1424, 58, b, blur=18, dark=230); line(im, "low in the sky", 1494, 58, b, blur=18, dark=230)
-    a = win(t, M.DOWN + .3, l4 - .1); h = M.hours(t, 1); m = int(h * 60 + .5); d = 23 + m // 1440; m %= 1440
-    line(im, "Best time to look", 318, 104, a, GL, HONEY, blur=26); line(im, "30 minutes after sunset, local time", 420, 44, a, blur=16, dark=220); line(im, f"On the map now: {m // 60:02d}:{m % 60:02d} GMT, {d} December", 480, 32, a * .92, blur=14, dark=220)
+    a = win(t, M.DOWN + .3, l4 - .1); h = M.hours(t, 1); m = 5 * int(h * 12 + .5); d = 23 + m // 1440; m %= 1440
+    line(im, "Best time to look", 318, 104, a, GL, HONEY, blur=26); line(im, "About 30 minutes after sunset, local time", 420, 44, a, blur=16, dark=220); line(im, f"On the map now: {m // 60:02d}:{m % 60:02d} GMT, {d} December", 480, 32, a * .92, blur=14, dark=220)
     pins(im, t)
     a = win(t, l4 + .3, M.CL + .05); line(im, "Exactly full", 330, 150, a, GL, HONEY, blur=30); line(im, "5:28pm Pacific", 466, 78, a, GL, blur=26); line(im, "8:28pm Eastern", 558, 78, a, GL, blur=26); line(im, "01:28 GMT, 24 December", 1500, 38, a * .95, blur=14, dark=200)
     a = win(t, M.CL + .1, l5 - .3); line(im, "Best chance tonight", 330, 104, a, GL, HONEY, blur=26); line(im, "Clearest skies, ECMWF and GFS forecasts", 432, 42, a, blur=14, dark=225)
@@ -122,8 +124,8 @@ def caption(im, t, dark=False):
             if f.getlength(s) > 860: q = s.split(); j = min(range(1, len(q)), key=lambda j: max(f.getlength(" ".join(q[:j])), f.getlength(" ".join(q[j:])))); L = [" ".join(q[:j]), " ".join(q[j:])]
             for k, l in enumerate(L): line(im, l, 1575 - 30 * (len(L) - 1) + 60 * k, 46, win(t, a, b, .12), blur=16, dark=235)
 def close(t):
-    u = max(t - l7 - .3, 0); im = print_shot(u).astype(np.float32); s = 3.1; a = ez((u - s) / .4)
-    k = dict(blur=2, dark=0); line(im, "The moon on the day", 296, 78, a, GL, INK, **k); line(im, "you were born", 388, 78, a, GL, INK, **k); line(im, "warmsector.com", 482, 42, a, IB, (150, 84, 40), **k); return im
+    u = max(t - l7 - .3, 0); im = print_shot(u).astype(np.float32); s = 2.7; a, g = ez((u - s) / .4), ez((t - GET) / .35)
+    k = dict(blur=2, dark=0); line(im, "The moon on the day", 296, 78, a, GL, INK, **k); line(im, "you were born", 388, 78, a, GL, INK, **k); line(im, "Get yours at warmsector.com", 486, 52, g, IB, (150, 84, 40), **k); return im
 def frame(t, pl):
     im = overlay(pl, t) if pl is not None and t < l7 + .85 else None
     if t > l7 + .3: u = ez((t - l7 - .3) / .5); e = close(t); im = e if im is None or u >= 1 else im * (1 - u) + e * u
@@ -144,7 +146,7 @@ def main():
         if r: r.kill()
         if os.path.exists(os.path.join(a[4], "list.txt")): os.remove(os.path.join(a[4], "list.txt"))
     if a[0] == "--cover":
-        im = cv2.resize(np.asarray(Image.open(a[1]).convert("RGB")), (W, H), interpolation=cv2.INTER_CUBIC).astype(np.float32); line(im, "Look east", 350, 190, 1, GL, HONEY, blur=30); line(im, "tonight", 545, 190, 1, GL, HONEY, blur=30); line(im, "The closest full moon since 2018", 1500, 52, 1, dark=230); line(im, "warmsector.com", 1580, 38, 1); Image.fromarray(np.clip(im, 0, 255).astype(np.uint8)).save(os.path.join(HERE, "cover.jpg"), quality=94)
+        im = cv2.resize(np.asarray(Image.open(a[1]).convert("RGB")), (W, H), interpolation=cv2.INTER_CUBIC).astype(np.float32); line(im, "Look east", 350, 190, 1, GL, HONEY, blur=30); line(im, "tonight", 545, 190, 1, GL, HONEY, blur=30); line(im, "The closest supermoon since 2018", 1500, 52, 1, dark=230); line(im, "warmsector.com", 1580, 38, 1); Image.fromarray(np.clip(im, 0, 255).astype(np.uint8)).save(os.path.join(HERE, "cover.jpg"), quality=94)
     if a[0] == "--check":                                                                     # overlapping labels, and how long each stays up
         bad, up = set(), {}
         for t in np.arange(M.DOWN, l4 + .5, .1):
