@@ -29,7 +29,7 @@ def line(im, s, y, size, a, path=IB, col=PEARL, x=W / 2, **k):
 def spark():
     r = 34; y, x = np.mgrid[-r:r + 1, -r:r + 1].astype(np.float32); q = np.hypot(x, y); core = np.clip(8.5 - q, 0, 1); g = np.exp(-(q / 13) ** 2) * .75; al = core + g * (1 - core); return np.array(PEARL, np.float32) * core[..., None] + np.array(HONEY, np.float32) * (g * (1 - core))[..., None], al, 0
 # ---- the towns, lit as the line reaches them.   side: 1 label to the right, -1 to the left; dy nudges
-SPOTS = {"Lerwick": ("Shetland", 1, 0, 1), "Inverness": ("Inverness", -1, -14, 0), "Aberdeen": ("Aberdeen", 1, -28, 0), "Edinburgh": ("Edinburgh", 1, -10, 1), "Glasgow": ("Glasgow", -1, 6, 0), "Newcastle": ("Newcastle", 1, 36, 0), "Belfast": ("Belfast", -1, 0, 0), "Manchester": ("Manchester", -1, 0, 0), "Norwich": ("Norwich", -1, 0, 0), "Cardiff": ("Cardiff", -1, -4, 0), "London": ("London", 1, 0, 1), "Penzance": ("Penzance", -1, -10, 1)}
+SPOTS = {"Lerwick": ("Shetland", 1, 0, 1), "Inverness": ("Inverness", -1, -14, 0), "Aberdeen": ("Aberdeen", 1, -28, 0), "Edinburgh": ("Edinburgh", 1, -10, 1), "Glasgow": ("Glasgow", -1, 6, 0), "Newcastle": ("Newcastle", 1, 36, 0), "Belfast": ("Belfast", -1, 0, 0), "Manchester": ("Manchester", -1, 0, 1), "Norwich": ("Norwich", -1, 0, 0), "Cardiff": ("Cardiff", -1, -4, 1), "London": ("London", 1, 0, 1), "Penzance": ("Penzance", -1, -10, 1)}
 @lru_cache(None)
 def lit(): T = np.arange(M.DOWN + .1, l5 + 1, 1 / 60); h = np.array([M.hours(t) for t in T]); return {k: float(T[np.argmax(h >= M.R0[k])]) for k in SPOTS}
 def pins(im, t):
@@ -41,7 +41,7 @@ def pins(im, t):
         s1, s2 = (42, 46) if big else (36, 36); A, B_ = label(nm, IB, s1, PEARL, 12, 225), label(ck(v["moonrise"]), IB, s2, HONEY, 12, 225); w = max(A[2], B_[2])
         for L, q in ((A, -.5), (B_, .5)): put(im, L, x + side * (24 + L[2] / 2), y + dy + q * (s1 + 7), a)
 def caps():
-    p = os.path.join(VO, "words.json")
+    p = os.path.join(VO, "words-v3.json"); p = p if os.path.exists(p) else os.path.join(VO, "words.json")
     if not os.path.exists(p): return []
     w = [[x[0] + GAP * (x[0] >= TM["split"]), x[1] + GAP * (x[0] >= TM["split"]), x[2]] for x in json.load(open(p, encoding="utf-8"))]; out, cur = [], []
     for i, x in enumerate(w):
@@ -53,23 +53,20 @@ def caps():
 CAPS = caps()
 def caption(im, t):
     for a, b, s in CAPS:
-        if a <= t <= b and t < WALL - .1 and a > l2 - .3:
+        if a <= t <= b and t < WALL - .1 and a > l3 - .3:
             f = font(IB, 46); L = [s]
             if f.getlength(s) > 830: q = s.split(); j = min(range(1, len(q)), key=lambda j: max(f.getlength(" ".join(q[:j])), f.getlength(" ".join(q[j:])))); L = [" ".join(q[:j]), " ".join(q[j:])]
             for k, x in enumerate(L): line(im, x, 1556 - 30 * (len(L) - 1) + 60 * k, 46, win(t, a, b, .14), blur=16, dark=235)
-def hm(a, b): d = round(abs(a - b) * 60); return f"{d // 60}h {d % 60:02d}m"
-FULL = 24 + 1 + 28 / 60; BEFORE = hm(FULL, 14 + 48 / 60); AFTER = hm(24 + 16 + 7 / 60, FULL)
-assert F["uk23"]["London"]["moonrise"].endswith("14:48") and F["uk24"]["London"]["moonrise"].endswith("16:07") and F["full_gmt"].startswith("2026/12/24 01:28")
+assert round(F["wider_than_farthest_pct"]) == 14 and F["farthest_2026"][0].startswith("2026/5/31") and F["uk23"]["London"]["moonrise"].endswith("14:48") and F["uk24"]["London"]["moonrise"].endswith("16:07") and F["full_gmt"].startswith("2026/12/24 01:28")
 def overlay(im, t):
     im = im.astype(np.float32); yy = np.arange(H, dtype=np.float32)[:, None, None]; sh = .34 * np.clip((yy - 1360) / 260, 0, 1); im = im * (1 - sh) + np.array(INK, np.float32) * sh; line(im, "warmsector.com", 226, 32, .9, blur=10, dark=150)
     a = 1 - ez((t - l2 + .45) / .4)                                                    # frame 0 carries the whole hook
-    line(im, "Don't wait for", 318, 84, a, GL, blur=26); line(im, "Christmas Eve.", 424, 116, a, GL, blur=26); line(im, "Look up tonight.", 1262, 124, a, GL, HONEY, blur=30, dark=200); line(im, "Wednesday 23 December", 1382, 44, a, dark=210)
-    a = win(t, l2 + .15, l3 - .15); line(im, "The closest full moon", 318, 88, a, GL, blur=26); line(im, "since January 2018", 424, 100, a, GL, HONEY, blur=26); b = min(a, ez((t - l2 - .9) / .4)); line(im, f"{F['km_at_full']:,} km away", 1290, 88, b, GL, blur=26); line(im, "Nearly 14% wider than May's full moon", 1392, 42, b, dark=215)
-    a = win(t, l3 + .25, M.DOWN + .5); line(im, "Full at 1:28am", 346, 128, a, GL, HONEY, blur=26); line(im, "GMT, Christmas Eve morning", 450, 42, a)
-    b = min(a, ez((t - l3 - 1.5) / .4)); line(im, f"London moonrise today: {BEFORE} before", 1392, 44, b, dark=225); b = min(a, ez((t - l3 - 2.4) / .4)); line(im, f"On Christmas Eve: {AFTER} after", 1454, 44, b, dark=225)
+    line(im, "Don't wait for", 306, 80, a, GL, blur=26); line(im, "Christmas Eve.", 404, 108, a, GL, blur=26); line(im, "Look up tonight.", 1494, 124, a, GL, HONEY, blur=30, dark=200); line(im, "Wednesday 23 December", 1598, 42, a, dark=210)
+    a = win(t, l2 + .15, l3 - .1); line(im, "The closest full moon", 306, 84, a, GL, blur=26); line(im, "since January 2018", 404, 94, a, GL, HONEY, blur=26); b = win(t, l2 + 1.0, l3 - .1); line(im, "Nearly 14% wider", 1490, 118, b, GL, HONEY, blur=28, dark=200); line(im, "than the full moon on 31 May", 1592, 48, b, dark=215)
+    a = win(t, l3 + .25, M.DOWN + .2); line(im, "Full at 1:28am", 346, 128, a, GL, HONEY, blur=26); line(im, "GMT, Christmas Eve morning", 450, 42, a)
     if l4 - .9 < t < l5 + .4:
         a = win(t, l4 + .1, l5 + .2); h = M.hours(t); m = int(h * 60 + .5); line(im, "Moonrise today", 318, 84, a, GL, blur=26); line(im, ck(f"{m // 60}:{m % 60:02d}") + " GMT", 420, 78, a, GL, HONEY, blur=24, tab=True); pins(im, t)
-    a = win(t, l5 + .55, l6 - .45); line(im, "Look east", 346, 140, a, GL, HONEY, blur=28); line(im, "once the sky is dark, from about 5pm GMT", 462, 42, a, dark=210)
+    a = win(t, l5 + .55, l6 - .45); line(im, "Look east", 326, 136, a, GL, HONEY, blur=28); line(im, "once the sky is dark, from about 5pm GMT", 434, 42, a, dark=210)
     a = win(t, l6 + .1, l7 - .15); line(im, "Tonight's cloud", 330, 116, a, GL, blur=28, dark=200); line(im, "ECMWF forecast, 5pm to 9pm GMT", 436, 40, a, dark=225)
     a = win(t, l7 + .15, l8 - .5); line(im, "Christmas Eve", 330, 116, a, GL, HONEY, blur=28, dark=200); line(im, "ECMWF cloud forecast, 5pm to 9pm GMT", 436, 40, a, dark=225)
     a = win(t, l8 + .05, WALL + .4); line(im, "Tell someone", 356, 124, a, GL, blur=26); line(im, "to look up tonight", 482, 104, a, GL, HONEY, blur=26); caption(im, t); return im

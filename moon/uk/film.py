@@ -56,7 +56,7 @@ def ball(t):
     if t < DOWN + 2:
         a = ramp(t, UP, UP + 1.7); v = ramp(t, DOWN - .1, DOWN + 1.5); up = 1 - (1 - np.clip((t + .3) / (UP + .9), 0, 1)) ** 1.4
         return 540, (842 - 62 * up) * (1 - a) + 950 * a - 1700 * v, 292 + 16 * up + 82 * a + 10 * np.clip((t - UP) / 5, 0, 1), .95 * (1 - ez(t / (UP + 1.2))) ** 1.1, 1.
-    if l5 - .3 < t < l6 + 2: u = np.clip((t - l5 - .4) / (l6 - l5), 0, 1.4); v = ramp(t, l6 - .7, l6 + .7); return 815, 905 - 175 * u - 1500 * v, 205, .9 - .4 * min(u, 1), ramp(t, l5 + .2, l5 + 1.2)
+    if l5 - .3 < t < l6 + 2: u = np.clip((t - l5 - .4) / (l6 - l5), 0, 1.4); v = ramp(t, l6 - .7, l6 + .7); return 770, 905 - 175 * u - 1500 * v, 205, .9 - .4 * min(u, 1), ramp(t, l5 + .2, l5 + 1.2)
     if t > l8 - 1.1: v = ramp(t, l8 - .9, l8 + .8); return 540, -500 + 1520 * v, 385 + 5 * (t - l8), .06, 1.
 @lru_cache(None)
 def shore(): return [np.array([S.pt(la, lo) for lo, la in r]) for r in json.load(open(os.path.join(HERE, "../data/uk_outline.json")))]
