@@ -23,10 +23,13 @@ def rise(t):
 def path(t): return fall(t) if t < 30 else rise(t)
 def globecam(t): d, k = path(t); m = e3(k / .62); s = 1 if t < 30 else .9; return E.look(9.6 + 1.5 * (1 - m), -71.5 - 21 * s * (1 - m), d, roll=9 * s * (1 - m), cy=1010 - 10 * m)
 def landcam(t): d, k = path(t); x, y = G.km(9.6, -71.5); return G.cam(x, y - 2, d * 6371 * .847, 0, 89.8, 42, .5208)
+def southlat(t, row): P, R, U, F, f, cy = landcam(t); y = P[1] - (row - cy) / f * P[2]; return np.degrees(np.arctan(np.sinh(np.radians(y / G.K + G.merc(G.LA0)))))
+def south(t, sc): return np.asarray(sm(southlat(t, (np.arange(int(1920 * sc)) + .5) / sc), 5.55, 6.75), f32)[:, None, None]
 def globe(t, sc=1.):
     d, k = path(t); h = hour(t); g = float(sm(-math.log(d), -math.log(.205), -math.log(.130))); im = 0
-    if g < 1: im = G.finish(E.render(globecam(t), 2.66 + t * .055 if t < 30 else 3.1 + (t - 54.6) * .02, t, sc, cl=.75), t, sc).astype(f32) * (1 - g)
-    if g > 0: im = im + basemap(landcam(t), t, sc, [], .72, sheet_=T.cloud(None, t, zpick(t > 30), sharp=True, moon=.55, gain=1.6, soft=float(1 - sm(-d, -.135, -.09)))).astype(f32) * g
+    if g > 0: g = g * south(t, sc)                                       # the close map and its cloud stop near 5 N: below that the globe stays
+    if np.min(g) < 1: im = G.finish(E.render(globecam(t), 2.66 + t * .055 if t < 30 else 3.1 + (t - 54.6) * .02, t, sc, cl=.75), t, sc).astype(f32) * (1 - g)
+    if np.max(g) > 0: im = im + basemap(landcam(t), t, sc, [], .72, sheet_=T.cloud(None, t, zpick(t > 30), sharp=True, moon=.55, gain=1.6, soft=float(1 - sm(-d, -.135, -.09)))).astype(f32) * g
     return np.clip(im, 0, 255).astype(np.uint8)
 @lru_cache(None)
 def zpick(b): return C.pick(46.4, 57.6, hour, 3.0, 9, (9.7, -72.05), .5) if b else C.pick(7.2, 11.3, hour, 3.0, 3, (9.7, -72.05), .5)
@@ -82,6 +85,12 @@ if __name__ == "__main__":
     a = sys.argv[1:]; os.makedirs(OUTD, exist_ok=True)
     if a[0] == "--at":
         for t in map(float, a[2:]): cv2.imwrite(f"{OUTD}/t_{t:05.2f}.jpg", raw(t, float(a[1]))[..., ::-1], [1, 93]); print(t, flush=True)
+    if a[0] == "--patch":                                                    # --patch i n: only the frames that see south of the close map, as pictures
+        import glob; i, n = int(a[1]), int(a[2]); cv2.setNumThreads(4); L = []
+        for k in range(N):
+            t = k / FPS; g = 0 if 11.3 <= t < 54.6 else float(sm(-math.log(path(t)[0]), -math.log(.205), -math.log(.130)))
+            if g > 0 and southlat(t, 1920) < 6.75: L.append(k)
+        for k in np.array_split(L, n)[i]: cv2.imwrite(f"{OUTD}/n_{k:04d}.png", raw(k / FPS)[..., ::-1]); print(k, flush=True)
     if a[0] == "--part":
         cv2.setNumThreads(1)      # before any drawing: a fork after OpenCV has started its own threads hangs for ever
         import imageio_ffmpeg; from multiprocessing import Pool

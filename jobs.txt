@@ -1,41 +1,14 @@
-python film.py --part 0 20
-python film.py --part 1 20
-python film.py --part 2 20
-python film.py --part 3 20
-python film.py --part 4 20
-python film.py --part 5 20
-python film.py --part 6 20
-python film.py --part 7 20
-python film.py --part 8 20
-python film.py --part 9 20
-python film.py --part 10 20
-python film.py --part 11 20
-python film.py --part 12 20
-python film.py --part 13 20
-python film.py --part 14 20
-python film.py --part 15 20
-python film.py --part 16 20
-python film.py --part 17 20
-python film.py --part 18 20
-python film.py --part 19 20
-bash ship/part.sh 0 20
-bash ship/part.sh 1 20
-bash ship/part.sh 2 20
-bash ship/part.sh 3 20
-bash ship/part.sh 4 20
-bash ship/part.sh 5 20
-bash ship/part.sh 6 20
-bash ship/part.sh 7 20
-bash ship/part.sh 8 20
-bash ship/part.sh 9 20
-bash ship/part.sh 10 20
-bash ship/part.sh 11 20
-bash ship/part.sh 12 20
-bash ship/part.sh 13 20
-bash ship/part.sh 14 20
-bash ship/part.sh 15 20
-bash ship/part.sh 16 20
-bash ship/part.sh 17 20
-bash ship/part.sh 18 20
-bash ship/part.sh 19 20
-python film.py --at 1 11.72 11.76 11.80 11.84 26.5
+python film.py --patch 0 14
+python film.py --patch 1 14
+python film.py --patch 2 14
+python film.py --patch 3 14
+python film.py --patch 4 14
+python film.py --patch 5 14
+python film.py --patch 6 14
+python film.py --patch 7 14
+python film.py --patch 8 14
+python film.py --patch 9 14
+python film.py --patch 10 14
+python film.py --patch 11 14
+python film.py --patch 12 14
+python film.py --patch 13 14
