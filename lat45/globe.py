@@ -1,9 +1,9 @@
-"""globe.py: the dusk globe for the 56 North ring. Indigo night, moonlit December snow and sea ice, a sea coloured by its real warmth, city lights, and Britain as a solid lit piece that lifts off and goes right round the world on its own latitude.
+"""globe.py: the dusk globe for the 45 North ring. Indigo night, moonlit December snow and sea ice, a sea coloured by its real warmth, city lights, and Britain as a solid lit piece that lifts off and goes right round the world on its own latitude.
 earth(t, cam, slide=, lift=, glow=, ghost=) -> float RGB HxWx3 (0..255). slide is in degrees and may run to -360."""
 import math, os
 from functools import lru_cache
 import cv2, numpy as np
-HERE = os.path.dirname(os.path.abspath(__file__)); W, H = 1080, 1920; f = np.float32; _b = np.load(os.path.join(HERE, 'data/ring.npz'))['box'].astype(float); X0, X1, Y0, Y1, Q = _b; FULL = X1 - X0 > 359; UX0, UY1, UQ = -12, 62, 96
+HERE = os.path.dirname(os.path.abspath(__file__)); W, H = 1080, 1920; f = np.float32; _b = np.load(os.path.join(HERE, 'data/ring.npz'))['box'].astype(float); X0, X1, Y0, Y1, Q = _b; FULL = X1 - X0 > 359; UX0, UY1, UQ = 6, 48, 96
 A = lambda *v: np.array(v, f)
 def S(x, a, b): x = np.clip((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x)
 def sea_colour(c):
