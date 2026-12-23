@@ -3,9 +3,9 @@ Blender (Cycles, CPU). python scene.py --part i n OUT | --stills OUT f f f [--sc
 import os, sys, math, subprocess
 import numpy as np, bpy
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-from timing import *
+from timing import *; from stories import STORY, kind
 W, H = 1080, 1920
-G = np.load(HERE + "/days.npy"); NY = G.shape[0]; CW = .16885; PF, P0 = 10.5, 1.798     # row pitch in flight, and as on the print
+G = np.load(HERE + "/days.npy"); NY = G.shape[0]; CW = .16885; PF, P0 = 13.0, 1.798     # row pitch in flight, and as on the print
 LIFE, BDAY = 1989 - 1940, 112                                                          # 23 April 1989
 srgb = lambda c: np.where(np.asarray(c) <= .04045, np.asarray(c) / 12.92, ((np.asarray(c) + .055) / 1.055) ** 2.4)
 hx = lambda s: srgb([int(s[i:i + 2], 16) / 255 for i in (1, 3, 5)])
@@ -17,22 +17,24 @@ def keys(f, K):
     x, y = zip(*K); return float(PchipInterpolator(x, y)(np.clip(f, x[0], x[-1])))
 yr = lambda y: y - 1940
 # ── the camera: a focus on the field (row, x, height), how far off, how steeply it looks down, and where the focus sits in frame
-ROW = [(-40, yr(2028.4)), (0, yr(2025.2)), (b(7), yr(2008.5)), (b(12.8), yr(1979.2)), (b(17), yr(1976.2)), (b(18.8), yr(1964.8)), (b(21.6), yr(1962.6)), (b(24.5), 43), (b(30), 43.5), (b(32.2), yr(1989)), (b(36), yr(1989.6)), (b(42), yr(2007.6)), (b(45), yr(2007.5)), (9999, yr(2007.5))]
-X = [(0, -11), (b(4), -13), (b(9), -6), (b(13), 1), (b(17), 0), (b(19), -19), (b(21.6), -20), (b(24.5), 0), (b(30), 0), (b(32.2), -11.5), (b(36), -11), (b(42), 0), (9999, 0)]
-DIST = [(0, 34), (b(3), 39), (b(16), 40), (b(21.6), 40), (b(24.5), 196), (b(30), 188), (b(32.2), 34), (b(36), 31), (b(42), 126), (b(45), 118.8), (9999, 118.8)]
-ELEV = [(0, 30), (b(3), 33), (b(11), 34), (b(21.6), 33), (b(24.5), 58), (b(30), 61), (b(32.2), 40), (b(36), 36), (b(42), 74), (b(44.6), 90), (9999, 90)]
-SHIFT = [(0, .205), (b(3), .205), (b(21.6), .205), (b(24.5), .15), (b(30), .15), (b(32.2), .06), (b(36), .06), (b(42), .05), (b(44.6), 0), (9999, 0)]
-TALL = [(0, 1), (b(21.6), 1), (b(24.5), .8), (b(30), .8), (b(43), .8), (b(44.8), .012), (9999, .012)]
+ROW = [(-40, yr(2032)), (0, yr(2026.0)), (b(6.6), yr(2007.4)), (b(12.7), yr(1989.7)), (b(16.4), yr(1979)), (b(20.2), yr(1966.4)), (b(22.7), yr(1961)), (b(25.4), 43), (b(30), 43.5), (b(32.2), yr(1989)), (b(36), yr(1989.6)), (b(42), yr(2007.6)), (b(45), yr(2007.5)), (9999, yr(2007.5))]      # the flight keeps one pace, so every birth year gets the same time on screen
+X = [(0, -11), (b(5), -12), (b(10), 4), (b(13), 2), (b(17), 0), (b(20), -16), (b(22.6), -18), (b(25.4), 0), (b(30), 0), (b(32.2), -11.5), (b(36), -11), (b(42), 0), (9999, 0)]
+DIST = [(0, 35), (b(3), 40), (b(16), 41), (b(22.6), 41), (b(25.4), 200), (b(30), 184), (b(32.2), 34), (b(36), 31), (b(42), 126), (b(45), 118.8), (9999, 118.8)]
+ELEV = [(0, 33), (b(3), 36), (b(11), 37), (b(22.6), 36), (b(25.4), 54), (b(30), 60), (b(32.2), 40), (b(36), 36), (b(42), 74), (b(44.6), 90), (9999, 90)]
+SHIFT = [(0, .205), (b(3), .205), (b(22.6), .205), (b(25.4), .155), (b(30), .215), (b(32.2), .06), (b(36), .06), (b(42), .05), (b(44.6), 0), (9999, 0)]
+TALL = [(0, 1), (b(22.6), 1), (b(25.4), .8), (b(30), .8), (b(43), .8), (b(44.8), .012), (9999, .012)]
 FOV = math.radians(52)
-def pitch(f): return PF + (P0 - PF) * float(sm(f, b(21.7), b(24.4)))
+def pitch(f): return PF + (P0 - PF) * float(sm(f, b(22.7), b(25.3)))
 def cam(f):
     row, x, d, e, s = (keys(f, K) for K in (ROW, X, [(a, math.log(v)) for a, v in DIST], ELEV, SHIFT)); d = math.exp(d); e = math.radians(e); y = -(row + .5) * pitch(f)
-    z = 1.6 * (1 - float(sm(f, b(21.6), b(24)))); return (x, y - d * math.cos(e), z + d * math.sin(e)), e, s, d
+    z = 1.6 * (1 - float(sm(f, b(22.6), b(24)))); return (x, y - d * math.cos(e), z + d * math.sin(e)), e, s, d
 def field(f):
     """Each block's x range, y range, height and colour at frame f."""
     p = pitch(f); r = np.repeat(np.arange(NY), 366).reshape(NY, 366); c = np.tile(np.arange(366), (NY, 1)); t = np.nan_to_num(G[..., 3]); ok = np.isfinite(G[..., 3])
-    tall = keys(f, TALL); n = np.clip(t, -.35, 1.45); hgt = (1.0 + 4.7 * np.clip(n + .12, 0, 2) ** 1.25)
+    tall = keys(f, TALL); n = np.clip(t, -.35, 1.45); hgt = (1.0 + 4.1 * np.clip(n + .12, 0, 2) ** 1.25)
     col = srgb(np.nan_to_num(G[..., :3])).astype(float); one = (r == LIFE) & (c == BDAY); life = (r > LIFE) | ((r == LIFE) & (c >= BDAY)); keep = np.ones((NY, 366))
+    if b(24) < f < b(31):                                            # a slow swell runs back through the years, one every two beats
+        w = float(sm(f, b(24.4), b(25.6)) * (1 - sm(f, b(29.6), b(31)))); c0 = NY + 14 - (f - b(24.6)) / (2 * BEAT) * 50; hgt = hgt * (1 + w * .85 * (np.exp(-((r - c0) / 7) ** 2) + np.exp(-((r - c0 - 50) / 7) ** 2) + np.exp(-((r - c0 - 100) / 7) ** 2)))
     if f > b(29.6):                                                  # all but one birthday sinks into the paper, spreading from it
         far = np.hypot((c - BDAY) * CW, (r - LIFE) * P0); t0 = b(30) + far * .55; keep = 1 - sm(f, t0, t0 + 24)
         since = (r - LIFE) * 366 + c - BDAY; T1 = b(36) + np.clip(since, 0, None) / (38 * 366) * (b(42) - b(36) - 16); back = sm(f, T1, T1 + 16) * life
@@ -59,9 +61,10 @@ def build(scale, spp):
     s = bpy.data.lights.new("sun", "SUN"); s.energy = 2.75; s.angle = math.radians(2.5); s.color = (1, .90, .76); so = bpy.data.objects.new("sun", s); S.collection.objects.link(so)
     me = bpy.data.meshes.new("floor"); me.from_pydata([(-3000, -3000, 0), (3000, -3000, 0), (3000, 3000, 0), (-3000, 3000, 0)], [], [(0, 1, 2, 3)]); fl = bpy.data.objects.new("floor", me); me.materials.append(mat("paper", PAPER * .96, .9)); S.collection.objects.link(fl)
     (x0, *_), _c = field(0); n = len(x0); me = bpy.data.meshes.new("days"); v = np.zeros((n * 8, 3)); q = np.array([(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)]); me.from_pydata(v.tolist(), [], (q[None] + np.arange(n)[:, None, None] * 8).reshape(-1, 4).tolist()); me.color_attributes.new("Col", "FLOAT_COLOR", "POINT"); me.materials.append(mat("day", attr=True, rough=.5)); S.collection.objects.link(bpy.data.objects.new("days", me))
-    font = bpy.data.fonts.load(HERE + "/fonts/Gloock-Regular.ttf"); ink = mat("ink", INK, .5)
+    font = bpy.data.fonts.load(HERE + "/fonts/Gloock-Regular.ttf"); ink = mat("ink", INK, .5); says = {n: mat(n, hx(c), .6) for n, c in dict(hot="#B8323A", cold="#3D5A98", wet="#2C7C93", dry="#B5622F").items()}
     for k in range(NY):
         t = bpy.data.curves.new(f"y{k}", "FONT"); t.body = str(1940 + k); t.font = font; t.size = 5.6; t.extrude = .2; t.bevel_depth = .02; t.align_x = "CENTER"; t.materials.append(ink); ob = bpy.data.objects.new(f"y{k}", t); ob.rotation_euler = (math.radians(82), 0, 0); S.collection.objects.link(ob)
+        u = bpy.data.curves.new(f"s{k}", "FONT"); u.body = STORY[1940 + k]; u.font = font; u.size = 1.95; u.extrude = .0; u.align_x = "CENTER"; u.materials.append(says[kind(1940 + k)]); ou = bpy.data.objects.new(f"s{k}", u); S.collection.objects.link(ou)
     cd = bpy.data.cameras.new("cam"); co = bpy.data.objects.new("cam", cd); S.collection.objects.link(co); S.camera = co; cd.sensor_fit = "VERTICAL"; cd.angle = FOV; cd.clip_end = 5000; cd.clip_start = .1; return S
 def label_x(k):
     f = np.interp(-k, [-r for _, r in ROW[:7]], [t for t, _ in ROW[:7]]); return keys(f, X)
@@ -69,13 +72,13 @@ def pose(S, f):
     (x0, x1, y0, y1, h), col = field(f); me = bpy.data.objects["days"].data; n = len(x0); v = np.empty((n, 8, 3), np.float32); xs = (x0, x1, x1, x0); ys = (y0, y0, y1, y1)
     for i in range(4): v[:, i] = np.stack([xs[i], ys[i], np.full(n, -.2)], 1); v[:, i + 4] = np.stack([xs[i], ys[i], h], 1)
     me.vertices.foreach_set("co", v.ravel()); c = np.ones((n, 8, 4), np.float32); c[..., :3] = col[:, None]; c[:, :4, :3] *= .82; me.color_attributes["Col"].data.foreach_set("color", c.ravel()); me.update()
-    p = pitch(f); grow = 1 - float(sm(f, b(21.7), b(23)))
+    p = pitch(f); grow = 1 - float(sm(f, b(22.7), b(24)))
     for k in range(NY):
-        o = bpy.data.objects[f"y{k}"]; o.location = (label_x(k), -(k + .5) * p - 2.1, .02); o.scale = (max(grow, .001),) * 3; o.hide_render = grow < .01
+        o = bpy.data.objects[f"y{k}"]; o.location = (label_x(k), -(k + .5) * p - 2.1, .02); o.scale = (max(grow, .001),) * 3; o.hide_render = grow < .01; u = bpy.data.objects[f"s{k}"]; u.location = (label_x(k), -(k + .5) * p - 5.3, .03); u.scale = (max(grow, .001), max(grow, .001) * 1.6, 1); u.hide_render = o.hide_render
     co = S.camera; co.location, e, s, d = cam(f); co.rotation_euler = (math.pi / 2 - e, 0, 0); co.data.shift_y = s
-    a = float(sm(f, b(21.6), b(24.4))); fog0, fog1 = 44 + a * 4000, 128 + a * 6000
+    a = float(sm(f, b(22.6), b(25.3))); fog0, fog1 = 44 + a * 4000, 128 + a * 6000
     for m in bpy.data.materials: r = m.node_tree.nodes["fog"]; r.inputs["From Min"].default_value, r.inputs["From Max"].default_value = fog0, fog1
-    q = float(sm(f, b(42), b(44.5))); su = bpy.data.objects["sun"]; su.data.energy = 2.75 - .8 * q; su.rotation_euler = (math.radians(50 - 26 * q), math.radians(8), math.radians(-52)); S.frame_set(f)
+    q = float(sm(f, b(42), b(44.5))); su = bpy.data.objects["sun"]; su.data.energy = 2.75 - .8 * q; dawn = float(sm(f, b(29.8), b(31.4)) * (1 - sm(f, b(31.6), b(36.6)))); su.rotation_euler = (math.radians(50 - 26 * q + 22 * dawn), math.radians(8), math.radians(-52 - 62 * dawn)); su.data.color = (1, .90 - .16 * dawn, .76 - .30 * dawn); S.frame_set(f)
 def main():
     a = sys.argv; opt = lambda k, d: float(a[a.index(k) + 1]) if k in a else d
     if "--stills" in a:
