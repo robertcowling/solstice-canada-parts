@@ -32,7 +32,7 @@ def when(n):
     """Film time at which the line reaches a place."""
     T = np.arange(M.DOWN + .3, l4 + .7, 1 / 60); h = np.array([M.hours(t, 1) for t in T]); k = np.argmax(h >= TOWN[n]["h"] - 1e-3); return float(T[k])
 #        town            side dx  dy  big   (side: +1 the words sit right of the dot, -1 left, 0 centred under)
-SPOT = [("Brisbane", -1, 0, -14, 1), ("Sydney", 1, -92, 128, 1), ("Canberra", -1, 0, -32, 0), ("Darwin", 1, -10, 56, 0), ("Melbourne", -1, -20, 84, 1), ("Hobart", 1, 0, 26, 0), ("Alice Springs", 1, 0, -22, 0), ("Adelaide", -1, 0, 20, 0), ("Perth", 1, 0, 0, 0)]
+SPOT = [("Brisbane", -1, 0, -14, 1), ("Sydney", 1, -84, 112, 1), ("Canberra", -1, 0, -32, 0), ("Darwin", 1, -10, 56, 0), ("Melbourne", -1, -20, 84, 1), ("Hobart", 1, 0, 26, 0), ("Alice Springs", 1, 0, -22, 0), ("Adelaide", -1, 0, 20, 0), ("Perth", 1, 0, 0, 0)]
 LAST = l4 + .12; W_ = {n: when(n) for n, *_ in SPOT}; W_["Perth"] = min(W_["Perth"], TM["second"] + .6); END = {}
 PINS = [(n, sd, dx, dy, big, W_[n], END.get(n, LAST)) for n, sd, dx, dy, big in SPOT]
 @lru_cache(None)
@@ -53,7 +53,7 @@ def pins(im, t):
         if w <= .003: continue
         cam = cam or M.cam(t, 1); v = TOWN[n]; x, y, ok = S.project(cam, S.pt(v["lat"], v["lon"]))
         if not ok or not -40 < x < W + 40: continue
-        z1, z2 = (42, 62) if big else (32, 42); A, B_ = label(n, IB, z1, PEARL, 11, 235), label(pm(v["best"]), IB, z2, HONEY, 12, 235); wd = [L[1].shape[1] - 2 * p for L, p in ((A, 33), (B_, 36))]; tw = max(wd); far = x + dx + sd * (34 + tw); e = float(np.clip(((W - 34 - far) if sd > 0 else (far - 34)) / 8, 0, 1)) * float(np.clip((x - 20) / 30, 0, 1)) * float(np.clip((W - 20 - x) / 30, 0, 1)); w *= e
+        z1, z2 = (37, 52) if n == "Sydney" else (42, 62) if big else (32, 42); A, B_ = label(n, IB, z1, PEARL, 11, 235), label(pm(v["best"]), IB, z2, HONEY, 12, 235); wd = [L[1].shape[1] - 2 * p for L, p in ((A, 33), (B_, 36))]; tw = max(wd); far = x + dx + sd * (34 + tw); e = float(np.clip(((W - 34 - far) if sd > 0 else (far - 34)) / 8, 0, 1)) * float(np.clip((x - 20) / 30, 0, 1)) * float(np.clip((W - 20 - x) / 30, 0, 1)); w *= e
         if w <= .003: continue
         moonrise(im, x, y, big, t - a, w)
         g = (z1 + z2) * .30
