@@ -49,10 +49,10 @@ def rising(t, SS, scale):
     if n < .999:
         sky(13); day = shot(c, 13., t, SS, scale); P, hit = ground(c, scale); v = _moon(h); ma = np.degrees(np.arcsin(np.clip(sum(P[i] * v[i] for i in range(3)), -1, 1))) - S.RISE; ma = np.where(hit, ma, 6).astype(np.float32)
         gone = ramp(t, rises, when); m = (S.sm(ma, -.2, 4.5) * .72 + .16 * gone)[..., None]; gr = np.hypot(np.gradient(ma, axis=1), np.gradient(ma, axis=0)) + 1e-6; px = np.clip(ma / gr / scale, -3000, 3000) * hit + 3000 * (~hit)
-        thr = (np.exp(-(px / 1.8) ** 2) * .42 + np.exp(-(px / 8) ** 2) * .12) * S.sm(gr * 0 + 1, 0, 1); dusk = day * np.array((1.17, 1.13, 1.04), np.float32) * (1 - m) + night * np.array((.86, .90, 1.04), np.float32) * m; dusk = dusk + (np.array((232, 230, 255), np.float32) - dusk) * thr[..., None] * (1 - n); im = dusk * (1 - n) + night * n
+        thr = (np.exp(-(px / 5) ** 2) * .20 + np.exp(-(px / 18) ** 2) * .13) * S.sm(gr * 0 + 1, 0, 1); dusk = day * np.array((1.17, 1.13, 1.04), np.float32) * (1 - m) + night * np.array((.86, .90, 1.04), np.float32) * m; dusk = dusk + (np.array((232, 230, 255), np.float32) - dusk) * thr[..., None] * (1 - n); im = dusk * (1 - n) + night * n
     else: im = night
     sky(None, False); im = lift_uk(np.clip(im, 0, 255), c, scale, .55 + .45 * n); u = np.clip((t - rises - .2) / (b - rises), 0, 1); g = ramp(t, when - 1.2, when + 3.2)
-    return moon_on(im, c, scale, 850 - 65 * g, 872 - 62 * min(u * 2.2, 1) - 78 * g - 16 * u, 92 + 103 * g, 1. - .42 * u, ramp(t, rises - .3, rises + .5))
+    return moon_on(im, c, scale, 850 - 65 * g, 872 - 62 * min(u * 2.2, 1) - 56 * g - 16 * u, 92 + 103 * g, 1. - .42 * u, ramp(t, rises - .3, rises + .5))
 @lru_cache(None)
 def grid(): j = json.load(open(os.path.join(HERE, "../data/cloud_uk.json"))); return j, {k: np.array(v, np.float32) / 100 for k, v in j.items() if k[:2] in ("23", "24")}
 def cloud(t):
@@ -69,11 +69,11 @@ def best(c, scale):
     m = m.astype(np.float32) / 255 * hit; return (sw * m).astype(np.float32), (south * m).astype(np.float32)
 def places(t, SS, scale):
     """Britain held still: the clear places glow, then Christmas Eve's cloud drifts in and the Moon goes behind it."""
-    c = glide(t, CUT[1] - HALF, CUT[2] + HALF, (54.3, -3.1, 4, 50, .362, 1170), (54.3, -3.1, 3, 49, .345, 1170)); sky(None, False); x = ramp(t, eve - .2, eve + 4.2); k = .55 * ramp(t, where - .6, where + 1.) + .40 * x
+    c = glide(t, CUT[1] - HALF, CUT[2] + HALF, (54.3, -3.1, 4, 50, .362, 1135), (54.3, -3.1, 3, 49, .345, 1135)); sky(None, False); x = ramp(t, eve - .2, eve + 4.2); k = .55 * ramp(t, where - .6, where + 1.) + .40 * x
     clear = shot(c, 18.6, t, SS, scale); im = clear * (1 - k) + shot(c, 18.6, t, SS, scale, cloud(t)) * k; im = np.clip(lift_uk(im, c, scale, 1., 1.25 + .75 * x), 0, 255); g = [ramp(t, where + d, where + d + 1.1) * (1 - ramp(t, eve + .2, eve + 2.2)) for d in (1.8, 3.0)]
     if max(g) > .003:
-        q = sum(m * v for m, v in zip(best(c, scale), g))[..., None]; halo = cv2.GaussianBlur(q, (0, 0), 20 * scale)[..., None]; im = im * (1 - .30 * q) + HONEY * (.52 * q + .22 * halo * (1 - q)) * (.94 + .06 * math.sin(t * 2.2))
-    im = np.asarray(moon_on(im, c, scale, 720, 735 - 12 * ramp(t, where, eve + 3), 212, .42 - .2 * x), np.float32)
+        q = sum(m * v for m, v in zip(best(c, scale), g))[..., None]; halo = cv2.GaussianBlur(q, (0, 0), 26 * scale)[..., None]; im = im * (1 - .72 * q) + HONEY * (.80 * q + .50 * halo * (1 - q)) * (.94 + .06 * math.sin(t * 2.2))
+    im = np.asarray(moon_on(im, c, scale, 720, 729 - 10 * ramp(t, where, eve + 3), 202, .42 - .2 * x), np.float32)
     if x > .003:                                                       # a slow bank of cloud across the sky, thin enough to leave a glow
         w, h = im.shape[1], im.shape[0]; X, Y = np.meshgrid(np.arange(w) / scale, np.arange(h) / scale); T = t - eve; n = S.nz(S.fluff(), X * .26 - T * 9, Y * .8 + 40) * .72 + S.nz(S.fluff(), X * .6 - T * 14, Y * 1.7 + 300) * .28; band = S.sm(Y, 400, 690) * (1 - S.mask(c, 1., scale)); v = (S.sm(n, .80 - .85 * x, 1.30 - .60 * x) * .88 * band * min(1, x * 1.6))[..., None]
         im = im * (1 - v) + (np.array((116, 108, 150), np.float32) * (.62 + .5 * n[..., None]) + .16 * im) * v

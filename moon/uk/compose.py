@@ -28,6 +28,10 @@ def spark():
     r = 34; y, x = np.mgrid[-r:r + 1, -r:r + 1].astype(np.float32); q = np.hypot(x, y); core = np.clip(8.5 - q, 0, 1); g = np.exp(-(q / 13) ** 2) * .75; al = core + g * (1 - core); return np.array(PEARL, np.float32) * core[..., None] + np.array(HONEY, np.float32) * (g * (1 - core))[..., None], al, 0
 assert round(F["wider_than_farthest_pct"]) == 14 and F["farthest_2026"][0].startswith("2026/5/31") and F["uk23"]["Lerwick"]["moonrise"].endswith("13:10") and F["uk23"]["Penzance"]["moonrise"].endswith("15:20") and F["closest_since"][0].startswith("2018/1/")
 def two(im, a, s1, s2, y=306, z1=84, z2=100, c1=PEARL, c2=HONEY, gap=100): line(im, s1, y, z1, a, GL, c1, blur=28, dark=190); line(im, s2, y + gap, z2, a, GL, c2, blur=28, dark=190)
+def gmt(im, a, y): line(im, "GMT", y, 38, a, dark=200)
+def floor(im, a):
+    """Shade the ground under the lower words so they read over France."""
+    if a > .003: y = np.arange(im.shape[0]); im *= (1 - .42 * a * S.sm(y, 1415, 1500) * (1 - S.sm(y, 1640, 1800)))[:, None, None].astype(np.float32)
 def overlay(im, t):
     """Few words at a time: they say what the voice says, so there are no captions."""
     im = im.astype(np.float32); line(im, "warmsector.com", 226, 32, .9, blur=10, dark=150)
@@ -35,10 +39,10 @@ def overlay(im, t):
     a = win(t, closest + .15, rises - .35); two(im, a, "The closest full moon", "since January 2018", 306, 84, 94, gap=98); b = win(t, closest + 1.0, rises - .35); line(im, "Nearly 14% wider", 1490, 118, b, GL, HONEY, blur=28, dark=200); line(im, "than the full moon on 31 May", 1592, 48, b, dark=215)
     a = win(t, rises + .5, up + .1)
     if a > .003: x, y, _ = S.project(M.rising_cam(t), S.pt(60.3, -1.3)); g, al, _ = spark(); put(im, (g, al, 0), x, y, a)
-    two(im, a, "Shetland", "just after 1pm", 306, 96, 104); two(im, win(t, up + .45, when - .4), "Up everywhere", "by half past three", 306, 96, 104)
-    two(im, win(t, when + .3, where - .6), "Best time to look", "from about 5pm", 306, 100, 124, gap=112); line(im, "Look east", 1506, 140, win(t, look - .1, where - .6), GL, blur=30, dark=200)
-    two(im, win(t, where + .3, eve - .1), "Best places", "tonight", 306, 104, 124, gap=112, c2=PEARL); line(im, "The south-west", 1500, 100, win(t, where + 1.9, eve - .1), GL, HONEY, blur=28, dark=200); line(im, "and along the south coast", 1598, 66, win(t, where + 3.0, eve - .1), GL, HONEY, blur=28, dark=200)
-    line(im, "Christmas Eve", 340, 132, win(t, eve + .3, tell - .4), GL, blur=30, dark=200); line(im, "Probably just cloud", 1512, 104, win(t, eve + 2.2, tell - .4), GL, blur=30, dark=210); line(im, "ECMWF forecast for 5pm to 9pm", 1604, 38, max(win(t, where + 3.4, eve - .1) * 0, win(t, eve + 2.2, tell - .4)), dark=215)
+    two(im, a, "The Moon rises", "Shetland, just after 1pm", 306, 108, 82, gap=98); gmt(im, a, 474); b = win(t, up + .45, when - .4); two(im, b, "Up everywhere", "by half past three", 306, 96, 104); gmt(im, b, 486)
+    two(im, win(t, when + .3, where - .6), "Best time to look", "from about 5pm", 300, 100, 120, gap=106); gmt(im, win(t, when + .3, where - .6), 492); line(im, "Look east", 1506, 140, win(t, look - .1, where - .6), GL, blur=30, dark=200)
+    two(im, win(t, where + .3, eve - .1), "Best places", "tonight", 306, 104, 124, gap=112, c2=PEARL); floor(im, win(t, where + 1.7, eve - .1)); line(im, "The south-west", 1508, 100, win(t, where + 1.9, eve - .1), GL, HONEY, blur=28, dark=200); line(im, "and along the south coast", 1602, 70, win(t, where + 3.0, eve - .1), GL, HONEY, blur=28, dark=200)
+    line(im, "Christmas Eve", 340, 132, win(t, eve + .3, tell - .4), GL, blur=30, dark=200); line(im, "Probably just cloud", 1512, 104, win(t, eve + 2.2, tell - .4), GL, blur=30, dark=210); line(im, "ECMWF forecast, 5pm to 9pm GMT", 1604, 38, win(t, eve + 2.2, tell - .4), dark=215)
     two(im, win(t, tell + .2, WALL + .4), "Tell someone", "to look up tonight", 356, 124, 104, gap=126); return im
 # ---- the ending: the print, in a photographed frame
 sys.path.insert(0, MOON); import ending as EN  # noqa: E402
