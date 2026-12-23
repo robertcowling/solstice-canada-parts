@@ -93,7 +93,7 @@ MID = (T_M19 + .5 + T_SIB + .35) / 2
 CAM = [(0, 53.2, 18.7, 1.06, 1190, 20), (M["hook_end"], 53.6, 17.7, .90, 1170, 20), (M["turn"] + 1.4, 54.4, 3, .80, 1160, 20), (T_LAB, 54.6, 0, .58, 1185, 21), (M["labrador_end"] + .1, 54.8, 0, .54, 1185, 21), (T_HUD + .2, 55.2, 0, .50, 1185, 21), (T_M19 + .5, 55.6, 0, .49, 1185, 21),
        (MID, 64, 0, 1.12, 1150, 9), (T_SIB + .55, 56.2, 0, .60, 1185, 20), (T_M14 + .5, 55.4, 0, .52, 1185, 21), (T_MOS + .55, 54.6, 0, .60, 1185, 21), (HOME_T, 54.8, 0, .47, 1185, 21), (T_P4 + .6, 55.2, -.2, .40, 1185, 21), (M["send_end"], 55.2, -.8, .43, 1185, 21),
        (M["ocean"] - .1, 52.5, -8.8, .80, 1185, 22), (M["ocean_end"], 52.8, -10.8, .74, 1185, 22), (M["same"] + 1.2, 73, -.8, 2.05, 1120, 0), (END + .3, 75, 13, 1.94, 1120, 0)]
-STOPS = [("Labrador", -12, T_LAB - .1, T_M12 - .3, M["hudson"] + .25), ("Hudson Bay", -19, M["hudson"] + .35, T_M19 - .25, M["siberia"] - .5), ("Siberia", -14, T_SIB - .15, T_M14 - .3, M["moscow"] - .05), ("Moscow", -5, T_MOS - .1, T_M5 - .25, M["home"] + .1), ("Home, Edinburgh", 4, T_HOME - .1, T_P4 - .3, M["send"] - .05)]
+STOPS = [("Labrador", -12, T_LAB - .1, T_M12 - .3, M["hudson"] + .25), ("Hudson Bay", -19, M["hudson"] + .35, T_M19 - .1, T_M19 + 1.1), ("Across the Pacific", None, T_M19 + 1.35, 99, M["siberia"] + .1), ("Siberia", -14, T_SIB - .15, T_M14 - .3, M["moscow"] - .05), ("Moscow", -5, T_MOS - .1, T_M5 - .25, M["home"] + .1), ("Home, Edinburgh", 4, T_HOME - .1, T_P4 - .3, M["send"] - .05)]
 def deg(v): return f"{v:+d}°C".replace("-", "\u2212").replace("+0", "0").replace("\u22120", "0")
 def title(im, L, a, y=300, size=122, step=116, sh=.8):
     for i, (s, c) in enumerate(L): text(im, (W / 2, y + i * step), s, size, c, a, face="Gloock-Regular", sh=sh)
@@ -123,8 +123,8 @@ def scene(t):
     for n, v, t0, t1, t2 in STOPS:
         a = win(t, t0, t2, .3, .3)
         if a > .01:
-            text(im, (W / 2, 292), n, 84, PAPER, a, face="Gloock-Regular", sh=.9); b = ez(t, t1, t1 + .25) * a; c = WARM if v > 0 else COLD
-            if b > .01: text(im, (W / 2, 428), deg(int(round(v * ez(t, t1 - .15, t1 + .3)))), 150, c, b, sh=.9); text(im, (W / 2, 530), "December average", 32, PAPER, b, sh=.9)
+            text(im, (W / 2, 292), n, 84, PAPER, a, face="Gloock-Regular", sh=.9); b = ez(t, t1, t1 + .25) * a; c = WARM if (v or 0) > 0 else COLD
+            if b > .01: text(im, (W / 2, 428), deg(v), 150, c, b, sh=.9); text(im, (W / 2, 530), "December average", 32, PAPER, b, sh=.9)
     title(im, (("Send this to", PAPER), ("someone in", PAPER), ("Scotland.", GOLD)), win(t, M["send"] - .05, M["send_end"] + .45, .25))
     title(im, (("Mild ocean.", WARM), ("West wind.", PAPER)), win(t, M["ocean"] - .05, M["same"] - .1, .3), size=112, step=112)
     b = ez(t, M["same"] - .05, M["same"] + .35); title(im, (("Same line.", PAPER), ("Same month.", GOLD)), b, y=262, size=112, step=112)
