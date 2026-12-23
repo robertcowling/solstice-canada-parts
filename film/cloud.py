@@ -59,13 +59,13 @@ def murmur(h, w=.045):
 def fine(): return (np.load(f"{D}/vi_i5.npz")["T"].astype(f32) - 200) / 2, (4.9, 12.7, -75.6, -67.6), 300      # NOAA-21, 06:16 GMT, straight overhead: 375 m
 def form(T, u, hi):
     """what the cloud looks like before any light falls on it: cover, relief, slopes"""
-    bl = lambda a, s: cv2.GaussianBlur(a, (0, 0), s * u); T = cv2.GaussianBlur(T, (0, 0), .7) if hi else T; hh, ww = T.shape; c = np.clip((8 - T) / 92, 0, 1); al = sm(T, *((2, -34) if hi else (-6, -44))) * .95 + sm(T, 14, -14) * .05; rel = 0
-    for s1, w, fl in (((.55, .34, .7), (1.6, .36, .9), (5, .30, 1.6)) if hi else ((2.0, .5, .9), (6, .5, 1.8))): d = bl(T, s1 * .45) - bl(T, s1 * 2.2); sd = np.sqrt(bl(d * d, s1 * 7)) + fl; rel = rel - w * np.clip(d / sd / 1.5, -1.3, 1.3)      # each scale evened out, so the flat tops show their grain too
+    bl = lambda a, s: cv2.GaussianBlur(a, (0, 0), s * u); T = cv2.GaussianBlur(T, (0, 0), .5) if hi else T; hh, ww = T.shape; c = np.clip((8 - T) / 92, 0, 1); al = sm(T, *((2, -34) if hi else (-6, -44))) * .95 + sm(T, 14, -14) * .05; rel = 0
+    for s1, w, fl in (((.50, .52, .6), (1.3, .44, .8), (4.5, .30, 1.6)) if hi else ((2.0, .5, .9), (6, .5, 1.8))): d = bl(T, s1 * .45) - bl(T, s1 * 2.2); sd = np.sqrt(bl(d * d, s1 * 7)) + fl; rel = rel - w * np.clip(d / sd / 1.5, -1.3, 1.3)      # each scale evened out, so the flat tops show their grain too
     b1 = bl(T, .7 if hi else 2.2); gx, gy = cv2.Sobel(b1, cv2.CV_32F, 1, 0, scale=.125) * u, cv2.Sobel(b1, cv2.CV_32F, 0, 1, scale=.125) * u; hs = np.tanh((gx + gy * .8) / (3.0 if hi else 2.2)); base = np.maximum(.16 + .34 * c + .42 * np.maximum(hs, 0) * c - .16 * np.maximum(-hs, 0) + .22 * rel * (.3 + .7 * c), .02)
     yy, xx = np.arange(hh), np.arange(ww); e = np.minimum(np.minimum(yy, yy[::-1])[:, None], np.minimum(xx, xx[::-1])[None]); return [a.astype(f32) for a in (al * sm(e, 2 * u, 60 * u), rel, gx, gy, base)]
 @lru_cache(1)
 def fform(): return form(fine()[0], 2., True)
-def sheet(h, light, amb=0, cover=.96, moon=1., gain=1., hi=False):
+def sheet(h, light, amb=0, cover=.96, moon=1., gain=1., hi=False, grain=False):
     """land.render's cloud layer. hi: the sharp picture of 06:16 in place of the ten-minute ones"""
     T, B, q = fine() if hi else (temp(h), BOX, Q); hh, ww = T.shape; u = q / 150; al, rel, gx, gy, base = fform() if hi else form(T, u, False); al = al * cover; col = base[..., None] * A(.021, .040, .062) * moon
     def r(m, s):                                                          # the flash map is 60 pixels a degree on BOX
@@ -78,6 +78,6 @@ def sheet(h, light, amb=0, cover=.96, moon=1., gain=1., hi=False):
         tex = np.clip(.60 + .62 * rel + .40 * face, .06, 2.0); x = lit * tex; x = x / (1 + .62 * x); k = core * np.clip(.65 + .7 * rel, .1, 1.6); k = k / (1 + .6 * k); g = np.clip(al * 1.15, .08, 1); col = col + (x[..., None] * A(.33, .49, .80) + (x * x)[..., None] * A(.36, .38, .35) + k[..., None] * A(.95, .98, 1.02)) * (g / np.maximum(al, .08))[..., None]
     col = (col * al[..., None]).astype(f32); al = al.astype(f32)
     import land as G
-    def go(x, y): lon = G.LO0 + x / G.K; lat = np.degrees(np.arctan(np.sinh(np.radians(y / G.K + G.merc(G.LA0))))); X, Y = ((lon - B[2]) * q - .5).astype(f32), ((B[1] - lat) * q - .5).astype(f32); m = lambda a: np.maximum(cv2.remap(a, X, Y, cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT, borderValue=0), 0); return m(col), np.minimum(m(al), .995)
+    def go(x, y): lon = G.LO0 + x / G.K; lat = np.degrees(np.arctan(np.sinh(np.radians(y / G.K + G.merc(G.LA0))))); X, Y = ((lon - B[2]) * q - .5).astype(f32), ((B[1] - lat) * q - .5).astype(f32); m = lambda a: np.maximum(cv2.remap(a, X, Y, cv2.INTER_LANCZOS4 if hi else cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT, borderValue=0), 0); o, a = m(col), np.minimum(m(al), .995); return (o * np.clip(1 + (.10 * G.noise(x * 2.1 + 3 * G.noise(x * .4, y * .4), y * 2.1) + .08 * G.noise(x * 5.3, y * 5.3 + 2 * G.noise(x * 1.1, y * 1.1)))[..., None] * a[..., None], .6, 1.5) if grain else o), a      # a little grain finer than the satellite's 375 m
     return go
 if __name__ == "__main__": globals()[sys.argv[1]]()

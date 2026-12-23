@@ -45,13 +45,13 @@ def basemap(c, t, sc, it, lk=.72, marks=None, up=1., sheet_=None):
         for ox, oy, w in ((0, 0, (1 - fx) * (1 - fy)), (1, 0, fx * (1 - fy)), (0, 1, (1 - fx) * fy), (1, 1, fx * fy)): np.add.at(s, (yi + oy, xi + ox), w * al[ok])
         p = cv2.GaussianBlur(s, (0, 0), .95 * max(sc, .6)) * 5.7; w = cv2.GaussianBlur(s, (0, 0), 9 * sc) * 60; im = im + up * ((1 - np.exp(-p * 1.2))[..., None] * np.array((1.25, 1.02, .66), f32) * .75 + (1 - np.exp(-w * .055))[..., None] * np.array((.62, .40, .15), f32) * .45)
     return G.finish(im, t, sc)
-def storm(c, t, h, light, sc=1., lk=.72, amb=0, marks=None, up=1., cover=.96, moon=1., gain=1., hi=False):
+def storm(c, t, h, light, sc=1., lk=.72, amb=0, marks=None, up=1., cover=.96, moon=1., gain=1., hi=False, grain=False):
     """the ground at night under the real storm, lit from inside by its real flashes"""
-    return basemap(c, t, sc, [], lk, marks, up, C.sheet(h, light, amb, cover, moon, gain, hi))
+    return basemap(c, t, sc, [], lk, marks, up, C.sheet(h, light, amb, cover, moon, gain, hi, grain))
 T0 = 22636.9                                                             # 2:17am, a minute after NOAA-21 took the sharp picture
 def close(t, sc=1.):
     """11.3 to 14.98 s: right over the storm at true speed"""
-    u = (t - 11.3) / 3.68; k = .6 * u + .4 * e3(u); c = G.cam(-72 + 8 * k, -22 + 8 * k, 128 - 14 * k, 12 - 5 * k, 76, 42, .5); s = T0 + (t - 11.3); return storm(c, t, s / 3600, C.live(s), sc, .8, C.murmur(s / 3600) * .5, hi=True)
+    u = (t - 11.3) / 3.68; k = .6 * u + .4 * e3(u); c = G.cam(-71 + 8 * k, -52 + 8 * k, 196 - 18 * k, 10 - 5 * k, 77, 42, .5); s = T0 + (t - 11.3); return storm(c, t, s / 3600, C.live(s), sc, .8, C.murmur(s / 3600) * .5, gain=1.0, hi=True, grain=True)
 @lru_cache(None)
 def npick(): return C.pick(15.6, 25.7, hour)
 def night(t, sc=1.):
