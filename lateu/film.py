@@ -84,11 +84,12 @@ def wind(im, cam, t, lon0, lon1, la0, la1, col, a, stop=None, speed=.30, up=.006
     strokes(im, L, 4, a)
 # ---------- moves
 CUT = M["slid"] - .16                                        # the opening shows Europe landing; then the whole trip from the start
-GO, LAND = M["slid"] + .15, word("every", M["slid"]) - .1; BACK, HOME_T = M["home"] + .35, M["warm"] - .1
+GO, LAND = M["slid"] + .15, word("every", M["slid"]) - .1; BACK, HOME_T = M["home"] + .2, M["warm"] - .1
+def glide(t, a, b): x = min(max((t - a) / (b - a), 0), 1); return x * x * (3 - 2 * x) * .6 + ez(x) * .4    # softer than ez: no lurch in the middle of a long slide
 def slide(t):
     if t < CUT: return path([(0, -78.5), (1.5, -SL), (9, -SL)], t)[0]
     if t < BACK: return -SL * ez(t, GO - .9, LAND + .1)
-    return -SL * (1 - ez(t, BACK, HOME_T))
+    return -SL * (1 - glide(t, BACK, HOME_T))
 OPEN = [(0, 45, -70, .98, 1290, 0), (CUT, 44, -74.5, .78, 1300, 0)]
 T_BAR, T_10, T_15, T_20 = word("barcelona"), word("ten", M["paris"]), word("fifteen"), word("twenty")
 CAM = [(CUT, 46, -34, 1.62, 1140, 0), (GO, 46.5, -36, 1.58, 1140, 0), (LAND, 48, -76, 1.10, 1150, 5), (M["slid_end"], 48, -78, 1.02, 1150, 6), (M["us"] + .5, 41.6, -87.2, .56, 1130, 14), (M["us_end"], 41.8, -86.4, .53, 1130, 14),
@@ -97,7 +98,9 @@ CAM = [(CUT, 46, -34, 1.62, 1140, 0), (GO, 46.5, -36, 1.58, 1140, 0), (LAND, 48,
 def hold(keys, t):
     """Eased from key to key, so the picture rests at each city."""
     for a, b in zip(keys, keys[1:]):
-        if t < b[0]: k = ez(t, a[0], b[0]) * .82 + (t - a[0]) / (b[0] - a[0]) * .18; k = max(0, k); return tuple(p + (q - p) * k for p, q in zip(a[1:], b[1:]))
+        if t < b[0]:
+            if a[0] == BACK: k = glide(t, a[0], b[0]); return tuple(p + (q - p) * k for p, q in zip(a[1:], b[1:]))
+            k = ez(t, a[0], b[0]) * .82 + (t - a[0]) / (b[0] - a[0]) * .18; k = max(0, k); return tuple(p + (q - p) * k for p, q in zip(a[1:], b[1:]))
     return keys[-1][1:]
 def deg(v): return f"{round(v):+d}°".replace("-", "\u2212").replace("+0", "0").replace("\u22120", "0")
 def title(im, L, a, y=300, size=122, step=116, sh=.8):
