@@ -5,7 +5,7 @@ import cv2, imageio_ffmpeg, numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__)); MOON = os.path.join(HERE, ".."); ROOT = os.path.abspath(os.path.join(HERE, "../../../..")); VO = os.path.join(MOON, "voice/uk"); VO = VO if os.path.isdir(VO) else HERE; FF = imageio_ffmpeg.get_ffmpeg_exe()
 W, H, FPS = 1080, 1920, 30; FD = os.path.join(MOON, "fonts"); GL, IB = os.path.join(FD, "Gloock-Regular.ttf"), os.path.join(FD, "Inter-Bold.ttf")
-PEARL, HONEY, INK = (246, 243, 255), (255, 205, 128), (24, 17, 42); PLATES, OUT, PHONE = (os.path.join(HERE, f) for f in ("plates.mp4", "moon-uk-draft.mp4", "moon-uk-phone.mp4")); X = .5; SILENT = os.path.join(HERE, "silent.mp4")
+PEARL, HONEY, INK = (246, 243, 255), (255, 205, 128), (24, 17, 42); PLATES, OUT, PHONE = (os.path.join(HERE, f) for f in ("plates.mp4", "moon-uk-v2.mp4", "moon-uk-v2-phone.mp4")); X = .5; SILENT = os.path.join(HERE, "silent.mp4")
 norm = lambda s: re.sub(r"[^a-z0-9]", "", s.lower())
 GAP = 1.9                                                                             # a breath added before the print line, for the unspoken "Tell someone"
 sys.path.insert(0, HERE); import film as M  # noqa: E402
@@ -35,7 +35,7 @@ def lit(): T = np.arange(M.DOWN + .1, l5 + 1, 1 / 60); h = np.array([M.hours(t) 
 def pins(im, t):
     cam = M.cam(t)
     for k, (nm, side, dy, big) in SPOTS.items():
-        v = M.TOWN[k]; x, y, ok = S.project(cam, S.pt(v["lat"], v["lon"])); a = win(t, lit()[k], l5 + .35, .3)
+        v = M.TOWN[k]; x, y, ok = S.project(cam, S.pt(v["lat"], v["lon"])); a = win(t, lit()[k], l5 - .2, .3) * (1 - ez((t - l4 - 6) / .5) * (k == "Lerwick") * ez((600 - y) / 40))
         if not ok or a <= .003 or not (40 < x < W - 30 and 480 < y < 1500): continue
         a *= np.clip((y - 480) / 60, 0, 1) * np.clip((1500 - y) / 60, 0, 1); pop = 1 + .8 * math.exp(-max(t - lit()[k], 0) / .25); g, al, _ = spark(); n = int(g.shape[0] * pop); put(im, (cv2.resize(g, (n, n)), cv2.resize(al, (n, n)), 0), x, y, a)
         s1, s2 = (42, 46) if big else (36, 36); A, B_ = label(nm, IB, s1, PEARL, 12, 225), label(ck(v["moonrise"]), IB, s2, HONEY, 12, 225); w = max(A[2], B_[2])
@@ -65,7 +65,7 @@ def overlay(im, t):
     a = win(t, l2 + .15, l3 - .1); line(im, "The closest full moon", 306, 84, a, GL, blur=26); line(im, "since January 2018", 404, 94, a, GL, HONEY, blur=26); b = win(t, l2 + 1.0, l3 - .1); line(im, "Nearly 14% wider", 1490, 118, b, GL, HONEY, blur=28, dark=200); line(im, "than the full moon on 31 May", 1592, 48, b, dark=215)
     a = win(t, l3 + .25, M.DOWN + .2); line(im, "Full at 1:28am", 346, 128, a, GL, HONEY, blur=26); line(im, "GMT, Christmas Eve morning", 450, 42, a)
     if l4 - .9 < t < l5 + .4:
-        a = win(t, l4 + .1, l5 + .2); h = M.hours(t); m = int(h * 60 + .5); line(im, "Moonrise today", 318, 84, a, GL, blur=26); line(im, ck(f"{m // 60}:{m % 60:02d}") + " GMT", 420, 78, a, GL, HONEY, blur=24, tab=True); pins(im, t)
+        a = win(t, l4 + .1, l5 - .1); h = M.hours(t); m = int(h * 60 + .5); line(im, "Moonrise today", 318, 84, a, GL, blur=26); line(im, ck(f"{m // 60}:{m % 60:02d}") + " GMT", 420, 78, a, GL, HONEY, blur=24, tab=True); pins(im, t)
     a = win(t, l5 + .55, l6 - .45); line(im, "Look east", 326, 136, a, GL, HONEY, blur=28); line(im, "once the sky is dark, from about 5pm GMT", 434, 42, a, dark=210)
     a = win(t, l6 + .1, l7 - .15); line(im, "Tonight's cloud", 330, 116, a, GL, blur=28, dark=200); line(im, "ECMWF forecast, 5pm to 9pm GMT", 436, 40, a, dark=225)
     a = win(t, l7 + .15, l8 - .5); line(im, "Christmas Eve", 330, 116, a, GL, HONEY, blur=28, dark=200); line(im, "ECMWF cloud forecast, 5pm to 9pm GMT", 436, 40, a, dark=225)
