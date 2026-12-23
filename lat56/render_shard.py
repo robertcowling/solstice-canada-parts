@@ -53,25 +53,31 @@ CURRENTS = [
     [(25.5, -79.8), (29.5, -79.5), (34.2, -75.0), (37.8, -68.0), (41.0, -57.0),
      (44.5, -45.5), (48.5, -34.0), (52.6, -22.5), (56.0, -13.0), (59.2, -5.5),
      (62.8,   1.8), (66.5,   9.5)],
+    [(33.0, -76.2), (37.0, -69.0), (40.2, -58.5), (43.5, -46.8), (47.2, -34.5),
+     (51.0, -23.0), (54.4, -14.0), (56.8,  -8.2), (59.8,  -4.2)],
     [(35.0, -73.0), (39.0, -63.0), (42.2, -50.0), (45.8, -36.0), (49.2, -23.0),
      (52.4, -13.5), (54.8,  -9.0), (57.2,  -6.8)],
     [(38.5, -66.5), (43.5, -52.0), (49.0, -37.0), (54.5, -26.0), (58.8, -16.5),
      (61.5,  -7.5), (64.2,   2.5), (67.8,  11.0)],
+    [(31.5, -77.5), (35.5, -67.5), (38.8, -55.0), (41.8, -42.0), (45.5, -30.0),
+     (49.5, -19.5), (53.2, -12.5)],
     [(66.0, -61.5), (62.0, -59.5), (57.5, -57.5), (53.2, -53.5), (48.5, -49.5),
      (44.0, -51.5)],
     [(42.0, -155.0), (45.5, -148.0), (49.2, -141.5), (52.8, -136.5), (55.6, -133.8),
      (58.8, -139.0), (60.2, -146.0)],
 ]
-CURRENT_WARM = [True, True, True, False, True]
+CURRENT_WARM = [True, True, True, True, True, False, True]
 
 CAM_KEYS = [
     (0.00,  55.0,   14.0, 1.88, 35.0, 1085),
-    (4.80,  55.0,   11.0, 1.90, 35.0, 1085),
-    (11.60, 54.0,  -14.0, 2.08, 36.0, 1065),
-    (16.00, 48.0,  -32.0, 1.94, 36.0, 1055),
-    (21.40, 50.5,  -28.0, 1.92, 36.0, 1055),
-    (25.20, 54.0, -104.0, 1.96, 36.0, 1055),
-    (29.00, 54.5, -110.0, 1.94, 36.0, 1055),
+    (2.80,  55.5,   15.5, 1.62, 34.5, 1075),
+    (5.20,  55.8,   17.0, 1.18, 34.0, 1055),
+    (8.60,  55.6,   14.5, 1.22, 34.0, 1055),
+    (11.80, 53.5,  -16.0, 1.88, 35.5, 1060),
+    (15.20, 48.0,  -34.0, 1.38, 35.5, 1045),
+    (21.40, 52.0,  -24.0, 1.34, 35.5, 1045),
+    (25.20, 54.0, -104.0, 1.94, 36.0, 1055),
+    (29.00, 54.5, -110.0, 1.92, 36.0, 1055),
     (32.50, 74.5,  -22.0, 2.26, 38.0,  890),
     (36.80, 75.5,  -16.0, 2.28, 38.0,  890),
     (44.00, 75.5,  -16.0, 2.28, 38.0,  890),
@@ -389,11 +395,11 @@ class Lat56World:
                 gd.line(seg, fill=col_glow + (int(115 * alpha),), width=10)
                 od.line(seg, fill=col_core + (int(96 * alpha),), width=2)
             n_pts = len(pts)
-            n_pack = 3 if warm else 2
-            speed = 0.16 if warm else 0.13
+            n_pack = 4 if warm else 2
+            speed = 0.24 if warm else 0.14
             for p_i in range(n_pack):
-                head = (t * speed + p_i / n_pack + idx * 0.19) % 1.0
-                tail_len = 0.25
+                head = (t * speed + p_i / n_pack + idx * 0.17) % 1.0
+                tail_len = 0.28
                 sub_i0 = int(max(0, (head - tail_len) * (n_pts - 1)))
                 sub_i1 = int(min(n_pts - 1, head * (n_pts - 1)))
                 for k in range(sub_i0, sub_i1):
@@ -402,9 +408,9 @@ class Lat56World:
                     if not (v0 and v1):
                         continue
                     frac = (k - sub_i0) / max(1, sub_i1 - sub_i0)
-                    fade = math.sin(math.pi * head) ** 0.45 * (frac ** 1.35)
-                    gd.line([(x0, y0), (x1, y1)], fill=col_glow + (int(225 * fade * alpha),), width=13)
-                    od.line([(x0, y0), (x1, y1)], fill=col_core + (int(255 * fade * alpha),), width=4)
+                    fade = math.sin(math.pi * head) ** 0.40 * (frac ** 1.25)
+                    gd.line([(x0, y0), (x1, y1)], fill=col_glow + (int(245 * fade * alpha),), width=16)
+                    od.line([(x0, y0), (x1, y1)], fill=col_core + (int(255 * fade * alpha),), width=5)
         img.alpha_composite(glow.filter(ImageFilter.GaussianBlur(5)))
         img.alpha_composite(ov)
 
@@ -526,7 +532,7 @@ class Lat56World:
             a_s = ease5((t - 12.2) / 0.8) * (1.0 - ease5((t - 20.8) / 1.1))
             self.draw_city_pin(ov, cam, "Edinburgh", "Edinburgh", "56.0°N", "l", -18, -42, a_s)
             self.draw_city_pin(ov, cam, "Nain",      "Labrador",  "56.5°N", "l", -18, -26, a_s)
-            self.draw_sst_tag(ov, cam, 37.5, -63.0, "Gulf Stream · 23.5°C", True, a_s)
+            self.draw_sst_tag(ov, cam, 40.5, -51.5, "Gulf Stream · 23.5°C", True, a_s)
             self.draw_sst_tag(ov, cam, 55.2, -45.0, "3.9°C", False, a_s)
             self.draw_sst_tag(ov, cam, 54.0, -19.0, "11.3°C", True, a_s)
             self.draw_sst_tag(ov, cam, 64.5,   3.0, "9.7°C", True, a_s * 0.95)
