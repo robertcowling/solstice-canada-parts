@@ -1,4 +1,4 @@
-"""sky_sa.py: the Earth at nightfall, for the South America film, in an icy teal-blue night: clear daylight to the west, a broad gold, rose and violet dusk, dark blue night with city lights to the east.
+"""sky_india.py: the Earth at nightfall, for the India film, in an icy teal-blue night: clear daylight to the west, a broad gold, rose and violet dusk, dark blue night with city lights to the east.
 Uses ../moonsky.py's textures, Sun and stars. frame(cam, h, T) -> uint8; h = hours after 00:00 GMT 23 December; dim < 1 quietens the ground (for the state map)."""
 import math, os, sys
 import cv2, numpy as np
@@ -12,7 +12,7 @@ def frame(cam, h, T, SS=1.25, scale=1., lights=1.):
     P = [((c[i] + t * d[i]) / np.where(hit, 1, per)).astype(f32) for i in range(3)]; lat = np.degrees(np.arcsin(np.clip(P[2], -1, 1))).astype(f32); lon = np.degrees(np.arctan2(P[1], P[0])).astype(f32)
     alt = np.degrees(np.arcsin(np.clip(sum(P[i] * sun[i] for i in range(3)), -1, 1))).astype(f32)
     day = sm(alt, -4.5, 6.5)[..., None]; bell = lambda m, s: np.exp(-((alt - m) / s) ** 2)[..., None]
-    dusk = C(1.00, .62, .22) * bell(3.2, 3.) * .50 + C(1.00, .30, .30) * bell(-.6, 3.) * .60 + C(.46, .20, .62) * bell(-5., 2.8) * .42
+    dusk = C(1.00, .62, .22) * bell(3.2, 3.) * .50 + C(1.00, .30, .30) * bell(-1.8, 3.7) * .60 + C(.46, .20, .62) * bell(-8.5, 3.6) * .50
     lim = np.where(b < 0, per - 1, math.sqrt(cc) - 1 + b * .6); yy = np.linspace(0, 1, hh, dtype=f32)[:, None, None]; sky = (C(.003, .014, .034) * (1 - yy) + C(.006, .040, .064) * yy) * np.ones((hh, w, 1), f32)
     e1, e2 = np.exp(-np.maximum(lim, 0) / .010)[..., None], np.exp(-np.maximum(lim, 0) / .05)[..., None]; air = C(.08, .36, .58) * (.16 + .84 * day) + dusk * .75; sky = sky + e1 * air * .85 + e2 * air * .16
     if not hit.all():
@@ -27,7 +27,7 @@ def frame(cam, h, T, SS=1.25, scale=1., lights=1.):
         shelf = np.exp(-np.clip(-e, 0, None) / 160)[..., None]; ds, ns = C(.05, .20, .42) + C(.05, .16, .19) * shelf, C(.002, .022, .044) + C(.003, .020, .030) * shelf
         gnd = (nl * land + ns * (1 - land)) * (1 - day) + (dl * land + ds * (1 - land)) * day; gold = C(1.00, .62, .22) * bell(3.2, 3.) * .50 * (1 - land); gnd = gnd * (1 - .30 * bell(0, 5) - .42 * bell(3.2, 3.4) * (1 - land)) + (dusk - gold * .55) * (.34 + .55 * land * (.35 + g) + .14 * (1 - land))
         co = cv2.GaussianBlur(land, (0, 0), 1.1 * SS); gnd = gnd + (4 * co * (1 - co))[..., None] * C(.08, .28, .36) * .30 * (1 - day)      # a thread of light keeps the shore readable at night
-        tw = 1 + .22 * S.nz(S.noise(2.2, 21), lon * 40 + T * 5, lat * 40 - T * 4)[..., None]; on = (1 - sm(alt, -8.5, -2.5))[..., None] * lights; bl, bb = cv2.GaussianBlur(lt, (0, 0), 2.4 * SS)[..., None], cv2.GaussianBlur(lt, (0, 0), 8 * SS)[..., None]
+        tw = 1 + .22 * S.nz(S.noise(2.2, 21), lon * 40 + T * 5, lat * 40 - T * 4)[..., None]; on = (1 - sm(alt, -13.5, -7.5))[..., None] * lights; bl, bb = cv2.GaussianBlur(lt, (0, 0), 2.4 * SS)[..., None], cv2.GaussianBlur(lt, (0, 0), 8 * SS)[..., None]
         gnd = gnd + (lt[..., None] * C(1.55, 1.12, .58) * tw + bl * C(.62, .40, .18) + bb * C(.34, .20, .08)) * on * .92
         am = (1 - np.exp(-.030 / np.maximum(cv, .03)))[..., None]; gnd = gnd * (1 - am * .65) + (C(.10, .38, .56) * (.10 + .90 * day) + dusk * .5) * am
         aa = np.clip((1 - per) * f / nr * scale * SS / max(math.sqrt(cc - 1), .05) + .5, 0, 1)[..., None] * (b < 0)[..., None]; out = gnd * aa + sky * (1 - aa)
