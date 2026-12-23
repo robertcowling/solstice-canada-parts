@@ -9,7 +9,7 @@ GL = os.path.join(ROOT, "brand/fonts/Gloock-Regular.ttf"); IB = os.path.join(ROO
 WORDS = os.path.join(HERE, "words.json")
 norm = lambda s: re.sub(r"[^a-z0-9]", "", s.lower())
 def words(): w = json.load(open(WORDS)); return w["words"] if isinstance(w, dict) else w
-import film as M, moonsky as S  # noqa: E401,E402
+import film as M, moonsky as S, moonball as B  # noqa: E401,E402
 @lru_cache(1)
 def _clip(): return cv2.VideoCapture(os.path.join(HERE, "ending.mp4"))
 _at = [-1, None]
@@ -36,28 +36,35 @@ def pm(s): h, m = map(int, s.split(":")); return f"{h % 12 or 12}:{m:02d}{'am' i
 TOWN = M.TOWN
 def when(n):
     """Film time at which the line reaches a place."""
-    T = np.arange(M.DOWN + .3, l4 + 1, 1 / 60); h = np.array([M.hours(t) for t in T]); k = np.argmax(h >= TOWN[n]["h"]); return float(T[k])
+    T = np.arange(M.DOWN + .3, l4 + .7, 1 / 60); h = np.array([M.hours(t, 1) for t in T]); k = np.argmax(h >= TOWN[n]["h"]); return float(T[k])
 #        town            side dx  dy  big   (side: +1 the words sit right of the dot, -1 left, 0 centred under)
-SPOT = [("Boston", 1, 0, -64, 0), ("New York", 1, 0, 22, 1), ("Washington", -1, 0, 26, 0), ("Atlanta", 1, 0, 6, 0), ("Miami", -1, 0, 0, 0), ("Chicago", -1, 0, 6, 1), ("Minneapolis", -1, 0, -44, 0), ("Dallas", 1, 0, -6, 1), ("Houston", -1, 0, 26, 0), ("Denver", -1, 0, 0, 1), ("Phoenix", 1, 0, 10, 0), ("Seattle", -1, 0, 0, 0), ("Los Angeles", -1, 0, 30, 1), ("San Francisco", -1, 0, -34, 0)]
-LAST = l4 + .55; W_ = {n: when(n) for n, *_ in SPOT}; END = {"Atlanta": W_["Dallas"] - .1, "Minneapolis": W_["Denver"] - .1, "Washington": W_["Dallas"], "Chicago": W_["Phoenix"], "Houston": W_["Los Angeles"], "Denver": LAST}
+SPOT = [("Boston", 1, 0, -64, 0), ("New York", 1, -44, 62, 1), ("Washington", -1, 0, 36, 0), ("Atlanta", 1, 0, 6, 0), ("Miami", -1, 0, 0, 0), ("Chicago", -1, 0, 6, 1), ("Minneapolis", -1, 0, -44, 0), ("Dallas", 1, 0, -6, 1), ("Houston", -1, 0, 26, 0), ("Denver", -1, 0, 0, 1), ("Phoenix", 1, 0, 10, 0), ("Seattle", -1, 0, 0, 0), ("Los Angeles", -1, 70, 74, 1), ("San Francisco", -1, 74, -58, 0)]
+LAST = l4 - .05; W_ = {n: when(n) for n, *_ in SPOT}; END = {"Atlanta": W_["Dallas"] - .1, "Minneapolis": W_["Dallas"] - .35, "New York": W_["Chicago"] + .1, "Boston": W_["Chicago"], "Washington": W_["Dallas"] - 1.5, "Chicago": W_["Denver"] + .2, "Houston": W_["Los Angeles"], "Denver": LAST}
 PINS = [(n, sd, dx, dy, big, W_[n], END.get(n, LAST)) for n, sd, dx, dy, big in SPOT]
 @lru_cache(None)
-def dot(big=0): n = 61; y, x = np.mgrid[:n, :n] - 30.; d = np.hypot(x, y); m = np.clip(8.5 + big - d, 0, 1); g = np.exp(-(d / 13) ** 2) * .55; al = m + g * (1 - m); return (np.array((255, 250, 242), np.float32) * m[..., None] + np.array(HONEY, np.float32) * (g * (1 - m))[..., None]).astype(np.float32), al.astype(np.float32)
+def mini(r):
+    """A small honey full Moon with a soft glow, as colour and alpha."""
+    n = r * 8 + 1; c = n // 2; y, x = np.mgrid[:n, :n].astype(np.float32) - c; d = np.hypot(x, y); m = np.clip(r + .5 - d, 0, 1); fc = np.clip(B.draw(np.zeros((n, n, 3), np.float32), c, c, r, tint=.62, glow=0, roll=-52) * 1.12, 0, 255); g = np.exp(-np.maximum(d - r, 0) / (r * .62)) * .62 * np.clip((c - d) / r, 0, 1); al = m + g * (1 - m)
+    return (fc * m[..., None] + np.array(HONEY, np.float32) * (g * (1 - m))[..., None]).astype(np.float32), al.astype(np.float32)
+@lru_cache(None)
+def glow(r): n = r * 14 + 1; y, x = np.mgrid[:n, :n].astype(np.float32) - n // 2; g = np.exp(-(np.hypot(x, y) / (r * 2.7)) ** 2) * .8; return np.array(HONEY, np.float32) * g[..., None], g
+def moonrise(im, x, y, big, u, a):
+    """The Moon comes up at a town: it lifts into place and its glow swells, then settles. u = seconds since."""
+    r = 23 if big else 17; k = ez(u / .9); put(im, glow(r), x, y, a * (k * math.exp(-max(u - .7, 0) / .8) + .12)); put(im, mini(r), x, y + 24 * (1 - k), a * ez(u / .35))
 BOXES = []                                                                                       # what was drawn, for the overlap check
 def pins(im, t):
     BOXES.clear(); cam = None
     for n, sd, dx, dy, big, a, b in PINS:
         w = win(t, a, b, .3)
         if w <= .003: continue
-        cam = cam or M.cam(t); v = TOWN[n]; x, y, ok = S.project(cam, S.pt(v["lat"], v["lon"]))
+        cam = cam or M.cam(t, 1); v = TOWN[n]; x, y, ok = S.project(cam, S.pt(v["lat"], v["lon"]))
         if not ok or not -40 < x < W + 40: continue
-        z1, z2 = (42, 62) if big else (32, 42); A, B_ = label(n, IB, z1, PEARL, 11, 235), label(pm(v["best"]), IB, z2, HONEY, 12, 235); wd = [L[1].shape[1] - 2 * p for L, p in ((A, 33), (B_, 36))]; tw = max(wd); far = x + dx + sd * (24 + tw); e = float(np.clip(((W - 34 - far) if sd > 0 else (far - 34)) / 30, 0, 1)) * float(np.clip((x - 20) / 30, 0, 1)) * float(np.clip((W - 20 - x) / 30, 0, 1)); w *= e
+        z1, z2 = (42, 62) if big else (32, 42); A, B_ = label(n, IB, z1, PEARL, 11, 235), label(pm(v["best"]), IB, z2, HONEY, 12, 235); wd = [L[1].shape[1] - 2 * p for L, p in ((A, 33), (B_, 36))]; tw = max(wd); far = x + dx + sd * (34 + tw); e = float(np.clip(((W - 34 - far) if sd > 0 else (far - 34)) / 30, 0, 1)) * float(np.clip((x - 20) / 30, 0, 1)) * float(np.clip((W - 20 - x) / 30, 0, 1)); w *= e
         if w <= .003: continue
-        put(im, dot(4 * big), x, y, w); u = (t - a) / .9
-        if 0 < u < 1: r = 12 + 46 * ez(u); m = np.zeros((H, W), np.uint8); cv2.circle(m, (int(x * 16), int(y * 16)), int(r * 16), 255, 3, cv2.LINE_AA, 4); q = m.astype(np.float32)[..., None] / 255 * (1 - u) * .9; im[:] = im * (1 - q) + np.array(HONEY, np.float32) * q
+        moonrise(im, x, y, big, t - a, w)
         g = (z1 + z2) * .30
-        for L, q, k in ((A, wd[0], -1), (B_, wd[1], 1)): put(im, L, x + dx + sd * (24 + q / 2), y + dy + k * g + (4 if k > 0 else -4), w)
-        x0 = x + dx + (24 if sd > 0 else -24 - tw); BOXES.append((n, x0, y + dy - g - z1 * .62, x0 + tw, y + dy + g + z2 * .62, w, x, y))
+        for L, q, k in ((A, wd[0], -1), (B_, wd[1], 1)): put(im, L, x + dx + sd * (34 + q / 2), y + dy + k * g + (4 if k > 0 else -4), w)
+        x0 = x + dx + (34 if sd > 0 else -34 - tw); BOXES.append((n, x0, y + dy - g - z1 * .62, x0 + tw, y + dy + g + z2 * .62, w, x, y))
 def caps():
     if not os.path.exists(WORDS): return []
     w, out, cur = words(), [], []
@@ -66,25 +73,48 @@ def caps():
         if s[-1] in ".?!" or s == "Tonight, the closest full moon" or gap or len(s) > 44 or (s[-1] == "," and len(s) > 20): out.append([cur[0][0] - .05, cur[-1][1] + .35, s]); cur = []
     if cur: out.append([cur[0][0] - .05, cur[-1][1] + .35, " ".join(q[2] for q in cur)])
     for p_, q_ in zip(out, out[1:]): p_[1] = min(p_[1], q_[0] - .01)
-    out.append([M.CL + .7, l5 - .25, CLEAR]); out.sort()
     return [c for c in out if c[0] < l7 + 2.4]                                                   # the last lines are the title on the wall
-CLEAR = "Clearest: Texas, the Southwest and Los Angeles"                                         # checked against us/cloud_us.json by cloud.py
 CAPS = caps()
+# ---- the state map: outlines from Natural Earth (public domain), lists in states.json
+CLR, GEO = json.load(open(os.path.join(HERE, "states.json"))), json.load(open(os.path.join(HERE, "borders.json")))
+#          words, latitude, longitude, size, colour on the state (1) or beside it (0)
+NAME = dict(NV=("Nevada", 39.6, -116.75, 27, 1), UT=("Utah", 39.2, -111.6, 30, 1), AZ=("Arizona", 34.4, -111.7, 30, 1), NM=("New|Mexico", 34.4, -106.1, 29, 1), NE=("Nebraska", 41.5, -99.7, 31, 1), KS=("Kansas", 38.5, -98.4, 32, 1), OK=("Oklahoma", 35.5, -97.0, 25, 1), TX=("Texas", 31.4, -99.0, 42, 1), LA=("Louisiana", 27.4, -91.6, 31, 0), CA=("Calif.", 37.35, -120.3, 22, 1), CO=("Colorado", 39.0, -105.5, 29, 1), WY=("Wyoming", 43.0, -107.5, 28, 1), MS=("Miss.", 32.7, -89.6, 23, 1), FL=("Florida", 26.0, -85.3, 28, 0))
+AMBER, SOFT, BLUE = np.array((255, 200, 104), np.float32), np.array((255, 211, 140), np.float32), np.array((22, 46, 88), np.float32)
+@lru_cache(None)
+def states():
+    cam = M.cam(M.CL + 1, 3); q = 2; m = {}; ln = np.zeros((H * q, W * q), np.uint8)
+    for k, v in GEO.items(): P = [np.array([S.project(cam, S.pt(la, lo))[:2] for lo, la in r_]) * q * 16 for r_ in v["rings"]]; P = [p.astype(np.int32) for p in P]; a = np.zeros((H * q, W * q), np.uint8); cv2.fillPoly(a, P, 255, cv2.LINE_AA, 4); m[k] = a; cv2.polylines(ln, P, True, 255, 3, cv2.LINE_AA, 4)
+    al = cv2.morphologyEx(np.max(list(m.values()), 0), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8)); c, _ = cv2.findContours((al > 127).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); o = np.zeros_like(al); cv2.drawContours(o, c, -1, 255, 7, cv2.LINE_AA); sm_ = lambda a: cv2.resize(a, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+    return {k: sm_(a) for k, a in m.items()}, sm_(al), sm_(ln), sm_(o), {k: S.project(cam, S.pt(v[1], v[2]))[:2] for k, v in NAME.items()}
+def lit(t):
+    """How far each state has lit up: the clearest one by one from the west, then the second group together."""
+    n = len(CLR["bright"]); t0 = TM["clear"] + .35; o = {k: ez((t - t0 - i * 2.4 / max(n - 1, 1)) / .45) for i, k in enumerate(CLR["bright"])}; o.update({k: ez((t - t0 - 2.9) / .6) for k in CLR["soft"]}); return o
+def statemap(im, t):
+    a = ez((t - M.CL + .45) / .9) * ez((l5 - .3 - t) / .5)
+    if a <= .003: return
+    m, al, ln, ou, xy = states(); L = lit(t); src = im.copy(); tex = .86 + .28 * np.clip(src.mean(-1, keepdims=True) / 110, 0, 1); im[:] = im * (1 - .30 * a * (1 - al[..., None])); im[:] = im * (1 - .72 * a * al[..., None]) + BLUE * (.72 * a) * al[..., None]
+    br = sum(m[k] * L[k] for k in CLR["bright"]).astype(np.float32); so = sum((m[k] * L[k] for k in CLR["soft"]), np.zeros((H, W), np.float32)).astype(np.float32)
+    g = (cv2.GaussianBlur(br, (0, 0), 34) * .50 * (1 - br))[..., None] * a; hb, hs = (np.clip(cv2.GaussianBlur(x_, (0, 0), 30), 0, 1)[..., None] for x_ in (br, so)); im[:] = im * (1 - g * .6) + AMBER * g * .8; q = so[..., None] * a * .80; im[:] = im * (1 - q) + np.clip(SOFT * tex * (.84 + .24 * hs), 0, 255) * q; q = br[..., None] * a * .94; im[:] = im * (1 - q) + np.clip((AMBER * (1 - .5 * hb ** 2) + np.array((255, 226, 158), np.float32) * .5 * hb ** 2) * tex * (.84 + .18 * hb), 0, 255) * q
+    q = (ln * a * (.55 + .0 * br))[..., None]; im[:] = im * (1 - q) + (np.array((150, 184, 226), np.float32) * (1 - br[..., None]) + np.array((112, 66, 22), np.float32) * br[..., None]) * q; q = (cv2.GaussianBlur(ou, (0, 0), 7) * .5 * a)[..., None]; im[:] = im * (1 - q) + np.array((150, 190, 240), np.float32) * q; q = (ou * a)[..., None]; im[:] = im * (1 - q) + np.array(PEARL, np.float32) * q
+    for k, w in L.items():
+        if k not in NAME or w < .01: continue
+        s, _, _, z, on = NAME[k]; c = INK if on else HONEY; R_ = s.split("|")
+        for i, r_ in enumerate(R_): put(im, label(r_, IB, z, c, 3 if on else 9, 0 if c == INK else 200), xy[k][0], xy[k][1] + (i - (len(R_) - 1) / 2) * z * 1.05, a * w)
+    w = a * max((L[k] for k in CLR["bright"]), default=0); v = a * max((L[k] for k in CLR["soft"]), default=0)
+    for x, c, s, w in ((214, AMBER, "Clearest", w), (512, SOFT * .78 + BLUE * .2, "Some clear spells", v)):
+        q = np.zeros((H, W), np.float32); cv2.circle(q, (x, 1424), 17, 1, -1, cv2.LINE_AA); q = q[..., None] * w; im[:] = im * (1 - q) + np.array(c, np.float32) * q; T_ = label(s, IB, 40, PEARL, 12, 220); put(im, T_, x + 34 + (T_[1].shape[1] - 72) / 2, 1424, w)
 def overlay(im, t):
-    im = im.astype(np.float32); yy = np.arange(H, dtype=np.float32)[:, None, None]; sh = .34 * np.clip((yy - 1330) / 240, 0, 1) + .30 * np.clip((620 - yy) / 420, 0, 1); im = im * (1 - sh) + np.array((3, 12, 26), np.float32) * sh; line(im, "warmsector.com", 214, 32, 1, blur=10, dark=150)
+    im = im.astype(np.float32); yy = np.arange(H, dtype=np.float32)[:, None, None]; sh = .34 * np.clip((yy - 1180) / 480, 0, 1) + .30 * np.clip((620 - yy) / 420, 0, 1); im = im * (1 - sh) + np.array((3, 12, 26), np.float32) * sh; statemap(im, t); line(im, "warmsector.com", 214, 32, 1, blur=10, dark=150)
     a = 1 - ez((t - l2 + .55) / .35)                                                             # the hook is there on frame 0
     line(im, "Tonight, the closest", 316, 88, a, GL, blur=26); line(im, "full moon", 446, 178, a, GL, HONEY, blur=30); line(im, "since January 2018", 582, 92, a, GL, blur=26)
-    a = win(t, l2 - .15, M.DOWN + .15); line(im, "Best view", 312, 84, a, GL, blur=26); line(im, "30 minutes", 436, 172, a, GL, HONEY, blur=30); line(im, "after sunset", 578, 128, a, GL, HONEY, blur=28)
+    a = win(t, l2 - .15, M.DOWN + .1); line(im, "Best view", 312, 84, a, GL, blur=26); line(im, "30 minutes", 436, 172, a, GL, HONEY, blur=30); line(im, "after sunset", 578, 128, a, GL, HONEY, blur=28)
     b = min(a, ez((t - l2 - .9) / .4)); line(im, "Look east-northeast,", 1424, 58, b, blur=18, dark=230); line(im, "low in the sky", 1494, 58, b, blur=18, dark=230)
-    a = win(t, M.DOWN + .75, l4 + .45); h = M.hours(t); m = int(h * 60 + .5); d = 23 + m // 1440; m %= 1440
-    line(im, "Best time to look", 318, 104, a, GL, HONEY, blur=26); line(im, "30 minutes after sunset, local time", 420, 44, a, blur=16, dark=220); line(im, f"The line now: {m // 60:02d}:{m % 60:02d} GMT, {d} December", 480, 32, a * .92, blur=14, dark=220)
+    a = win(t, M.DOWN + .3, l4 - .1); h = M.hours(t, 1); m = int(h * 60 + .5); d = 23 + m // 1440; m %= 1440
+    line(im, "Best time to look", 318, 104, a, GL, HONEY, blur=26); line(im, "30 minutes after sunset, local time", 420, 44, a, blur=16, dark=220); line(im, f"On the map now: {m // 60:02d}:{m % 60:02d} GMT, {d} December", 480, 32, a * .92, blur=14, dark=220)
     pins(im, t)
-    a = win(t, l4 + .8, M.CL + .05); line(im, "Exactly full", 330, 150, a, GL, HONEY, blur=30); line(im, "5:28pm Pacific", 466, 78, a, GL, blur=26); line(im, "8:28pm Eastern", 558, 78, a, GL, blur=26); line(im, "01:28 GMT, 24 December", 1500, 38, a * .95, blur=14, dark=200)
-    a = win(t, M.CL + .45, l5 - .3); line(im, "Tonight's cloud", 330, 120, a, GL, blur=28, dark=200); line(im, "ECMWF forecast, half an hour after sunset", 440, 40, a, blur=14, dark=225)
-    if a > .003:
-        cam = M.cam(t)
-        for n, sd, dy in (("Los Angeles", -1, 0), ("Phoenix", 1, 0), ("Dallas", 1, 0)): v = TOWN[n]; x, y, _ = S.project(cam, S.pt(v["lat"], v["lon"])); L = label(n, IB, 34, PEARL, 11, 235); tw = L[1].shape[1] - 66; put(im, dot(), x, y, a); put(im, L, max(x + sd * (24 + tw / 2), 34 + tw / 2) if sd < 0 else x + 24 + tw / 2, y + (44 if sd < 0 and x - 24 - tw < 34 else dy), a)
-    a = win(t, l5 + .25, l7 + .75); line(im, "Send this to someone", 352, 98, a, GL, blur=26); line(im, "who'd want to see it", 462, 98, a, GL, HONEY, blur=26); return im
+    a = win(t, l4 + .3, M.CL + .05); line(im, "Exactly full", 330, 150, a, GL, HONEY, blur=30); line(im, "5:28pm Pacific", 466, 78, a, GL, blur=26); line(im, "8:28pm Eastern", 558, 78, a, GL, blur=26); line(im, "01:28 GMT, 24 December", 1500, 38, a * .95, blur=14, dark=200)
+    a = win(t, M.CL + .1, l5 - .3); line(im, "Best chance tonight", 330, 104, a, GL, HONEY, blur=26); line(im, "Clearest skies, ECMWF and GFS forecasts", 432, 42, a, blur=14, dark=225)
+    a = win(t, l5 - .05, l7 + .75); line(im, "Send this to someone", 352, 98, a, GL, blur=26); line(im, "who'd want to see it", 462, 98, a, GL, HONEY, blur=26); return im
 def caption(im, t, dark=False):
     for a, b, s in CAPS:
         if a <= t <= b:
@@ -118,7 +148,7 @@ def main():
     if a[0] == "--check":                                                                     # overlapping labels, and how long each stays up
         bad, up = set(), {}
         for t in np.arange(M.DOWN, l4 + .5, .1):
-            pins(np.zeros((H, W, 3), np.float32), t); L = [b for b in BOXES if b[5] > .15]
+            pins(np.zeros((H, W, 3), np.float32), t); L = [b for b in BOXES if b[5] > .01]
             for b in L:
                 if b[5] > .6: up[b[0]] = up.get(b[0], 0) + .1
                 if b[2] < 520 or b[4] > 1500: bad.add(("edge", b[0], round(t, 1), int(b[2]), int(b[4])))
