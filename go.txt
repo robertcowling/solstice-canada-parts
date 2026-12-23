@@ -1,0 +1,1 @@
+low --scale 30 --spp 5

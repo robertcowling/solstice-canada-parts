@@ -1,0 +1,16 @@
+name: every-day
+on: {push: {branches: [every-day], paths: [go.txt]}}
+permissions: {contents: write}
+jobs:
+  plates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy: {fail-fast: false, matrix: {i: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: sudo apt-get install -yq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0 >/dev/null; pip install -q bpy==5.3.1 numpy scipy
+      - run: python days/scene.py --part ${{ matrix.i }} 20 "$PWD/out" $(cat go.txt | cut -d' ' -f2-) | tail -5; test -n "$(ls out)"; tar cf "$(cut -d' ' -f1 go.txt)_$(printf %02d ${{ matrix.i }}).tar" -C out .
+      - env: {GH_TOKEN: '${{ github.token }}'}
+        run: for k in 1 2 3 4 5; do gh release upload every-day-parts *_*.tar --clobber -R $GITHUB_REPOSITORY && break; sleep $((RANDOM % 20 + 5)); done
