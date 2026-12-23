@@ -106,7 +106,7 @@ def outline(im, t):
 def overlay(im, t):
     im = im.astype(np.float32); yy = np.arange(H, dtype=np.float32)[:, None, None]; sh = .34 * np.clip((yy - 1180) / 480, 0, 1) + .30 * np.clip((620 - yy) / 420, 0, 1); im = im * (1 - sh) + np.array((3, 12, 26), np.float32) * sh; outline(im, t); clearmap(im, t); line(im, "warmsector.com", 214, 32, 1, blur=10, dark=150)
     a = 1 - ez((t - l2 + .55) / .35)                                                             # the hook is there on frame 0
-    line(im, "In India tonight,", 294, 78, a, GL, blur=26); line(im, "the closest", 378, 78, a, GL, blur=26); line(im, "supermoon", 492, 178, a, GL, HONEY, blur=30); line(im, "since January 2018", 628, 78, a, GL, blur=26)
+    line(im, "In India tonight,", 292, 76, a, GL, blur=26); line(im, "the closest", 374, 76, a, GL, blur=26); line(im, "supermoon", 482, 172, a, GL, HONEY, blur=30); line(im, "since January 2018", 630, 76, a, GL, blur=26)
     a = win(t, l2 - .15, M.DOWN, .4); line(im, "Best view", 312, 84, a, GL, blur=26); line(im, "an hour", 436, 172, a, GL, HONEY, blur=30); line(im, "after sunset", 578, 128, a, GL, HONEY, blur=28)
     b = min(a, ez((t - l2 - 1.15) / .4)); line(im, "Look east-northeast,", 1424, 58, b, blur=18, dark=230); line(im, "low in the sky", 1494, 58, b, blur=18, dark=230)
     a = win(t, M.DOWN + .3, l4 - .1); h = M.hours(t, 1); m = 5 * int(h * 12 + .5); d = 23 + m // 1440; m %= 1440
@@ -124,7 +124,7 @@ def caption(im, t, dark=False):
 def close(t):
     """The room (room.py, on this PC only), with the words on the wall above the frame."""
     import room as R
-    u = max(t - l7 - .3, 0); im = R.frame(u, DUR - l7 - .3).astype(np.float32); a, g = ez((u - 3.0) / .55), ez((u - 3.35) / .5); k = dict(blur=20, dark=150)
+    u = max(t - l7 - .3, 0); im = R.frame(u, DUR - l7 - .3).astype(np.float32); a, g = ez((u - 4.55) / .5), ez((u - 4.8) / .45); k = dict(blur=20, dark=150)
     for w, y, z, v, f_, c in (("The moon on the day", 322, 72, a, GL, PEARL), ("you were born", 408, 72, a, GL, PEARL), ("Get yours at warmsector.com", 504, 46, g, IB, HONEY)): put(im, label(w, f_, z, c, 20, 150), 500, y, v)      # centred on the frame, clear of the window
     return im
 def tail(t, pl):
