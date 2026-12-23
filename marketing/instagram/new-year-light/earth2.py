@@ -4,7 +4,7 @@ from PIL import Image
 import globe as G
 from globe import A, ramp, smooth, sun
 import film as N
-W, H, SS = 1080, 1920, 1.5; ZGOLD = (255, 206, 112)
+W, H, SS = 1080, 1920, 1.5; ZGOLD = (255, 206, 112); ZSEA = None; ZLAND, ZWAT, ZDAY, ZLINE = .80, .46, .72, .10      # film6 turns these up
 S01 = lambda x, a, b: float(smooth(x, a, b))
 def earth(t, lon0, lat0, R, hours, CY=1000, fine=(), light=None, band=1., day0=dt.datetime(2026, 12, 31), zones=None):
     lon0 = (lon0 + 180) % 360 - 180; w, h = int(W * SS), int(H * SS); r = math.radians; p = r(lat0); c = S01(math.log2(R / 485), 1.5, 4)
@@ -45,9 +45,9 @@ def earth(t, lon0, lat0, R, hours, CY=1000, fine=(), light=None, band=1., day0=d
     rgb = rgb * (1 - k2) + A(255, 84, 150) * tex * k2; rgb = rgb * (1 - k1) + np.minimum(A(255, 186, 104) * tex, 255) * k1
     if zones is not None:                                                                                                     # time zones light up as midnight reaches them and stay lit
         ids, mid = N.cached("zones", lambda: (lambda z: (z["ids"], z["mid"]))(np.load(N.os.path.join(N.HERE, "zones", "zones.npz")))); hz, wz = ids.shape; on, fl, k = zones(mid)
-        zi = cv2.remap(ids, np.mod((lon + 180) / 360 * wz, wz - 1).astype(np.float32), np.clip((90 - lat) / 180 * hz, 0, hz - 1).astype(np.float32), cv2.INTER_NEAREST); s_, f_ = (cv2.GaussianBlur(np.asarray(q, np.float32)[zi], (0, 0), 1.3 * SS) for q in (on, fl)); nt = 1 - .72 * D
-        a = (k * nt * ((.80 * s_ + .18 * f_) * land + (.46 * s_ + .34 * f_) * (1 - land)))[..., None]; gold = A(*ZGOLD) * tex * lm + (A(166, 134, 226) * (1 - f_[..., None]) + A(255, 186, 150) * f_[..., None]) * (1 - lm); rgb = rgb * (1 - a) + np.minimum(gold, 255) * a
-        e3 = np.ones((3, 3), np.uint8); ln = cv2.GaussianBlur((cv2.dilate(zi, e3) != cv2.erode(zi, e3)).astype(np.float32), (0, 0), .9 * SS) * smooth(Z, .1, .4) * k; ln = np.clip(ln * (2.2 * cv2.dilate(f_, e3) + .10), 0, .95)[..., None]; rgb = rgb * (1 - ln) + A(255, 246, 214) * ln
+        zi = cv2.remap(ids, np.mod((lon + 180) / 360 * wz, wz - 1).astype(np.float32), np.clip((90 - lat) / 180 * hz, 0, hz - 1).astype(np.float32), cv2.INTER_NEAREST); s_, f_ = (cv2.GaussianBlur(np.asarray(q, np.float32)[zi], (0, 0), 1.3 * SS) for q in (on, fl)); nt = 1 - ZDAY * D
+        a = (k * nt * ((ZLAND * s_ + (.98 - ZLAND) * f_) * land + (ZWAT * s_ + (.80 - ZWAT) * f_) * (1 - land)))[..., None]; gold = A(*ZGOLD) * tex * lm + (A(*(ZSEA or (166, 134, 226))) * (1 - f_[..., None]) + A(255, 186, 150) * f_[..., None]) * (1 - lm); rgb = rgb * (1 - a) + np.minimum(gold, 255) * a
+        e3 = np.ones((3, 3), np.uint8); ln = cv2.GaussianBlur((cv2.dilate(zi, e3) != cv2.erode(zi, e3)).astype(np.float32), (0, 0), .9 * SS) * smooth(Z, .1, .4) * k; ln = np.clip(ln * (2.2 * cv2.dilate(f_, e3) + ZLINE), 0, .95)[..., None]; rgb = rgb * (1 - ln) + A(255, 246, 214) * ln
     b = cv2.GaussianBlur(lb, (0, 0), .85 * SS); edge = np.clip(4 * b * (1 - b), 0, 1) ** 1.3 * smooth(Z, .08, .35); ec = (A(255, 250, 240) * df + A(232, 228, 255) * (1 - df)); rgb = rgb * (1 - .82 * edge[..., None]) + ec * .82 * edge[..., None]
     glow, L = N.cached("lights", N.lights); hL, wL = L.shape; mx, my = ((lon + 180) / 360 * wL - .5).astype(np.float32), ((90 - lat) / 180 * hL - .5).astype(np.float32); nk = smooth(-alt, 1, 9)
     for im, g_, col in ((glow, 1.7, A(255, 128, 104)), (L, 1.15, A(255, 228, 150))):
