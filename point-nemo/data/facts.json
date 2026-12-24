@@ -1,0 +1,133 @@
+{
+ "nemo": [
+  -49.0046,
+  -123.3819
+ ],
+ "km": 2700.9,
+ "touches": [
+  [
+   2700.88,
+   -73.1905,
+   -127.0395,
+   [
+    "Antarctica mid",
+    222778689,
+    "Maher Island"
+   ]
+  ],
+  [
+   2700.88,
+   -73.1905,
+   -127.0395,
+   [
+    "Pitcairn group",
+    222778689,
+    "Maher Island"
+   ]
+  ],
+  [
+   2700.88,
+   -27.2022,
+   -109.4535,
+   [
+    "Easter Island",
+    22388657,
+    "Motu Nui"
+   ]
+  ],
+  [
+   2700.88,
+   -27.2022,
+   -109.4535,
+   [
+    "Pitcairn group",
+    22388657,
+    "Motu Nui"
+   ]
+  ],
+  [
+   2701.13,
+   -27.1999,
+   -109.4531,
+   [
+    "Pitcairn group",
+    22388628,
+    "Motu \u00ca\u00bbIti"
+   ]
+  ],
+  [
+   2701.13,
+   -27.1999,
+   -109.4531,
+   [
+    "Easter Island",
+    22388628,
+    "Motu \u02bbIti"
+   ]
+  ],
+  [
+   2701.33,
+   -24.6889,
+   -124.7868,
+   [
+    "Pitcairn group",
+    137020326,
+    null
+   ]
+  ],
+  [
+   2701.45,
+   -24.6878,
+   -124.7864,
+   [
+    "Pitcairn group",
+    1409565528,
+    null
+   ]
+  ],
+  [
+   2701.49,
+   -24.6873,
+   -124.7824,
+   [
+    "Pitcairn group",
+    137020324,
+    "Edwards Island"
+   ]
+  ],
+  [
+   2701.63,
+   -24.6864,
+   -124.7931,
+   [
+    "Pitcairn group",
+    137020330,
+    "Westward Island"
+   ]
+  ]
+ ],
+ "usual point (NOAA) to nearest coast": 2687.1,
+ "it is this far from ours": 14.3,
+ "from Nemo km": {
+  "Adamstown, Pitcairn": 2720,
+  "Hanga Roa, Easter Island": 2707,
+  "Rapa Iti": 2978,
+  "Rikitea, Gambier": 3048,
+  "Mir debris, 40S 160W": 3045
+ },
+ "iss mean height km": 416.8,
+ "iss": {
+  "days run": 14,
+  "height over Nemo's sky km": [
+   421,
+   436
+  ],
+  "passes above the horizon a day": 6.5,
+  "furthest it is when on the horizon km": 2391,
+  "passes nearer than any coast a day": 7.0,
+  "passes nearer than the nearest town a day": 7.0,
+  "minutes a day nearer than nearest town": 77.6,
+  "closest km": 433,
+  "passes within 600 km a day": 3.36
+ }
+}
