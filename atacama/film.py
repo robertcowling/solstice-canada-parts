@@ -129,6 +129,7 @@ def phrases():
 PH = phrases()
 def caption(im, t, y=1482):
     for a, n, e, s in PH:
+        if s in ("This is the Atacama.", "And it's caught in a trap.", "This is one real day."): continue      # the title already says it
         b = min(n, e + .55)
         if a - .06 <= t < b - .06: k = ez(t, a - .06, a + .10); text(im, (W / 2, y + 10 * (1 - k)), s, 54, PAPER, k, sh=1.)
 def shade(im): Y = np.linspace(0, 1, H, dtype=f)[:, None, None]; im *= 1 - (.42 * np.clip((.30 - Y) / .30, 0, 1) + .62 * np.clip((Y - .68) / .22, 0, 1))
@@ -156,7 +157,7 @@ def scene(t):
     c = win(t, -1, M["city"] + .4, .3, .5); [tag(im, cam, -23.4, -69.6, "Atacama", c, "l", 66, -4, 76, PAPER, r_, up(1500, ex)) for r_ in (.1, 6)]
     T14 = word("fourteen"); n = ez(t, T14 - .5, T14 + .7); k = win(t, M["city"] + .15, M["trap"] - .05); title(im, ((f"{round(14 * n)} years", GOLD), ("without rain", PAPER)), k, 278, 128, 124); text(im, (W / 2, 492), "October 1903 to January 1918", 38, PAPER, k * ez(t, T14 + .3, T14 + .8)); [tag(im, cam, -18.478, -70.32, "Arica", win(t, M["city"] + .1, M["trap"] + .2), "r", 28, -4, 68, PAPER, r_, up(150, ex)) for r_ in (.1, 7)]
     title(im, (("The Atacama", GOLD), ("is caught in a trap", PAPER)), win(t, M["trap"], T_SEA - .05), 278, 108, 112)
-    title(im, (("Side one:", PAPER), ("a cold sea", ICE)), win(t, T_SEA + .02, T_HUM + .1), 278, 112, 116); k = win(t, T_HUM + .15, T_LID - .05); title(im, (("The Humboldt", ICE), ("Current", ICE)), k, 278, 116, 116); q = win(t, word("humboldt") + .5, M["humboldt_end"] - .35); put(im, cam, -23.6, -78.6, 0, "6\u00b0C colder", 62, PAPER, q); x, y, _ = cam.at(-23.6, -78.6); text(im, (x, y + 52), "than open ocean, same latitude", 34, PAPER, q)
+    title(im, (("Side one:", PAPER), ("a cold sea", ICE)), win(t, T_SEA + .02, T_HUM + .1), 278, 112, 116); k = win(t, T_HUM + .15, T_LID - .05); title(im, (("The Humboldt", ICE), ("Current", ICE)), k, 278, 116, 116); q = win(t, word("humboldt") + .5, M["humboldt_end"] - .35); put(im, cam, -23.6, -78.6, 0, "6\u00b0C colder", 62, PAPER, q); x, y, _ = cam.at(-23.6, -78.6); [text(im, (x, y + 56), "than open ocean, same latitude", 38, PAPER, q, sh=1.) for _ in (0, 1)]
     e = ez(t, w_l + .6, w_l + 1.1) * a * (1 - ez(t, T_AND - .2, T_AND + .3)); [put(im, cam, CUT, -75.4, up(LIDH + 900, ex), "warm air: the lid", 48, (255, 214, 176), e) for _ in (0, 1)]; put(im, cam, CUT, -75.4, up(-900, ex), "cold sea", 46, ICE, ez(t, T_LID + 1.0, T_LID + 1.5) * a * (1 - ez(t, T_AND - .2, T_AND + .3)))
     title(im, (("Trapped", PAPER), ("under a lid", COPPER)), win(t, T_LID + .5, M["cloud"] - .02), 278, 116, 116); title(im, (("Too low", PAPER), ("to rain", ICE)), win(t, M["cloud"], T_AND - .05), 278, 122, 118)
     title(im, (("Side two:", PAPER), ("a wall", GOLD)), win(t, T_AND + .02, T_AM - .02), 278, 116, 118); title(im, (("The rain falls", PAPER), ("on the far side", JADE)), win(t, T_AM + .05, T_SP - .05), 278, 108, 112)

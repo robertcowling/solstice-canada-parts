@@ -121,7 +121,7 @@ def row(j, out, dep, cov, w, hh, sc, fl, cy, C, F, R, U, h, hw, col, colw, gx, g
                 if g < 0 and al < 0 and al > g * E:                    # the cut face of the sea, coldest at the coast
                     u = -al / E; near = ss(lo, -80., -70.6); q = math.exp(-u / 1500.); rr = 14 + 36 * q * near + 10 * q; gg = 28 + 104 * q * near + 26 * q; bb = 76 + 150 * q * near + 60 * q; ed = math.exp(-u / 90.); rr += 70 * ed; gg += 120 * ed; bb += 150 * ed
                 else:                                                  # the cut face of the land
-                    u = d / E if g > 0 else (g * E - al) / E; q = math.exp(-u / 1500.); dry = ss(-lo, 65.5, 68.5); rr = 30 + (150 * dry + 62 * (1 - dry)) * q; gg = 24 + (84 * dry + 96 * (1 - dry)) * q; bb = 52 + (62 * dry + 98 * (1 - dry)) * q; ed = math.exp(-u / 80.); rr += 210 * ed; gg += 168 * ed; bb += 110 * ed
+                    u = d / E if g > 0 else (g * E - al) / E; q = math.exp(-u / 1500.); dry = ss(-lo, 65.5, 68.5); rr = 30 + (150 * dry + 62 * (1 - dry)) * q; gg = 24 + (84 * dry + 96 * (1 - dry)) * q; bb = 52 + (62 * dry + 98 * (1 - dry)) * q; ed = math.exp(-u / 80.) * (1. if g > -200 else 0.); q *= 1. if g > -200 else .25; rr += 210 * ed; gg += 168 * ed; bb += 110 * ed
                 fd = ss(al, deep, deep * .25); rr = rr * fd + 10 * (1 - fd); gg = gg * fd + 8 * (1 - fd); bb = bb * fd + 20 * (1 - fd); rr *= dim; gg *= dim; bb *= dim
             if hit == 3 and drop > .05: hit = 0; dep[j, i] = 99.
             if hit == 0: rr = gg = bb = -1.
