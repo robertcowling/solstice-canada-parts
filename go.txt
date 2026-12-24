@@ -1,1 +1,1 @@
-air --scale 100 --spp 20 --times days/times.txt
+hold --scale 100 --spp 20 --times days/times.txt
