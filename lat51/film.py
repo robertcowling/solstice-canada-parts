@@ -7,8 +7,9 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 import globe as G
 HERE, W, H, FPS, f, A = G.HERE, G.W, G.H, 30, np.float32, G.A
 M = json.load(open(f"{HERE}/data/marks.json")); WORDS = json.load(open(f"{HERE}/data/words.json", encoding="utf-8")); P = json.load(open(f"{HERE}/data/facts.json"))["places"]; D = P["Calgary"][1] - P["London"][1]
-END = M["same"] + .55; GOLD, PAPER, ICE, WARM = (255, 214, 140), (255, 250, 242), (214, 230, 255), (255, 178, 120); SNOWY = (184, 212, 255)      # ICE: Canadian places, pale and cool against Britain's gold
-LAND = M["land_end"] - .32; T_B, T_C, T_D = M["other"] - .12, M["why"] - .16, M["rockies"] - .2
+DEC = {k: v[0] for k, v in json.load(open(f"{HERE}/data/facts.json"))["december_1991_2020_era5"].items()}; END = M["same_end"] + .12; GOLD, PAPER, COLD, WARM = (255, 214, 140), (255, 250, 242), (176, 208, 255), (255, 178, 120); LA, LO = P["London"]; P["Shetland"] = P["Lerwick"]
+def word(w, after=0.): return next(a for a, b, x in WORDS if x.lower().startswith(w) and a >= after)
+T_GO, LAND = word("slide") - .12, M["land_end"] - .32; T_E, T_PR, T_SH, T_NW = M["edinburgh"] - .1, word("peace") - .1, M["shetland"] + .05, word("northwest") - .15; T_B, T_C, T_D, T_S = M["other"] - .12, M["why"] - .16, M["rockies"] - .2, M["same"] - .22
 def ez(x, a=0., b=1.): x = min(max((x - a) / (b - a), 0), 1); return x * x * x * (x * (6 * x - 15) + 10)
 def win(t, a, b, i=.3, o=.3): return ez(t, a, a + i) * (1 - ez(t, b - o, b))
 def path(keys, t):
@@ -67,42 +68,58 @@ def caption(im, t, y=1470):
             k = ez(t, a - .06, a + .10); text(im, (W / 2, y + 10 * (1 - k)), s, 54 if font("Inter-Bold", 54).getlength(s) < 960 else 48, PAPER, k, sh=1.)
 def brand(im, a=.92): text(im, (W / 2, 1562), "warmsector.com", 31, PAPER, a, sh=.7)
 # ---------- moves
-def slide(t): u = min(max(t / LAND, 0), 1); return D * (.022 + .978 * (.14 * u + .86 * (u * u * (3 - 2 * u))) if u < 1 else 1)
+def deg(v): return f"{v:+d}°C".replace("-", "\u2212").replace("+0", "0").replace("\u22120", "0")
+def title(im, L, a, y=300, size=122, step=116, sh=.8):
+    for i, (s, c) in enumerate(L): text(im, (W / 2, y + i * step), s, size, c, a, face="Gloock-Regular", sh=sh)
+def line(im, cam, la, a, a0=-180., a1=180., w=2.2, blur=5):
+    if a > .01: strokes(im, [(q, [.95] * len(q), w, (244, 190, 112)) for q in seg(cam, la, a0, a1, 420)], blur, a)
+def ring(im, x, y, r, w, a, col=(1, .86, .56)):
+    if a <= .01: return
+    Y, X = np.ogrid[:H, :W]; im += (np.exp(-((np.hypot(X - x, Y - y) - r) / w) ** 2) * a)[..., None].astype(f) * A(*col)
+def big(im, name, v, a, b):
+    """The same heading as the other latitude films: the place, then its December average."""
+    text(im, (W / 2, 292), name, 84, PAPER, a, face="Gloock-Regular", sh=.9)
+    if v is not None: text(im, (W / 2, 428), deg(round(v)), 150, WARM if v > 0 else COLD, b * a, sh=.9); text(im, (W / 2, 530), "December average", 32, PAPER, b * a, sh=.9)
+def slide(t): u = ez(t, T_GO, LAND); v = min(max((t - T_GO) / (LAND - T_GO), 0), 1); v = v * v * (3 - 2 * v); return D * (.45 * u + .55 * v)
+CAM = [(0, 51, -57, 1.80, 1235, 0), (M["hook_end"], 51, -55.5, 1.70, 1225, 0), (T_GO + .9, 50.5, -14, 1.12, 1190, 13), (T_GO + 2.3, 51.4, -1, .82, 1190, 18), (LAND, 51.9, 0, .52, 1190, 21), (T_E - .1, 52.4, 0, .43, 1190, 21), (T_PR, 55.8, .6, .40, 1190, 21), (T_SH + .1, 56.2, .6, .40, 1190, 21), (T_NW - .1, 59.2, 0, .42, 1190, 21), (T_B + .4, 59.0, 0, .47, 1190, 21)]
 def shotA(t):
-    e = slide(t) / D; s = slide(t); k = path([(0, 54.0, 0, .47, 1200, 28), (2.4, 52.6, 0, .66, 1170, 26), (5.4, 51.6, 0, .70, 1130, 25), (LAND, 51.6, 0, .50, 1080, 25), (M["london"] + 1.0, 51.7, 0, .36, 1010, 22), (M["edinburgh"] - .1, 52.4, 0, .36, 1000, 22), (M["edinburgh"] + 1.2, 55.8, 0, .37, 960, 22), (M["shetland"] + .5, 58.4, 0, .37, 960, 22), (M["shetland"] + 1.4, 59.6, 0, .38, 980, 22), (T_B + .3, 56.0, 0, .56, 1060, 24)], t)
-    lo = path([(0, -5.0), (1.4, -9.5), (4.2, -50), (6.6, -97), (LAND, -114.6), (T_B + .3, -114.8)], t)[0]; cam = G.Cam(k[0], lo, k[1 + 1], 42, k[3], k[4])
-    lift = .030 + .026 * math.sin(math.pi * min(t / LAND, 1)); d = ez(t, LAND - .62, LAND) ; lift *= 1 - d; hit = max(t - LAND, 0); lift += .0032 * math.exp(-hit * 5) * abs(math.sin(hit * 11)) if t > LAND else 0; lift = max(lift, .0075)
-    glow = .55 + (.9 * math.exp(-hit * 2.6) - .20 * ez(hit, 0, 1.2) if t >= LAND else 0); im = G.earth(t, cam, s, lift, glow, ghost=1.); la = P["London"][0]
-    x, y, v = cam.project(la, P["London"][1] + s, lift * .42)
-    L = [(q, [.8] * len(q), 2.0, GOLD) for q in seg(cam, la, -140, 12, 200)]; strokes(im, L, 5, .72 * (1 - .75 * ez(t, M["edinburgh"] - .2, M["edinburgh"] + .6)))
-    if t > LAND - .02:                                       # snow thrown up in a ring as it lands
-        q = ez(hit, 0, 1.1); r = 60 + 420 * hit ** .6; Y, X = np.mgrid[:H, :W].astype(f); cx, cy, _ = cam.project(54.2, -2.6 + s); dd = np.hypot(X - cx, (Y - cy) / .92); im += (np.exp(-((dd - r) / (26 + 60 * hit)) ** 2) * 105 * (1 - q))[..., None] * A(1, .84, .62)
-    b = M["edinburgh"] - .1; al = win(t, LAND + .15, b + .5); place(im, cam, P["Calgary"][0], P["Calgary"][1], "Calgary", "l", ICE, max(al, win(t, 6.25, LAND + .2)), dx=28, dy=36, size=50); place(im, cam, la, P["London"][1] + s, "London", "l", GOLD, 1 - ez(t, b, b + .5), dy=-24, dx=28, size=50)
-    a2 = win(t, M["edinburgh"] - .05, M["shetland"] + 1.3); place(im, cam, 55.952, P["Edinburgh"][1] + s, "Edinburgh", "l", GOLD, a2, dy=28, size=48); place(im, cam, *P["PeaceRiver"], "Peace River, Alberta", "l", ICE, win(t, M["edinburgh"] + .55, M["shetland"] + 1.1), dy=-30, size=42)
-    a3 = win(t, M["shetland"] + .25, T_B + .5); place(im, cam, *[P["Lerwick"][0], P["Lerwick"][1] + s], "Shetland", "l", GOLD, a3, dx=30, dy=-40, size=50)
-    a4 = win(t, M["shetland"] + .85, T_B + .5)
-    if a4 > .01:
-        strokes(im, [(q, [.9] * len(q), 2.0, SNOWY) for q in seg(cam, 60, -120, -110, 40)], 4, .8 * a4); x6, y6, _ = cam.project(60, -118.6); text(im, (x6, y6 - 58), "Northwest", 40, ICE, a4); text(im, (x6, y6 - 20), "Territories", 40, ICE, a4); text(im, (x6, y6 + 30), "Alberta", 40, ICE, a4)
-    ha = 1 - ez(t, M["hook_end"] + .05, M["hook_end"] + .5)
-    for i, l in enumerate(("London is", "further north", "than Calgary.")): text(im, (W / 2, 300 + i * 116), l, 122, GOLD if i == 1 else PAPER, ha, face="Gloock-Regular", sh=.75)
-    return im
-FLY = [("Vancouver", "Paris", T_B + .10, M["vancouver"] + 1.05, WARM), ("Montreal", "Milan", T_B + .25, M["montreal"] + 1.1, WARM), ("Toronto", "Nice", T_B + .40, M["toronto"] + 2.45, WARM)]
-def shotB(t):
-    k = path([(T_B - .4, 50, -62, 1.30, 1120, 25), (T_B + 1.0, 49.5, -50, 1.18, 1120, 25), (M["vancouver"] + .3, 48.8, -12, .80, 1110, 25), (M["montreal"] + .2, 47.6, 2.0, .47, 1060, 24), (M["toronto"] + .6, 46.4, 4.8, .37, 1010, 23), (T_C + .4, 46.0, 5.4, .345, 1010, 23)], t); cam = G.Cam(k[0], k[1], k[2], 42, k[3], k[4]); im = G.earth(t, cam); L = []; pins = []
-    for c, e, t0, t1, col in FLY:
-        la, l0 = P[c]; l1 = P[e][1]; u = min(max((t - t0) / (t1 - t0), 0), 1); v = u * u * (3 - 2 * u); v = .25 * u + .75 * v; lo = l0 + (l1 - l0) * v; pts, al = [], []
-        for q in np.linspace(0, v, 150):
-            x, y, vis = cam.project(la, l0 + (l1 - l0) * q, .045 * math.sin(math.pi * q) * (1 - .0 * v)); pts.append((x, y)); al.append((.34 + .66 * math.exp(-(v - q) * 9)) * vis)
-        L.append((pts, al, 3.0, col)); x, y, vis = cam.project(la, lo, .045 * math.sin(math.pi * v)); pins.append((x, y, vis, u, t1, c, e, col))
-    strokes(im, L, 6, .95)
-    for x, y, vis, u, t1, c, e, col in pins:
-        if not vis: continue
-        dot(im, x, y, 10, GOLD, 1); h = t - t1; nm = {"Montreal": "Montréal"}.get(c, c)
-        if 0 < h < .9: Y, X = np.mgrid[:H, :W].astype(f); im += (np.exp(-((np.hypot(X - x, Y - y) - 12 - 130 * h ** .7) / 5) ** 2) * 190 * (1 - h / .9) ** 1.5)[..., None] * A(1, .82, .5)
-        dy = {"Vancouver": -4, "Montreal": -8, "Toronto": 10}[c]; text(im, (x - 28, y + dy), nm, 46, GOLD, ez(t, t0_name(c), t0_name(c) + .3), "r")
-        if h > -.25: place(im, cam, *P[e], e, "l", PAPER, ez(h, -.25, .1), size=46, dy=dy + (10 if e == "Paris" else 0))
-    a = win(t, M["send"] - .05, T_C + .5, .25); text(im, (W / 2, 318), "Send this", 116, PAPER, a, face="Gloock-Regular"); text(im, (W / 2, 432), "to a Canadian.", 116, GOLD, a, face="Gloock-Regular"); return im
+    lat, off, dist, cy, tilt = path(CAM, t); s = slide(t); cam = G.Cam(lat, LO + s + off, dist, 42, cy, tilt); hit = t - LAND; trip = ez(t, T_GO - .1, T_GO + .5) * (1 - ez(t, LAND - .3, LAND + .5)); out = ez(t, M["slide"] - .1, M["slide"] + .7); im = G.earth(t, cam, s, 0., 0., outline=out)
+    if t < M["slide"] + 1.4: line(im, cam, LA, 1 - ez(t, T_GO - .1, T_GO + .5), LO + (P["Calgary"][1] + 3 - LO) * ez(t, -.35, 2.3), LO, 3.0, 7)
+    line(im, cam, LA, (.72 - .3 * trip) * ez(t, M["slide"], T_GO + .3) * (1 - .8 * ez(t, T_E, T_E + .6)))
+    if trip > .01:                                            # a bright wake, so the eye never loses Britain
+        tail = min(-s, 46.); pts, al = [], []
+        for q in np.linspace(1, 0, 60): x, y, v = cam.project(LA, LO + s + 1.5 + tail * q); pts.append((x, y)); al.append((1 - q) ** 1.6 * v * trip)
+        strokes(im, [(pts, al, 7.0, (255, 196, 112)), (pts, al, 2.6, (255, 244, 214))], 9, 1.)
+    if 0 < hit < 1.3: x, y, _ = cam.project(54.2, -2.6 + s); ring(im, x, y, 60 + 430 * hit ** .6, 26 + 60 * hit, 70 * (1 - ez(hit, 0, 1.2)), (1, .80, .56))
+    # the Canadian side first, so Britain's names sit on top
+    x, y, v = cam.project(*P["Calgary"]); q = max(win(t, -1, T_GO + .4), win(t, LAND - .9, T_E + .25)); place(im, cam, *P["Calgary"], "Calgary", "l", COLD, q, sub=f"{deg(round(DEC['Calgary']))} \u00b7 51.1°N" if t < T_GO + 1 else None, dx=-46 if t < T_GO + 1 else 26, dy=62 if t < T_GO + 1 else 46, size=42)
+    place(im, cam, *P["PeaceRiver"], "Peace River", "l", COLD, win(t, T_PR, T_SH + .5), dx=26, dy=46, size=42)
+    q = win(t, T_NW, T_B + .5)
+    if q > .01: strokes(im, [(p, [.9] * len(p), 2.0, COLD) for p in seg(cam, 60, -122, -108, 40)], 4, .8 * q); x, y, _ = cam.project(60, -108.6); text(im, (min(x, W - 150), y + 34), "60°N", 38, COLD, q, "r")
+    r0 = 34 + 4 * math.sin(t * 5)
+    for nm, c, t0, t1 in (("London", "London", -1, T_E + .3), ("Edinburgh", "Edinburgh", T_E, T_SH + .45), ("Shetland", "Lerwick", T_SH + .05, T_B + .5)):
+        k = win(t, t0, t1); x, y, v = cam.project(P[c][0], P[c][1] + s)
+        if k > .01 and v: dot(im, x, y, 9, GOLD, k); ring(im, x, y, r0, 3.2, 150 * k * out); text(im, (x - 26 - 18 * out, y - 12 - 58 * (1 - out)), nm, 46, GOLD, k, "r", sh=1.)
+    x, y, v = cam.project(LA, LO + s); text(im, (x - 26, y - 22), f"{deg(round(DEC['London']))} \u00b7 51.5°N", 40, WARM, 1 - ez(t, M["slide"] - .1, M["slide"] + .3), "r", sh=1.)
+    ha = 1 - ez(t, M["hook_end"] + .1, M["hook_end"] + .5); title(im, (("London is", PAPER), ("further north", GOLD), ("than Calgary.", PAPER)), ha, y=290, size=118, step=112); text(im, (W / 2, 616), "So why isn't it frozen?", 46, WARM, ha * ez(t, 1.3, 1.9), sh=.9)
+    big(im, "Calgary, Canada", DEC["Calgary"], win(t, LAND - .05, T_E + .1), ez(t, word("calgary", M["london"]) - .1, word("calgary", M["london"]) + .15)); big(im, "Peace River, Alberta", DEC["PeaceRiver"], win(t, T_PR, T_SH + .2), ez(t, T_PR + .35, T_PR + .6)); big(im, "Northwest Territories", DEC["ShetlandLands"], win(t, T_NW, T_B + .4), ez(t, T_NW + .45, T_NW + .7)); return im
+FLY = [("Vancouver", "Paris", T_B + .10, M["vancouver"] + 1.0), ("Montreal", "Milan", T_B + .25, M["montreal"] + 1.0), ("Toronto", "Nice", T_B + .40, word("riviera") + .1)]; FR = {"Montreal": "Montréal"}
 def t0_name(c): return dict(Vancouver=T_B + .5, Montreal=M["montreal"] - .35, Toronto=M["toronto"] - .1)[c]
+def shotB(t):
+    k = path([(T_B - .4, 50, -62, 1.30, 1160, 20), (T_B + 1.0, 49.5, -50, 1.18, 1160, 20), (M["vancouver"] + .3, 48.4, -10, .80, 1180, 21), (M["montreal"] + .2, 46.9, 2.0, .47, 1190, 21), (M["toronto"] + .6, 45.4, 4.6, .37, 1190, 21), (T_C + .4, 45.0, 5.2, .345, 1190, 21)], t); cam = G.Cam(k[0], k[1], k[2], 42, k[3], k[4]); im = G.earth(t, cam); L = []; pins = []
+    for c, e, t0, t1 in FLY:
+        la, l0 = P[c]; l1 = P[e][1]; u = min(max((t - t0) / (t1 - t0), 0), 1); v = .25 * u + .75 * u * u * (3 - 2 * u); up = lambda q: .045 * math.sin(math.pi * q); pts, al = [], []
+        for q in np.linspace(0, v, 150): x, y, vis = cam.project(la, l0 + (l1 - l0) * q, up(q)); pts.append((x, y)); al.append((.30 + .70 * math.exp(-(v - q) * 9)) * vis)
+        L += [(pts, al, 4.6, (196, 150, 108)), (pts, [a * .9 for a in al], 2.0, (255, 236, 200))]; x, y, vis = cam.project(la, l0 + (l1 - l0) * v, up(v)); pins.append((x, y, vis, t1, c, e))
+    strokes(im, L, 7, .85)
+    for x, y, vis, t1, c, e in pins:
+        if not vis: continue
+        h = t - t1; o = ez(t, t0_name(c), t0_name(c) + .3); dot(im, x, y, 9, COLD, 1); ring(im, x, y, 34 + 4 * math.sin(t * 5), 3.2, 130 * o, (.70, .84, 1))
+        if 0 < h < .9: ring(im, x, y, 12 + 130 * h ** .7, 5, 150 * (1 - h / .9) ** 1.5, (.8, .9, 1))
+        dy = {"Vancouver": -10, "Montreal": -12, "Toronto": 12}[c]; text(im, (x - 48, y + dy), FR.get(c, c), 46, COLD, o, "r", sh=1.)
+        if h > -.25: place(im, cam, *P[e], e, "l", GOLD, ez(h, -.25, .1), size=46, dx=48, dy=dy + (16 if e == "Paris" else 0))
+    for i, (c, e, t0, t1) in enumerate(FLY): a = win(t, t0_name(c) if i else M["vancouver"] - .1, (t0_name(FLY[i + 1][0]) if i < 2 else M["send"] - .1) + .1, .25, .2); b = a * ez(t, t1 - .3, t1); text(im, (W / 2, 300), FR.get(c, c), 100, PAPER, a, face="Gloock-Regular", sh=.9); text(im, (W / 2, 412), f"level with {e}.", 100, GOLD, b, face="Gloock-Regular", sh=.9)
+    title(im, (("Go on, send this", PAPER), ("to a Canadian.", GOLD)), win(t, M["send"] - .05, T_C + .3, .25), size=112); return im
 @lru_cache(None)
 def gusts():
     r = np.random.default_rng(8); return r.random((170, 5))
@@ -117,20 +134,20 @@ def wind(im, cam, t, lon0, lon1, la0, la1, col, a, stop=None, speed=.30, up=.006
         L.append((pts, al, 1.8 + 1.2 * g[4], col))
     strokes(im, L, 4, a)
 def shotC(t):
-    k = path([(T_C - .4, 50.5, -60, 1.36, 1130, 25), (M["why_end"] - .3, 50.5, -52, 1.24, 1130, 25), (M["ocean"] + 1.3, 51.5, -13, .66, 1080, 27), (T_D + .5, 52, -9.5, .56, 1080, 27)], t); cam = G.Cam(k[0], k[1], k[2], 42, k[3], k[4]); im = G.earth(t, cam); a = win(t, M["ocean"] - .5, T_D + 1, .7)
+    k = path([(T_C - .4, 51, -57, 1.78, 1235, 0), (M["why_end"] - .5, 51, -52, 1.64, 1225, 0), (M["ocean"] + 1.2, 50.6, -13, .74, 1185, 21), (T_D + .5, 51.2, -9.0, .62, 1185, 21)], t); cam = G.Cam(k[0], k[1], k[2], 42, k[3], k[4]); im = G.earth(t, cam); a = win(t, M["ocean"] - .4, T_D + 1, .7)
     if a > .01: wind(im, cam, t, -50, 6, 44, 60, WARM, a)
-    q = 1 - .0; num = lambda v, t0: f"{v * ez(t, t0, t0 + .9):+.0f}°C".replace("-", "−").replace("+0", "0").replace("−0", "0"); c0 = M["why"] + .35
-    strokes(im, [(p, [.8] * len(p), 2, GOLD) for p in seg(cam, 51.5, -140, 12, 200)], 5, .6 * (1 - a))
-    b = win(t, T_C + .1, M["ocean"] + .3); place(im, cam, *P["Calgary"], "Calgary", "l", ICE, b, num(-7, c0), size=46); place(im, cam, *P["London"], "London", "r", GOLD, ez(t, T_C + .1, T_C + .4), num(6, c0), size=46, dy=-20)
-    text(im, (W / 2, 330), "Same line.", 104, PAPER, b, face="Gloock-Regular"); text(im, (W / 2, 436), "13 degrees apart.", 104, SNOWY, b, face="Gloock-Regular"); text(im, (W / 2, 514), "December average, ERA5 1991–2020", 28, PAPER, b * .9); return im
+    line(im, cam, LA, .85 * (1 - a), P["Calgary"][1], LO, 3.0, 7); b = win(t, T_C + .1, M["ocean"] + .2); c0 = M["why"] + .3; num = lambda v: deg(round(v * ez(t, c0, c0 + .9)))
+    place(im, cam, *P["Calgary"], "Calgary", "l", COLD, b, num(DEC["Calgary"]), size=50, dx=-46, dy=66); q = ez(t, T_C + .1, T_C + .4); place(im, cam, LA, LO, "London", "r", GOLD, q, size=46, dy=-62); x, y, v = cam.project(LA, LO); text(im, (x - 26, y - 14), num(DEC["London"]), 48, WARM, q, "r", sh=1.)
+    title(im, (("Same line.", PAPER), ("13 degrees apart.", COLD)), b, size=108, step=112); text(im, (W / 2, 496), "December averages, 1991 to 2020", 32, PAPER, b, sh=.9); title(im, (("Mild ocean.", WARM),), win(t, word("mild") - .7, T_D + .3, .3), size=112); return im
 def shotD(t):
-    k = path([(T_D - .4, 48.6, -127, .56, 1120, 33), (END, 50.2, -119.5, .45, 1090, 33)], t); cam = G.Cam(k[0], k[1], k[2], 42, k[3], k[4]); im = G.earth(t, cam); wind(im, cam, t, -150, -108, 43, 57, WARM, 1, stop=-119.5, speed=.34); place(im, cam, *P["Calgary"], "Calgary", "l", ICE, 1, "−7°C", size=48)
-    x, y, _ = cam.project(51.9, -119.6); text(im, (x, y - 40), "The Rockies", 42, PAPER, ez(t, M["rockies"] + 1.5, M["rockies"] + 1.9)); x, y, _ = cam.project(49.2, -130.5); text(im, (max(x, 200), y), "Pacific", 42, WARM, ez(t, M["rockies"] + .35, M["rockies"] + .7)); return im
+    k = path([(T_D - .4, 47.4, -128, .60, 1185, 22), (T_S + .4, 49.6, -120.5, .47, 1185, 22)], t); cam = G.Cam(k[0], k[1], k[2], 42, k[3], k[4]); im = G.earth(t, cam); wind(im, cam, t, -150, -108, 43, 57, WARM, 1, stop=-119.5, speed=.34); place(im, cam, *P["Calgary"], "Calgary", "l", COLD, 1, deg(round(DEC["Calgary"])), size=46)
+    q = ez(t, word("rockies") - .15, word("rockies") + .2); x, y, _ = cam.project(53.4, -121.0); text(im, (x, y), "The Rockies", 50, PAPER, q, sh=1.); x, y, _ = cam.project(49.0, -131); text(im, (max(x, 190), y), "Pacific", 46, WARM, ez(t, M["rockies"] + .35, M["rockies"] + .7), sh=1.); title(im, (("No mild ocean.", COLD),), win(t, word("rockies") - .15, T_S + .3, .25), size=104); return im
+def shotE(t):
+    k = path([(T_S - .1, 58, -60, 1.75, 1140, 0), (END + .3, 61, -53, 1.92, 1130, 0)], t); cam = G.Cam(k[0], k[1], k[2], 42, k[3], k[4]); im = G.earth(t, cam); line(im, cam, LA, .95 * ez(t, T_S, T_S + .7), P["Calgary"][1], LO, 3.0, 7); place(im, cam, *P["Calgary"], "Calgary", "l", COLD, 1, deg(round(DEC["Calgary"])), size=46, dx=-46, dy=62); place(im, cam, LA, LO, "London", "r", GOLD, 1, size=46, dy=62, dx=-40); x, y, _ = cam.project(LA, LO); text(im, (x + 40, y + 110), deg(round(DEC["London"])), 46, WARM, 1, "r", sh=1.)
+    text(im, (W / 2, 262), "Same daylight.", 112, PAPER, ez(t, M["same"] - .05, M["same"] + .3), face="Gloock-Regular"); q = word("completely") - .1; text(im, (W / 2, 374), "Different sky.", 112, GOLD, ez(t, q, q + .35), face="Gloock-Regular"); return im
 def cover():
-    cam = G.Cam(53.4, -114.4, .43, 42, 1235, 27); im = G.earth(9.5, cam, D, .012, .5); strokes(im, [(q, [.8] * len(q), 2.4, GOLD) for q in seg(cam, 51.5085, -140, -90, 200)], 5, .75); place(im, cam, *P["Calgary"], "Calgary", "l", ICE, 1, dx=30, dy=44, size=58, r=11); place(im, cam, P["London"][0], P["London"][1] + D, "London", "l", GOLD, 1, dx=30, dy=-30, size=58, r=11)
-    for i, l in enumerate(("London is", "further north", "than Calgary.")): text(im, (W / 2, 316 + i * 122), l, 132, GOLD if i == 1 else PAPER, 1, face="Gloock-Regular", sh=1.)
-    brand(im); return np.clip(im, 0, 255).astype(np.uint8)
-CUTS = [(T_B, shotA, shotB, .34), (T_C, shotB, shotC, .34), (T_D, shotC, shotD, .34)]
+    cam = G.Cam(51, LO - 57, 1.62, 42, 1200, 0); im = G.earth(3., cam); line(im, cam, LA, .95, P["Calgary"][1], LO, 3.6, 8); place(im, cam, *P["Calgary"], "Calgary", "l", COLD, 1, dx=-40, dy=70, size=62, r=11); place(im, cam, LA, LO, "London", "r", GOLD, 1, dx=-20, dy=-70, size=62, r=11); title(im, (("London is", PAPER), ("further north", GOLD), ("than Calgary.", PAPER)), 1, 316, 136, 124, 1.); brand(im); return np.clip(im, 0, 255).astype(np.uint8)
+CUTS = [(T_B, shotA, shotB, .34), (T_C, shotB, shotC, .34), (T_D, shotC, shotD, .34), (T_S, shotD, shotE, .34)]
 def frame(t):
     shot = shotA
     for c, a, b, d in CUTS:

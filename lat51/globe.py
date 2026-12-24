@@ -8,7 +8,7 @@ A = lambda *v: np.array(v, f)
 def S(x, a, b): x = np.clip((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x)
 def sea_colour(c):
     """Sea temperature to colour: indigo, cornflower, rose, copper, gold."""
-    x = [-2, 2, 5, 8, 11, 14, 18, 25]; p = [(14, 17, 52), (20, 32, 84), (34, 56, 128), (76, 76, 156), (150, 82, 122), (190, 98, 90), (212, 134, 84), (232, 180, 112)]; return np.stack([np.interp(c, x, [q[i] for q in p]) for i in range(3)], -1).astype(f)
+    x = [-2, 2, 5, 8, 10.5, 14, 18, 25]; p = [(15, 18, 44), (20, 29, 66), (33, 47, 94), (60, 66, 112), (96, 76, 108), (128, 88, 98), (150, 106, 94), (166, 132, 108)]; return np.stack([np.interp(c, x, [q[i] for q in p]) for i in range(3)], -1).astype(f)
 @lru_cache(None)
 def data():
     d = {}
@@ -42,7 +42,7 @@ def wrap(o): return (o + 184) % 360 - 184
 def patch(a, la, lo, q=UQ, pad=0): return cv2.remap(a, ((wrap(lo) - UX0) * q - .5 + pad).astype(f), ((UY1 - la) * q - .5 + pad).astype(f), cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0).astype(f)
 SUN = np.array([.30, .30, .90])
 LIT = A(255, 196, 112)
-def earth(t, cam, slide=0., lift=0., glow=0., ss=None, ghost=0.):
+def earth(t, cam, slide=0., lift=0., glow=0., ss=None, ghost=0., outline=0.):
     ss = ss or float(os.environ.get('SS', 1.5)); moving = lift > 0 or glow > 0
     D = data(); w, h = int(W * ss), int(H * ss); X, Y = np.meshgrid((np.arange(w) + .5 - w / 2) / ss / cam.f, (cam.cy - (np.arange(h) + .5) / ss) / cam.f); d, p, hit, b, cc, nr = sphere(cam, X, Y, 1.); la, lo = ll(p)
     per = np.sqrt(np.maximum(cc - b * b, 1e-9)); limb = np.where(b < 0, per - 1, .5).astype(f); yy = np.linspace(0, 1, h, dtype=f)[:, None, None]
@@ -58,7 +58,7 @@ def earth(t, cam, slide=0., lift=0., glow=0., ss=None, ghost=0.):
     n1, n2, n3 = noises(); r0 = 90 - la; gx, gy = r0 * np.cos(np.radians(lo)), r0 * np.sin(np.radians(lo)); T = lambda n, s, a, b_: cv2.remap(n, np.mod(gx * s + a, 1023).astype(f), np.mod(gy * s + b_, 1023).astype(f), cv2.INTER_LINEAR); fade = float(np.clip(1.5 / (np.linalg.norm(cam.c) - .6), .35, 1)); rp = (T(n1, 26, t * 5, t * 2) * .22 + T(n2, 30, -t * 7, t * 4) * .30 * fade + T(n3, 34, t * 6, -t * 5) * .10 * fade)[..., None]
     sea = sq(D["sea_rgb"]) * (1 + rp * .085); px, py = (X * cam.f / W * 2).astype(f), ((cam.cy - Y * cam.f) / H).astype(f); path = np.exp(-(((px * .8 + .15) / .62) ** 2 + ((py - .60) / .30) ** 2))[..., None]; sea = sea * (1 + path * .20) + path * np.clip(rp * .5 - .12, 0, 1.2) ** 2 * A(200, 190, 220) * .42
     ice = np.clip((sq(D["sea_ice"])[..., None] - .22) / .5 + T(n2, 13, 40, 9)[..., None] * .10, 0, 1) * (1 - lnd); sea = sea * (1 - ice * .86) + (A(128, 138, 192) + T(n1, 11, 5, 80)[..., None] * 3 + T(n3, 40, 5, 80)[..., None] * 5) * ice * .86; sea += cst * A(120, 116, 150) * .34 * (1 - ice)
-    lamb = np.clip((p @ (SUN / np.linalg.norm(SUN))) * .35 + .74, .5, 1.08).astype(f)[..., None]; lum = day.mean(-1, keepdims=True) / 255; gnd = day * (.80 + .06 * lum) * (1 + sh * (1.4 + .5 * lum)) * lamb
+    lamb = np.clip((p @ (SUN / np.linalg.norm(SUN))) * .35 + .74, .5, 1.08).astype(f)[..., None]; lum = day.mean(-1, keepdims=True) / 255; gnd = day * (.60 + .12 * lum) * (1 + sh * (1.4 + .5 * lum)) * lamb
     out = sea * lamb * (1 - lnd) + gnd * lnd
     if ghost > 0:                                             # the space Britain left behind
         g0 = patch(D["uk_uk"], la, lo)[..., None] / 255 * ghost; out = out * (1 - g0) + (sea * lamb * .92 + A(10, 8, 22)) * g0 + patch(D["uk_edge"], la, lo)[..., None] * ghost * LIT * .55; lit = lit * (1 - g0)
@@ -75,5 +75,8 @@ def earth(t, cam, slide=0., lift=0., glow=0., ss=None, ghost=0.):
             else:
                 s2 = (patch(D["uk_sh"], a2, o2)[..., None] - 128) / 255; col = patch(D["uk_day"], a2, o2) * A(.86, .82, .92) * (1.06 + s2 * 1.8) + A(20, 12, 10); l2 = patch(D["uk_lit"], a2, o2)[..., None] / 255; b2 = cv2.GaussianBlur(l2, (0, 0), 3 * ss)[..., None]; col = col + l2 * A(255, 200, 118) * 1.15 + b2 * A(200, 120, 54) * .8 + patch(D["uk_edge"], a2, o2)[..., None] * A(255, 204, 128) * (.42 + .6 * glow)
             out[B] = out[B] * (1 - u) + col * u
+    if outline > .01:                                         # Britain stays at home; only its glowing outline travels, so the ground under it shows
+        u = patch(D["uk_uk"], la, lo - slide) / 255 * (per < 1) * (b < 0); u = u.astype(f); e = cv2.GaussianBlur(u, (0, 0), 1.9 * ss); e = np.clip(4 * e * (1 - e) * 1.25, 0, 1) ** 1.3; g = cv2.GaussianBlur(e, (0, 0), 9 * ss)
+        dk = cv2.GaussianBlur(e, (0, 0), 4 * ss)[..., None]; out *= 1 - np.clip(dk * .75, 0, .55) * outline; out += (u[..., None] * A(255, 190, 100) * .13 + g[..., None] * A(255, 168, 78) * 1.1) * outline; k = e[..., None] * outline; out = out * (1 - k) + A(255, 232, 178) * 1.25 * k
     hi = np.clip(out - 190, 0, None); out = out + cv2.GaussianBlur(hi, (0, 0), 8 * ss) * .5
     im = cv2.resize(out.astype(f), (W, H), interpolation=cv2.INTER_AREA); return 255 * (1 - np.exp(-np.clip(im, 0, None) / 255 * 1.35)) / (1 - math.exp(-1.35)) * .98

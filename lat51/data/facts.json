@@ -117,5 +117,31 @@
  "day_21dec_min": {
   "London": 474.1,
   "Calgary": 478.6
+ },
+ "december_1991_2020_era5": {
+  "London": [
+   5.77,
+   930
+  ],
+  "Calgary": [
+   -6.74,
+   930
+  ],
+  "PeaceRiver": [
+   -10.68,
+   930
+  ],
+  "ShetlandLands": [
+   -18.28,
+   930
+  ],
+  "Edinburgh": [
+   4.92,
+   930
+  ],
+  "Lerwick": [
+   6.56,
+   930
+  ]
  }
 }

@@ -29,14 +29,12 @@
  "rockies_end": 38.01,
  "same": 38.66,
  "same_end": 41.15,
- "print1": 41.55,
- "print1_end": 43.29,
- "print2": 43.71,
- "print2_end": 44.81,
- "yours": 45.41,
- "yours_end": 46.39,
- "url": 46.79,
- "url_end": 48.31,
- "end": 48.31,
- "duration": 51.31
+ "nobody": 41.57,
+ "nobody_end": 43.31,
+ "yours": 43.73,
+ "yours_end": 45.21,
+ "url": 45.71,
+ "url_end": 46.79,
+ "end": 46.79,
+ "duration": 49.79
 }
