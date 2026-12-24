@@ -98,7 +98,7 @@ def row(j, out, dep, cov, w, hh, sc, fl, cy, C, F, R, U, h, hw, col, colw, gx, g
                             sm_ = 170. if far_ else 620.; sh_ = dens(N3, la - .06, lo - (.05 if far_ else .20), m_ + sm_, wet, low, tm, cut); sh2 = dens(N3, la - .1, lo - (.1 if far_ else .42), m_ + sm_ * 2.3, wet, low, tm, cut); lt = math.exp(-1.25 * sh_ - .95 * sh2); op = 1 - math.exp(-dl * st / E / (120. if far_ else 330.)); bs = 0. if far_ else .16 * (1 - ss(m_, 3200., 5200.)); lt = max(lt - bs, 0.) * (.80 if far_ else .94)
                             cr += tau * op * (78 + 176 * lt); cg += tau * op * (84 + 160 * lt); cbl += tau * op * (142 + 106 * lt); tau *= 1 - op
                     elif m_ >= 10800: st = min(st, max((m_ - 10800) * E, 200 * E))
-                if drop > 1e-5 and abs(la - cut) < 1.2: st = min(st, max(abs(la - cut) / rad * .7, px * t * .5))
+                if drop > 1e-5 and (south or abs(la - cut) < 1.2): st = min(st, max(abs(la - cut) / rad * .7, px * t * .5))
                 tp = t; t += st
                 if t > tend or tau < .015: break
             rr = 0.; gg = 0.; bb = 0.

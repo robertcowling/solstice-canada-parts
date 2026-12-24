@@ -108,12 +108,16 @@ def rain(im, cam, t, ex, a, dep, east=None, size=1.):
     la, lo, r = drops(); n = min(len(la), len(r)); la, lo, r = la[:n], lo[:n], r[:n]; k = S(lo, east, east + 1.5) if east is not None else np.ones(n); g = ground(la, lo); base = np.maximum(g + 900, 4300); u = (r[:, 0] + t * (.62 + .3 * r[:, 1])) % 1; z1 = base + (g - base) * u; z0 = np.minimum(z1 + 620 * size, base); x0, y0, _, _ = cam.project(G.vec(la, lo, up(z0, ex))); x1, y1, d, v = cam.project(G.vec(la, lo, up(z1, ex))); ix, iy = x1.astype(int), y1.astype(int); ok = v & (ix >= 0) & (ix < W) & (iy >= 0) & (iy < H); ok[ok] &= d[ok] < dep[iy[ok], ix[ok]] + .004; l = lay()
     for i in np.flatnonzero(ok): c = (.35 + .65 * r[i, 2]) * k[i]; cv2.line(l, (int(x0[i] * 32), int(y0[i] * 32)), (int(x1[i] * 32), int(y1[i] * 32)), tuple(int(q * c) for q in (92, 178, 186)), 2, cv2.LINE_AA, 4)
     add(im, l, 4, a)
+@lru_cache(None)
+def soft(): return cv2.GaussianBlur(hts(), (0, 0), 34)
 def moist(im, cam, t, ex, a, dep):
-    """wet air from the Amazon running west, climbing the far side and stopping there"""
+    """wet air from the Amazon running west, climbing the far side in smooth curves and stopping there"""
     if a <= .01: return
-    l = lay()
+    l = lay(); K = 44
     for g in rnd(33, 260):
-        la = CUT + .05 + 7 * g[0] ** 1.8; u = (g[1] + t * .17 * (.7 + .6 * g[2])) % 1; q = np.linspace(max(0, u - .16), u, 12); end = -65.6 - .25 * (la - CUT); lo = -50 + (end + 50) * q; z = np.maximum(700 + 1500 * g[3], ground(np.full(12, la), lo) + 350) + 2600 * S(q, .80, 1.) * (1 - g[3] * .5); x, y, d, v = cam.project(G.vec(np.full(12, la), lo, up(z, ex))); seg(l, x, y, np.linspace(0, 1, 12) ** 1.5 * math.sin(math.pi * min(u * 1.02, 1)) ** .5 * v * .8, (128, 226, 196), 2.4)
+        la = CUT + .05 + 7 * g[0] ** 1.8; u = (g[1] + t * .17 * (.7 + .6 * g[2])) % 1; q = np.linspace(max(0, u - .17), u, K); end = -65.4 - .25 * (la - CUT); lo = -50 + (end + 50) * q
+        gr = cv2.remap(soft(), ((lo + 100) * 40 - .5).astype(f), np.full(K, (14 - la) * 40 - .5, f), 1).ravel(); b = 700 + 1500 * g[3]; z = 260 * np.logaddexp(b / 260, (gr + 350) / 260) + 2300 * np.clip((q - .66) / .34, 0, 1) ** 1.7 * (1 - g[3] * .45)
+        x, y, d, v = cam.project(G.vec(np.full(K, la), lo, up(z, ex))); seg(l, x, y, np.linspace(0, 1, K) ** 1.5 * math.sin(math.pi * min(u * 1.02, 1)) ** .5 * (1 - S(q, .90, 1.)) * v * .8, (128, 226, 196), 2.4)
     add(im, l, 5, a)
 # ---------- words
 LINES = """Yet one city here|went fourteen years,|without a single drop of rain.|This is the Atacama.|And it's caught in a trap.|On one side, the sea.|It's cold.|The Humboldt Current|drags chilly water up|from the far south,|all along the coast.|That chills the air.|And warm air, sinking from above,|sits on top like a lid.|Cloud forms, but it can't|climb high enough to rain.|On the other side, the Andes.|A wall, more than|six kilometres high.|Wet air from the Amazon|hits the far side, climbs,|and rains itself out.|Now look at it from space.|This is one real day.|Cloud on the left.|Cloud on the right.|And nothing in the middle.|So send this to someone|who thinks deserts|are nowhere near the sea.""".split("|")
@@ -149,17 +153,17 @@ def scene(t):
     # words on the picture
     h = 1 - ez(t, M["city"] - .1, M["city"] + .25); title(im, (("This desert touches", PAPER), ("the Pacific Ocean", GOLD)), h, 278, 106, 116)
     b = win(t, -1, M["trap_end"] + .3, .3, .5); x, y, _ = cam.at(-28.4, -78.0); text(im, (x, y), "Pacific", 78, PAPER, b * (1 - ez(t, M["city"] - .5, M["city"] - .1)), "m", face="Gloock-Regular", sh=.55) if t < M["city"] + .3 else None
-    c = win(t, -1, M["city"] + .4, .3, .5); [tag(im, cam, -23.4, -69.6, "Atacama", c, "l", 66, -4, 76, PAPER, 10, up(1500, ex)) for _ in (0, 1)]
-    T14 = word("fourteen"); n = ez(t, T14 - .5, T14 + .7); k = win(t, M["city"] + .15, M["trap"] - .05); title(im, ((f"{round(14 * n)} years", GOLD), ("without rain", PAPER)), k, 278, 128, 124); text(im, (W / 2, 492), "October 1903 to January 1918", 38, PAPER, k * ez(t, T14 + .3, T14 + .8)); tag(im, cam, -18.478, -70.32, "Arica", win(t, M["city"] + .1, M["trap"] + .2), "r", 26, -4, 62, GOLD, 9, up(150, ex))
+    c = win(t, -1, M["city"] + .4, .3, .5); [tag(im, cam, -23.4, -69.6, "Atacama", c, "l", 66, -4, 76, PAPER, r_, up(1500, ex)) for r_ in (.1, 6)]
+    T14 = word("fourteen"); n = ez(t, T14 - .5, T14 + .7); k = win(t, M["city"] + .15, M["trap"] - .05); title(im, ((f"{round(14 * n)} years", GOLD), ("without rain", PAPER)), k, 278, 128, 124); text(im, (W / 2, 492), "October 1903 to January 1918", 38, PAPER, k * ez(t, T14 + .3, T14 + .8)); [tag(im, cam, -18.478, -70.32, "Arica", win(t, M["city"] + .1, M["trap"] + .2), "r", 28, -4, 68, PAPER, r_, up(150, ex)) for r_ in (.1, 7)]
     title(im, (("The Atacama", GOLD), ("is caught in a trap", PAPER)), win(t, M["trap"], T_SEA - .05), 278, 108, 112)
     title(im, (("Side one:", PAPER), ("a cold sea", ICE)), win(t, T_SEA + .02, T_HUM + .1), 278, 112, 116); k = win(t, T_HUM + .15, T_LID - .05); title(im, (("The Humboldt", ICE), ("Current", ICE)), k, 278, 116, 116); q = win(t, word("humboldt") + .5, M["humboldt_end"] - .35); put(im, cam, -23.6, -78.6, 0, "6\u00b0C colder", 62, PAPER, q); x, y, _ = cam.at(-23.6, -78.6); text(im, (x, y + 52), "than open ocean, same latitude", 34, PAPER, q)
-    e = ez(t, w_l + .6, w_l + 1.1) * a * (1 - ez(t, T_AND - .2, T_AND + .3)); put(im, cam, CUT, -75.4, up(LIDH + 750, ex), "warm air: the lid", 46, COPPER, e); put(im, cam, CUT, -75.4, up(-900, ex), "cold sea", 46, ICE, ez(t, T_LID + 1.0, T_LID + 1.5) * a * (1 - ez(t, T_AND - .2, T_AND + .3)))
+    e = ez(t, w_l + .6, w_l + 1.1) * a * (1 - ez(t, T_AND - .2, T_AND + .3)); [put(im, cam, CUT, -75.4, up(LIDH + 900, ex), "warm air: the lid", 48, (255, 214, 176), e) for _ in (0, 1)]; put(im, cam, CUT, -75.4, up(-900, ex), "cold sea", 46, ICE, ez(t, T_LID + 1.0, T_LID + 1.5) * a * (1 - ez(t, T_AND - .2, T_AND + .3)))
     title(im, (("Trapped", PAPER), ("under a lid", COPPER)), win(t, T_LID + .5, M["cloud"] - .02), 278, 116, 116); title(im, (("Too low", PAPER), ("to rain", ICE)), win(t, M["cloud"], T_AND - .05), 278, 122, 118)
     title(im, (("Side two:", PAPER), ("a wall", GOLD)), win(t, T_AND + .02, T_AM - .02), 278, 116, 118); title(im, (("The rain falls", PAPER), ("on the far side", JADE)), win(t, T_AM + .05, T_SP - .05), 278, 108, 112)
     k = win(t, word("six") - .25, T_SP - .2) * a; put(im, cam, CUT, -68.6, up(6350, ex), "Andes, over 6 km", 48, GOLD, k); k = win(t, T_AND + .3, T_SP - .2) * a; put(im, cam, CUT, -69.2, up(-1300, ex), "Atacama", 50, PAPER, k, face="Gloock-Regular"); k = win(t, T_AM + .2, T_SP - .2) * a; put(im, cam, CUT, -62.9, up(-1500, ex), "Amazon side", 46, JADE, k)
     text(im, (W / 2, 1398), "Real ground, cut just south of Arica. Heights stretched. Air and cloud drawn.", 26, PAPER, .85 * a * win(t, T_LID + 1.0, T_SP - .1))
     title(im, (("One real day", PAPER), ("from space", GOLD)), win(t, T_SP + .1, T_BO - .02), 278, 112, 116); m = word("nothing", T_BO); title(im, (("Cloud. Desert. Cloud.", PAPER),), win(t, T_BO, T_SEND - .05) * 0, 278, 96)
-    for wd, la_, lo_, s, col, sd in (("left", -19.5, -78.0, "Cloud", NAVY, 0), ("right", -18.4, -60.6, "Cloud", NAVY, 0), ("nothing", -23.0, -68.4, "Nothing", GOLD, 0)): tw = word(wd, T_BO); put(im, cam, la_, lo_, up(4000, ex), s, 78 if wd != "nothing" else 88, col, win(t, tw - .15, T_SEND - .05), face="Gloock-Regular", sh=1. if wd == "nothing" else 0.)
+    for wd, la_, lo_, s, col, sd in (("left", -19.5, -78.0, "Cloud", NAVY, 0), ("right", -18.9, -61.2, "Cloud", NAVY, 0), ("nothing", -23.0, -68.4, "Nothing", GOLD, 0)): tw = word(wd, T_BO); put(im, cam, la_, lo_, up(4000, ex), s, 78 if wd != "nothing" else 88, col, win(t, tw - .15, T_SEND - .05), face="Gloock-Regular", sh=1. if wd == "nothing" else 0.); wd == "nothing" and put(im, cam, la_, lo_, up(4000, ex), s, 88, col, win(t, tw - .15, T_SEND - .05), face="Gloock-Regular", sh=1.)
     title(im, (("Send this to someone who", PAPER), ("thinks deserts are far", PAPER), ("from the sea", GOLD)), win(t, T_SEND, END + .3), 262, 82, 92); return im
 CRED = "Cloud: NOAA GOES-19, 2 October 2025. Rain and sea: ERA5. Currents: NOAA buoys, simplified."
 def finish(im, t):
