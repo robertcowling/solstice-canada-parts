@@ -1,1 +1,1 @@
-final --scale 100 --spp 24
+life --scale 100 --spp 32
