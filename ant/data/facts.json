@@ -1,0 +1,87 @@
+{
+  "source": "NOAA Global Drifter Program (drifter_6hour_qc, 2019\u20132023)",
+  "total_buoys": 2628,
+  "south_buoys": 1496,
+  "north_buoys": 1132,
+  "total_points": 932784,
+  "acc_mean_speed_ms": 0.272,
+  "acc_mean_speed_kt": 0.53,
+  "acc_p95_speed_ms": 0.637,
+  "acc_p95_speed_kt": 1.24,
+  "acc_transport_sv_cdrake": 173.3,
+  "drake_passage_km": 800,
+  "drake_passage_miles": 500,
+  "best_full_loop": {
+    "idx": 470,
+    "id": "300234065259010",
+    "start_date": "2019-08-15",
+    "end_date": "2023-12-31",
+    "pts": 1572,
+    "cum_east_deg": 531.6,
+    "dist_km": 47374.0,
+    "mean_lat": -55.43,
+    "max_lat": -50.54,
+    "min_lat": -63.7,
+    "mean_spd_ms": 0.364,
+    "peak_spd_ms": 0.713,
+    "score": 531.5750007629395
+  },
+  "top_eastward_buoys": [
+    {
+      "idx": 470,
+      "id": "300234065259010",
+      "start_date": "2019-08-15",
+      "end_date": "2023-12-31",
+      "cum_east_deg": 531.6,
+      "pts": 1572,
+      "mean_lat": -55.43
+    },
+    {
+      "idx": 530,
+      "id": "300234065580270",
+      "start_date": "2019-01-14",
+      "end_date": "2023-12-31",
+      "cum_east_deg": 521.2,
+      "pts": 1810,
+      "mean_lat": -54.81
+    },
+    {
+      "idx": 489,
+      "id": "300234065334790",
+      "start_date": "2019-01-01",
+      "end_date": "2022-11-22",
+      "cum_east_deg": 518.4,
+      "pts": 1422,
+      "mean_lat": -52.77
+    },
+    {
+      "idx": 532,
+      "id": "300234065582690",
+      "start_date": "2019-02-25",
+      "end_date": "2022-08-16",
+      "cum_east_deg": 495.7,
+      "pts": 1269,
+      "mean_lat": -55.8
+    },
+    {
+      "idx": 145,
+      "id": "300234063473660",
+      "start_date": "2019-01-01",
+      "end_date": "2022-11-22",
+      "cum_east_deg": 475.4,
+      "pts": 1422,
+      "mean_lat": -53.34
+    },
+    {
+      "idx": 922,
+      "id": "300234067171780",
+      "start_date": "2020-01-04",
+      "end_date": "2023-12-31",
+      "cum_east_deg": 445.6,
+      "pts": 1455,
+      "mean_lat": -51.48
+    }
+  ],
+  "full_360_buoys_count": 12,
+  "half_180_buoys_count": 52
+}
