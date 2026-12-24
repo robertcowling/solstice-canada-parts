@@ -15,7 +15,7 @@ def sun(h): s = ephem.Sun(); o = ephem.Date(dt.datetime(2026, 12, 31) + dt.timed
 def noises():
     r = np.random.default_rng(2112)
     def n(sy, sx, lo=4.): q = r.standard_normal((1024, 1024)).astype(np.float32); a = gaussian_filter(q, (sy, sx), mode="wrap") - .85 * gaussian_filter(q, (sy * lo, sx * lo), mode="wrap"); return (a / a.std()).astype(np.float32)
-    return n(19, 6, 3.6), n(5, 1.5, 4.2), n(2.3, .7)
+    return n(8, 15, 3.6), n(2.4, 4.4, 4.2), n(1.1, 1.9)
 def sky(w, h):
     y = np.linspace(0, 1, h, dtype=np.float32)[:, None, None]; s = np.ones((h, w, 1), np.float32) * (A(*BG) * (1 - y) + A(30, 20, 46) * y); r = np.random.default_rng(11); n = 900
     for x, yy, b in zip(r.integers(0, w, n), r.integers(0, h, n), r.random(n) ** 3 * 150): s[yy, x] += b
@@ -33,13 +33,14 @@ def earth(t, lon0, lat0, R, hours, CY=1000, on=None):
         a = cv2.remap(L[n], mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP).astype(f); b = cv2.remap(hi(n), qx, qy, cv2.INTER_CUBIC if lv == 0 else cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).astype(f); mm = m if a.ndim == 2 else m[..., None]; return a * (1 - mm) + b * mm
     day, land, coast, li, gl = q("day"), q("land")[..., None] / 255, q("coast")[..., None] / 255, q("lights")[..., None] / 255, q("glow")[..., None] / 255
     shd = 1 + .75 * ((cv2.remap(hi("shade"), qx, qy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).astype(f) - 128) / 127 * m)[..., None]; lum = (day @ A(.3, .59, .11))[..., None] / 255
+    ice = S01(-lat, 60, 63).astype(f)[..., None]; day = day * (1 - ice) + (A(150, 172, 214) + (lum ** 2) * A(66, 58, 34)) * ice
     sla, slo = sun(hours); la = np.radians(lat); alt = np.degrees(np.arcsin(np.clip(np.sin(la) * math.sin(r(sla)) + np.cos(la) * math.cos(r(sla)) * np.cos(np.radians(lon - slo)), -1, 1))).astype(f)
     s_, m_, f_ = cached("noise", noises); nz = 15 * R / 1100 if R < 1700 else 15 * 1700 / 1100; nx, ny = (((lon + 60 + 540) % 360 - 180) * np.cos(la) * nz).astype(f), (-lat * nz).astype(f); T = lambda n, a, b: cv2.remap(n, np.mod(nx + a + 512, 1024).astype(f), np.mod(ny + b + 512, 1024).astype(f), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
     hg = T(s_, -t * 2.2, t * 1.5) * .62 + T(m_, -t * 6, -t * 3.2) * .42 + T(f_, t * 4.2, -t * 5) * .22; gy, gx = np.gradient(hg); a, b = -gx * .55, -gy * .55; c = 1 / np.sqrt(a * a + b * b + 1); a, b = a * c, b * c
     d1, d2 = np.clip(a * -.25 + b * .31 + c * .918, 0, 1), np.clip(a * .26 - b * .22 + c * .94, 0, 1); vis = np.clip(Z * 3 - .6, 0, 1).astype(f); sd = S01(alt, -.65, 1.95); tw = np.exp(-((alt + .3) / 1.8) ** 2); dusk = (S01(alt, -15, -.6) ** 2)
     xp = [-16, -9, -4, -1.6, -.3, .6, 2, 5]; sea = np.stack([np.interp(alt, xp, v).astype(f) for v in ([24, 34, 78, 140, 206, 196, 120, 88], [24, 32, 50, 78, 128, 146, 134, 128], [56, 68, 96, 112, 122, 140, 170, 184])], -1)
     sea += .8 * (((d2 ** 9) * (.30 + .7 * sd))[..., None] * A(20, 28, 54) + ((d1 ** 14) * (.16 + .5 * sd + .4 * tw + .5 * dusk))[..., None] * A(62, 42, 60) + ((d1 ** 46) * (.10 + .4 * sd + .75 * tw + .5 * dusk))[..., None] * A(170, 104, 96) + ((d1 ** 135) * (.06 + .25 * sd + .95 * tw + .5 * dusk))[..., None] * A(236, 184, 150)) * vis[..., None]
-    df = S01(alt, -5, 3)[..., None]; night = (A(46, 42, 78) + A(60, 58, 96) * lum) * (.55 + .5 * lum) * shd + dusk[..., None] * A(86, 44, 52) * shd; ld = night * (1 - df) + day * (.95 * shd) * df; amber = gl * A(230, 140, 80) + li * A(255, 226, 184) * 1.15; ld += amber * .34 * (1 - df)
+    df = S01(alt, -5, 3)[..., None]; night = (A(46, 42, 78) + A(60, 58, 96) * lum) * (.55 + .5 * lum) * shd + dusk[..., None] * A(86, 44, 52) * shd; ld = np.exp(-((alt - 1.5) / 3.) ** 2)[..., None] * ice * A(70, 4, -14) + night * (1 - df) + day * (.95 * shd) * df; amber = gl * A(230, 140, 80) + li * A(255, 226, 184) * 1.15; ld += amber * .34 * (1 - df)
     rgb = sea * (1 - land) + ld * land; ck = coast * .50; rgb = rgb * (1 - ck) + (A(142, 136, 184) * (1 - df) + A(230, 190, 170) * df) * ck
     if on is not None:
         zi = cv2.remap(D["zone"], hx, hy, cv2.INTER_NEAREST, borderMode=cv2.BORDER_CONSTANT, borderValue=0); hd, wd = D["dist"].shape; di = cv2.remap(D["dist"], (hx + .5) * wd / wh - .5, (hy + .5) * hd / hh - .5, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
@@ -48,7 +49,7 @@ def earth(t, lon0, lat0, R, hours, CY=1000, on=None):
             q_ = zi == k_
             if q_.any(): o, e = on(k_, di[q_]); so[q_], sf[q_] = o, e; col[q_] = BAND[k_]
         so, sf, col = (cv2.GaussianBlur(v, (0, 0), 1.0 * SS) for v in (so, sf, col)); so, sf = so[..., None], sf[..., None]
-        tgt = col * (.30 + .74 * np.minimum(lum, .9) ** .75) * (1 + (shd - 1) * 1.15) + amber * .75; k_ = np.clip(so * land * .95, 0, 1); rgb = rgb * (1 - k_) + tgt * k_; rgb += sf * land * (col * .55 + 60); rgb += coast * so * col * .42
+        tgt = col * (.40 + .74 * np.minimum(lum, .9) ** .75) * (1 + (shd - 1) * 1.15) + amber * .75; k_ = np.clip(so * land * .95, 0, 1); rgb = rgb * (1 - k_) + tgt * k_; rgb += sf * land * (col * .55 + 60); rgb += coast * so * col * .42
         g = 6; sm = cv2.resize(col * so * land * (1 + 1.3 * sf), (w // g, h // g), interpolation=cv2.INTER_AREA); gls = [cv2.resize(cv2.GaussianBlur(sm, (0, 0), s), (w, h)) for s in (7, 24)]                      # the lit land glows on the sea around it, and the ripples catch it
         rgb += (1 - land) * vis[..., None] * (gls[0] * .26 + gls[1] * .34 + (gls[0] + gls[1]) * ((d1 ** 46) * .75 + (d1 ** 135) * .8)[..., None])
     rgb *= (.70 + .30 * np.sqrt(Z.astype(f)))[..., None]; lit = S01(alt, -9, 3)[..., None]; warm = np.exp(-((alt + 3) / 4.5) ** 2)[..., None]; air = lit * A(120, 148, 220) + (1 - lit) * A(98, 80, 164) + warm * A(120, 40, 10); px = ((rho - 1) * R).astype(f)[..., None]
