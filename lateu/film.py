@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw, ImageFont
 import globe as G
 HERE, W, H, FPS, f, A = G.HERE, G.W, G.H, 30, np.float32, G.A
 M = json.load(open(f"{HERE}/data/marks.json")); WORDS = json.load(open(f"{HERE}/data/words.json", encoding="utf-8")); FA = json.load(open(f"{HERE}/data/facts.json")); C = FA["cities"]; SL = FA["slide_deg_west"]
-END = M["nobody_end"] + .55; GOLD, PAPER, COLD, WARM = (255, 214, 140), (255, 250, 242), (176, 208, 255), (255, 178, 120); ICE = (14, 38, 84); NY = (40.713, -74.006)
+END = M["nobody"] + .3; GOLD, PAPER, COLD, WARM = (255, 214, 140), (255, 250, 242), (176, 208, 255), (255, 178, 120); ICE = (14, 38, 84); NY = (40.713, -74.006)
 def word(w, after=0.): return next(a for a, b, x in WORDS if x.lower().startswith(w) and a >= after)
 def ez(x, a=0., b=1.): x = min(max((x - a) / (b - a), 0), 1); return x * x * x * (x * (6 * x - 15) + 10)
 def win(t, a, b, i=.3, o=.3): return ez(t, a, a + i) * (1 - ez(t, b - o, b))
@@ -62,7 +62,7 @@ def phrases():
         if re.search(r"[.?!,]$", w) and (len(cur) > 1 or w[-1] != ",") or len(cur) >= 4 and left(b) >= (2 if len(" ".join(x[2] for x in cur)) > 24 else 3) and (len(cur) >= 5 or len(" ".join(x[2] for x in cur)) > 24): o.append(cur); cur = []
     if cur: o.append(cur)
     return [(p[0][0], (o[i + 1][0][0] if i + 1 < len(o) else p[-1][1] + .5), p[-1][1], " ".join(w for _, _, w in p)) for i, p in enumerate(o)]
-PH = phrases(); QUIET = [(0, M["hook_end"] + .2), (M["send"] - .1, M["send_end"] + .3), (M["same"] - .1, M["same_end"] + .1), (M["nobody"] - .1, M["nobody_end"] + .1), (M["url"] - .2, 99)]
+PH = phrases(); QUIET = [(0, M["hook_end"] + .2), (M["send"] - .1, M["send_end"] + .3), (M["same"] - .1, M["same_end"] + .1), (M["nobody"] - .1, 99), (M["url"] - .2, 99)]
 def caption(im, t, y=1470):
     for a, n, e, s in PH:
         b = min(n, e + .5)
@@ -94,7 +94,7 @@ OPEN = [(0, 45, -70, .98, 1290, 0), (CUT, 44, -74.5, .78, 1300, 0)]
 T_BAR, T_10, T_15, T_20 = word("barcelona"), word("ten", M["paris"]), word("fifteen"), word("twenty")
 CAM = [(CUT, 46, -34, 1.62, 1140, 0), (GO, 46.5, -36, 1.58, 1140, 0), (LAND, 48, -76, 1.10, 1150, 5), (M["slid_end"] - .9, 48, -78, 1.02, 1150, 6), (M["us"] + .75, 41.6, -87.2, .56, 1130, 14), (M["us_end"], 41.8, -86.4, .53, 1130, 14),
        (word("deep"), 47.6, -85.2, .56, 1120, 14), (T_10 + .3, 48, -85, .53, 1120, 14), (M["london"] + .7, 50.6, -86.6, .55, 1120, 14), (T_15 + .4, 51, -86.7, .53, 1120, 14), (word("hudson"), 55.6, -88.4, .56, 1120, 13), (T_20 + .3, 56, -88.6, .54, 1120, 13),
-       (M["edinburgh_end"] + 1.0, 50.2, -80, 1.0, 1130, 4), (BACK, 50.2, -79, .98, 1130, 4), (HOME_T, 50.2, 6.8, .98, 1130, 4), (M["warm_end"], 50.4, 6.4, .90, 1130, 5), (M["same_end"], 50.4, 5.8, .90, 1130, 5), (M["wind"] + 1.4, 50, -16, 1.02, 1130, 4), (M["wind_end"], 50.5, -11, .98, 1130, 4), (M["send_end"], 51, -3, .92, 1130, 4), (M["nobody"] + .9, 52, -2, 1.95, 1120, 0), (END + .3, 52, 3, 1.88, 1120, 0)]
+       (M["edinburgh_end"] + 1.0, 50.2, -80, 1.0, 1130, 4), (BACK, 50.2, -79, .98, 1130, 4), (HOME_T, 50.2, 6.8, .98, 1130, 4), (M["warm_end"], 50.4, 6.4, .90, 1130, 5), (M["same_end"], 50.4, 5.8, .90, 1130, 5), (M["wind"] + 1.4, 50, -16, 1.02, 1130, 4), (M["wind_end"], 50.5, -11, .98, 1130, 4), (M["send_end"], 51, -3, .92, 1130, 4), (END + .3, 51.5, 2, 1.55, 1125, 0)]
 def hold(keys, t):
     """Eased from key to key, so the picture rests at each city."""
     for a, b in zip(keys, keys[1:]):
@@ -157,7 +157,6 @@ def scene(t):
     if a > .01: wind(im, cam, t, -44, 14, 39, 59, WARM, a * .85)
     title(im, (("Wind off a", PAPER), ("warm ocean.", WARM)), win(t, M["wind"], M["send"] - .05, .3), y=290, size=118, step=114)
     title(im, (("Send this to", PAPER), ("whoever's", PAPER), ("always cold.", GOLD)), win(t, M["send"] - .05, M["send_end"] + .4, .25), y=250, size=118, step=114)
-    title(im, (("Nobody else", PAPER), ("gets your sky.", GOLD)), ez(t, M["nobody"] - .05, M["nobody"] + .3), y=270, size=118, step=114)
     return im
 def cover():
     cam = G.Cam(47, -76, 1.22, 42, 1230, 0); im = G.earth(3., cam, -SL, 0, 0, outline=1.); x, y, _ = cam.project(C["Rome"]["home"][0], C["Rome"]["home"][1] - SL); dot(im, x, y, 13, GOLD, 1); text(im, (x + 32, y - 32), "Rome", 70, GOLD, 1, "l", sh=1.); x, y, _ = cam.project(*NY); dot(im, x, y, 13, COLD, 1); text(im, (x + 32, y + 40), "New York", 60, COLD, 1, "l", sh=1.); title(im, (("Rome is", PAPER), ("further north", GOLD), ("than New York.", PAPER)), 1, 290, 128, 122, 1.); brand(im); return np.clip(im, 0, 255).astype(np.uint8)
