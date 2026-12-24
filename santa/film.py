@@ -57,12 +57,12 @@ def title(im, L, a, y=300, size=112, step=112):
 # ---------- the journey: u runs 0 to 6, one a leg
 def leg(kind, u): k = min(int(u), 5); p = np.array(LEGS[k][kind]); q = (u - k) * (len(p) - 1); i = min(int(q), len(p) - 2); a, b = G.vec(*p[i]), G.vec(*p[i + 1]); v = a + (b - a) * (q - i); la, lo = G.ll(v / np.linalg.norm(v)); return float(la), float(lo)
 def hour(u): return float(np.interp(u, range(7), [s[3] for s in STOPS]))
-T_D, T_MID, T_S = word("dubai"), word("midnight", M["desert"]), word("so", M["atlantic"])
-FLY = [(0, 5.11), (M["why"], 5.19), (M["plan"], 5.19), (M["start"] - .35, 0), (M["start"] + 1.2, 0), (M["storms"] - .2, .75), (word("zealand"), 1.), (M["storms_end"] - .3, 1.72), (M["storms_end"] + .15, 2.0), (T_D, 3.9), (T_D + .7, 4.02), (T_MID - .1, 4.93), (T_MID + .6, 5.), (T_S + .1, 5.03), (M["atlantic_end"], 5.45), (word("angel"), 5.95), (word("falls", M["falls"]), 6.), (END + 1, 6.)]
+T_D, T_MID, T_S = M["desert"] - .1, word("midnight", M["desert"]), word("so", M["atlantic"])
+FLY = [(0, 5.11), (M["why"], 5.19), (M["plan"], 5.19), (M["start"] - .35, 0), (M["start"] + 1.2, 0), (M["storms"] - .2, .75), (word("zealand"), 1.), (M["storms_end"] - .3, 1.72), (M["storms_end"] + .1, 2.0), (M["storms_end"] + .8, 3.0), (T_D, 3.97), (T_D + .3, 4.03), (T_MID - .1, 4.93), (T_MID + .6, 5.), (T_S + .1, 5.03), (M["atlantic_end"], 5.45), (word("angel"), 5.95), (word("falls", M["falls"]), 6.), (END + 1, 6.)]
 def santa(t): return float(np.clip(np.interp(t, np.linspace(t - .35, t + .35, 15), [np.interp(x, *zip(*FLY)) for x in np.linspace(t - .35, t + .35, 15)]) * 0 + np.mean([np.interp(x, *zip(*FLY)) for x in np.linspace(t - .28, t + .28, 15)]), 0, 5.9999)) if not (M["plan"] - .3 < t < M["start"] + .35) else float(np.interp(t, *zip(*FLY)))
 #      t, lat, lon (running on westwards), distance, screen y of the middle, tilt
 CAM = [(0, 50.6, -9.5, .37, 1150, 17), (M["hook_end"], 49.0, -13.5, .47, 1130, 17), (M["why"] + 1.6, 42, -32, 1.75, 1050, 6), (M["why_end"], 40, -52, 1.82, 1050, 4), (M["plan"] + 1.1, 30, -62, 1.90, 1050, 1), (M["plan"] + 2.3, 18, -112, 1.85, 1050, 0), (M["plan_end"], 8, -150, 1.55, 1050, 0), (M["start"] + .5, 0, -160, 1.05, 1060, 6), (M["start_end"], -21, -174, 1.05, 1060, 6), (word("zealand"), -29, -192, 1.12, 1060, 4),
-       (word("thunder"), -8, -205, 1.12, 1060, 4), (M["storms_end"] + .1, 8, -232, 1.15, 1060, 4), (T_D - .1, 21, -302, 1.15, 1060, 5), (word("south", M["desert"]), 25, -310, .95, 1060, 8), (word("jet", M["desert"]), 36, -334, .92, 1080, 10), (T_MID, 48, -355, .78, 1110, 14), (M["atlantic"] + .6, 45, -366, .88, 1100, 12), (word("rough"), 36, -391, 1.12, 1060, 6), (M["atlantic_end"], 30, -396, 1.12, 1060, 4), (word("angel"), 13, -416, .92, 1080, 8), (M["falls2_end"], 11, -418, .80, 1090, 10), (M["send"] + 1.3, 28, -404, 1.85, 1080, 0), (END + .5, 29, -400, 1.85, 1080, 0)]
+       (word("thunder"), -8, -205, 1.12, 1060, 4), (M["storms_end"] + .1, 6, -236, 1.15, 1060, 4), (M["storms_end"] + .85, -2, -262, 1.2, 1060, 3), (T_D, 0, -307, 1.2, 1060, 4), (T_D + .6, 0, -320, 1.15, 1060, 5), (word("jet", M["desert"]) + .15, 2, -341, 1.1, 1060, 6), (word("with", M["desert"]), 24, -352, 1., 1060, 9), (T_MID, 48, -355, .78, 1110, 14), (M["atlantic"] + .6, 45, -366, .88, 1100, 12), (word("rough"), 36, -391, 1.12, 1060, 6), (M["atlantic_end"], 30, -396, 1.12, 1060, 4), (word("angel"), 13, -416, .92, 1080, 8), (M["falls2_end"], 11, -418, .80, 1090, 10), (M["send"] + 1.3, 28, -404, 1.85, 1080, 0), (END + .5, 29, -400, 1.85, 1080, 0)]
 def curve(cam, kind, u0, u1, up=.016):
     n = max(int((u1 - u0) * 170), 4); p = np.array([leg(kind, min(u, 5.9999)) for u in np.linspace(u0, u1, n)]); x, y, v = cam.many(p[:, 0], p[:, 1], up); return np.stack([x, y], 1), v.astype(float)
 def dashed(cam, k, a, col=GREY, w=4.4, u1=1.):
@@ -73,8 +73,8 @@ def gust(im, cam, t, u, a):
     for i in range(34): o, ph, l = r.uniform(-120, 120), r.random(), r.uniform(70, 170); q = (ph + t * 1.5) % 1; c = np.array((x, y)) - d * 340 + d * 520 * q + n * o; p = np.linspace(0, 1, 8)[:, None]; L.append((c + d * l * p, np.sin(np.pi * p[:, 0]) * math.sin(math.pi * q) * a, 3.2, (236, 246, 255)))
     strokes(im, L, 6)
 # name, u it is reached, time on, time off, side, dx, dy
-GM = {0: "10:00 GMT", 1: "11:00 GMT", 2: "16:00 GMT", 3: "18:30 GMT", 4: "20:00 GMT", 5: "Midnight GMT", 6: "04:00 GMT"}; NAME = ["Kiritimati", "Auckland", "Manila", "Colombo", "Dubai", "Britain", "Angel Falls"]
-LAB = [(0, M["start"] - .1, M["storms"] + .1, 0, -128), (1, M["start_end"] - .1, M["storms"] + 2.2, 60, 78), (2, word("thunder"), T_D - .5, 0, -100), (3, M["storms_end"] - .5, T_D + .1, 30, 74), (4, M["storms_end"] + .75, T_D + 2.7, 120, 84), (5, word("with", M["desert"]) - .2, word("straight") + .2, 190, -100), (6, M["falls"] + .3, M["send"] + .1, 160, 70)]
+GM = {0: "10:00 GMT", 1: "11:00 GMT", 2: "16:00 GMT", 3: "17:00 GMT", 4: "20:00 GMT", 5: "Midnight GMT", 6: "04:00 GMT"}; NAME = ["Kiritimati", "Auckland", "Manila", "Christmas Island", "Seychelles", "Britain", "Angel Falls"]
+LAB = [(0, M["start"] - .1, M["storms"] + .1, 0, -128), (1, M["start_end"] - .1, M["storms"] + 2.2, 60, 78), (2, word("thunder"), M["storms_end"] + 1.1, 0, -100), (3, M["storms_end"] - .2, T_D + .5, 30, 74), (4, M["storms_end"] + .8, word("with", M["desert"]) - .1, 60, 84), (5, word("with", M["desert"]) - .2, word("straight") + .2, 190, -100), (6, M["falls"] + .3, M["send"] + .1, 160, 70)]
 def scene(t):
     lat, lon, dist, cy, tilt = path(CAM, t); cam = G.Cam(lat, lon, dist, 42, cy, tilt); cam.lon = lon; u = santa(t); hr = 25.5 if t < M["plan"] + .3 else hour(u) if t > M["start"] - .35 else 10 + 15.5 * (1 - ez(t, M["plan"] + .3, M["start"] - .3)); hr = 25.5 if T_MID + .3 < t < T_S else hr; hr = max(hr, 25.5) if t >= T_S else hr
     if T_MID < t <= T_MID + .3: hr = 24 + 1.5 * (t - T_MID) / .3
@@ -88,7 +88,7 @@ def scene(t):
         for u0, u1 in ((5, 5 + .999 * e5), (0, 2 * e0)):
             if u1 - u0 > .01: p, v = curve(cam, "gold", u0, u1); strokes(im, [(p, v * q, 8, GOLD)], 10, solid=True)
     if t >= M["start"] - .1:
-        k = int(u); full = ez(t, M["send"] - .2, M["send"] + 1.); g = [dashed(cam, j, .8 * (1 if j == k or full > .5 else .45)) for j in range(6) if j <= k or full > 0]
+        k = int(u); full = ez(t, M["send"] - .2, M["send"] + 1.); g = [dashed(cam, j, .8 * (1 if j == k or full > .5 else .45)) for j in range(6) if j in (0, 1, 5) and (j <= k or full > 0)]
         if t > M["storms"] - .2 or full: strokes(im, g, 0, solid=True)
         p, v = curve(cam, "gold", 0, max(u, .01)); strokes(im, [(p, v, 8, GOLD)], 10, solid=True)
         if u < 5.98: p, v = curve(cam, "gold", u, min(k + 1, 5.999)); strokes(im, [(p, v * .55 * ez(t, M["start"], M["start"] + .5), 4, GOLD)], 0, solid=True)
@@ -109,8 +109,8 @@ def scene(t):
     title(im, (("Britain, Santa's", PAPER), ("facing a 100 mph", ICEB), ("headwind tonight.", PAPER)), hook, size=102)
     a = win(t, M["why"] + .9, M["plan"] - .05); text(im, (W / 2, 318), "Santa flies west", 92, GOLD, a, face="Gloock-Regular"); a *= ez(t, word("jet") - .1, word("jet") + .3); text(im, (W / 2, 420), "The jet stream blows east", 76, ICEB, a, face="Gloock-Regular")
     title(im, (("Santa's smoothest route", PAPER), ("round tonight's wind", GOLD)), win(t, M["plan"] - .02, M["start"] + .0), y=310, size=84, step=100)
-    a = win(t, word("swings") - .3, M["storms_end"] + .7); text(im, (W / 2, 318), "Thunderstorm risk", 88, ROSE, a, face="Gloock-Regular")
-    a = win(t, T_D + .2, word("with", M["desert"]) - .1); text(im, (W / 2, 318), "Round the jet stream", 88, ICEB, a, face="Gloock-Regular"); a = win(t, word("with", M["desert"]) - .1, M["atlantic"] + .2, .2); text(im, (W / 2, 318), "Merry Christmas, Britain", 82, GOLD, a, face="Gloock-Regular")
+    a = win(t, word("swings") - .3, M["storms_end"] + .5); text(im, (W / 2, 318), "Thunderstorm risk", 88, ROSE, a, face="Gloock-Regular")
+    a = win(t, T_D - .1, word("with", M["desert"]) - .1); text(im, (W / 2, 318), "Round the jet stream", 88, ICEB, a, face="Gloock-Regular"); a = win(t, word("with", M["desert"]) - .1, M["atlantic"] + .2, .2); text(im, (W / 2, 318), "Merry Christmas, Britain", 82, GOLD, a, face="Gloock-Regular")
     a = win(t, M["falls"] + .5, M["send"]); text(im, (W / 2, 318), "Angel Falls, Venezuela", 86, PAPER, a, face="Gloock-Regular")
     title(im, (("Send this to someone", PAPER), ("waiting up for him.", GOLD)), win(t, M["send"] - .05, 99, .25), y=306, size=96, step=110)
     a = win(t, M["why"] + .5, M["send"] - .1); text(im, (W / 2, 1610), "ECMWF forecast, 24 to 25 December: wind at about 34,000 ft", 25, PAPER, a * .8, sh=.7)
