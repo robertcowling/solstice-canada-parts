@@ -112,10 +112,10 @@ def head(im, t):
 def hook(im, al, y=0):
     L = Lay(); L.text((540, 318 + y), "South East Asia", GL, 134); L.text((540, 442 + y), "gets New Year in", GL, 104); L.text((540, 562 + y), "the wrong order", GL, 126, GOLD); L.put(im, al, 13)
 def caps(im, t):
-    Q = cached("caps", lambda: [(s, *K[n][i]) for n, ph in script.LINES for i, s in enumerate(ph)])
+    Q = cached("caps", lambda: [(s, *K[n][i]) for n, ph in script.LINES if n != "hook" for i, s in enumerate(ph)])
     for i, (s, p, q) in enumerate(Q):
         e = min(q + .45, Q[i + 1][1] - .06) if i + 1 < len(Q) else q + .6
-        if p - .08 <= t < e and t < END: L = Lay(); L.text((540, 1566), s, IB, 46 if F(IB, 46).getlength(s) < 880 else 41); L.put(im, 1 if i == 0 else ss(t, p - .08, p + .08))
+        if p - .08 <= t < e and t < END: L = Lay(); L.text((540, 1566), s, IB, 46 if F(IB, 46).getlength(s) < 880 else 41); L.put(im, ss(t, p - .08, p + .08))
 def beacon(im, xy, t):                                                                                      # a tiny place needs a light of its own: a warm glow and slow rings on the sea
     g = np.zeros((H, W, 3), np.float32); Y, X = cached("yx", lambda: np.mgrid[0:H, 0:W].astype(np.float32)); hit = 0
     for k, la, lo, q in ((1, -8.56, 125.57, z("first", d=.6)), (2, 1.3, 103.82, z("two", d=.5))):
@@ -133,10 +133,10 @@ def globe(t):
     return im, xy
 NEAR = ((1.31, 104.011), (1.191, 104.014))
 LIT = lambda t: [(30, 5, 1 - ss(t, a("old", 1, -.2), a("old", 1, .7))), (t - JUMP, .55, 1.)]
-def shade(im, k): y = np.arange(H, dtype=np.float32); s = (np.maximum(np.clip((640 - y) / 420, 0, 1) * .72, np.clip((y - 1430) / 260, 0, 1) * .66) * k)[:, None, None]; q = np.asarray(im.convert("RGB"), np.float32); return Image.fromarray((q * (1 - s) + np.array(E.BG, np.float32) * s).astype(np.uint8)).convert("RGBA")
+def shade(im, k, low=None): y = np.arange(H, dtype=np.float32); s = (np.maximum(np.clip((640 - y) / 420, 0, 1) * .72 * k, np.clip((y - 1430) / 260, 0, 1) * .66 * (k if low is None else low)))[:, None, None]; q = np.asarray(im.convert("RGB"), np.float32); return Image.fromarray((q * (1 - s) + np.array(E.BG, np.float32) * s).astype(np.uint8)).convert("RGBA")
 def scene(t):
     v = ss(t, IN + .1, IN + .6) * (1 - ss(t, OUT, OUT + .5)); g = s = None                                  # the strait dissolves in and out: no diving
-    if v < .999: g, xy = globe(t); g = shade(g, max(ss(rad_(t), 760, 1100), .95 * (1 - ss(t, SWEEP - .5, SWEEP + .3)))); east(g, xy, t); labels(g, xy, t); three(g, xy, t); times(g, xy, t)
+    if v < .999: g, xy = globe(t); g = shade(g, max(ss(rad_(t), 760, 1100), .95 * (1 - ss(t, SWEEP - .5, SWEEP + .3))), ss(rad_(t), 760, 1100) * ss(t, DRAIN, DRAIN + .6)); east(g, xy, t); labels(g, xy, t); three(g, xy, t); times(g, xy, t)
     if v > .001: u = (t - IN) / (OUT - IN); s, xs = ST.strait(t, 103.90 - .015 * u, 1.215 + .02 * u, .90 - .13 * u, LIT(t), 1100); s = shade(s, 1); gap(s, xs, t); labels(s, xs, t, 1)
     return g if s is None else s if g is None else Image.blend(g, s, v)
 def frame(t):
