@@ -1,12 +1,16 @@
-"""render_antarctic.py: "Drop a Bottle Here. It Never Hits Land."
-The Only Unbroken Loop on Earth — Antarctic Circumpolar Current (ACC).
-1,496 real NOAA Global Drifter Program Southern Ocean buoys (2019-2023)
-+ 1,132 Northern Hemisphere comparison buoys (2022) on the Warm Sector
-Obsidian Plum & Copper-Ice 3D perspective Earth engine.
+"""render_antarctic_v5.py: Museum-grade v5 luxury edition of
+"Drop a Bottle Here. It Never Hits Land." (Antarctic Circumpolar Current).
 
-Dual mode:
-  py marketing/instagram/antarctic-loop/render_antarctic.py --check-only
-  python eq/render_shard.py --part i n out_dir   (20 free GitHub runners)
+Upgrades over v4:
+1. 3-tier REAL NOAA speed palette (sapphire eddies -> cerulean-ice ACC -> molten amber-gold jets)
+   across BOTH the 1,496 anti-aliased buoy tracks AND the 190 live gliding comet tracers!
+2. Observatory-grade Antarctica: sculpted slate-pearl relief (pole-pinch-free), moonlit inner
+   ice-shelf rim glow, delicate polar graticules (60°S / 70°S / 80°S), subtle 90°S crosshair tick!
+3. Animated rotating clockwise circulation arcs sweeping gently along the Southern Ocean halo (P2).
+4. Precision Drake Passage serif caliper bracket + glowing golden funnel glow through 500-mi gap (P4).
+5. Time-graded Hero Buoy 300234065259010 ribbon (rose-copper 2019 -> molten gold 2021 -> champagne 2023)
+   so Lap 1 and Lap 2 visually separate — plus live year milestones (2019, 2021, 2022, 360° lap, 2023)!
+6. Elevated North Atlantic contrast beat: glowing amber coastlines + subtle clockwise gyre-block arc.
 """
 import json
 import math
@@ -61,7 +65,6 @@ SHIFT = 4
 
 f32 = np.float32
 
-# Signature Warm Sector Obsidian Plum & Copper-Ice Palette (from globe-reel-style skill)
 BG_INK = (18, 15, 29)
 PAPER = (246, 242, 235)
 STONE = (206, 200, 214)
@@ -73,31 +76,29 @@ ROSE_BRIGHT = (244, 156, 134)
 ICE = (158, 210, 255)
 ICE_CORE = (214, 236, 255)
 
-# Verified hero NOAA buoy (idx=470, ID 300234065259010, 531.6 deg east, 47,374 km, 4.4 yrs!)
 HERO_IDX = 470
+# Real verified day indices along Hero Buoy 300234065259010 (Aug 2019 -> Dec 2023)
+HERO_MILESTONES = [
+    (0,    "2019",    (226, 128, 108)),
+    (505,  "2021",    (244, 186, 116)),
+    (870,  "2022",    (248, 214, 148)),
+    (1106, "360° lap",(255, 236, 188)),
+    (1571, "2023",    (255, 244, 220)),
+]
 
-# Dramatic South-Pole-up camera path — zero dead frames, lifted cleanly for stats!
-# Each key: (t, center_lat, center_lon, dist, fov, scy)
-# Voice-locked to exact Sulafat take1.wav (63.90s raw -> 66.00s mastered film!)
-# P1:  0.08 ->  4.82  "Drop a bottle in this ocean — and it never has to hit land again."
-# P2:  5.22 -> 18.02  "Nearly 1,500 real satellite-tracked buoys... clockwise unbroken ring..."
-# P3: 18.42 -> 27.88  "Only current on Earth... >100x all rivers combined."
-# P4: 28.32 -> 36.98  "Drake Passage: 500 miles between South America & Antarctica."
-# P5: 37.42 -> 48.32  "This single real buoy rode it 4+ yrs, 1.5 laps, 29,400 mi..."
-# P6: 48.76 -> 57.58  "Everywhere else, continents break the flow... Send this..."
-# P7: 58.55 -> 63.91  "Every sunrise, storm, and season — warmsector.com."
+# Exact voice-locked camera keyframes (locked to take1.wav!)
 CAM_KEYS = [
-    (0.00, -82.0,  -45.0, 2.28, 36.0, 1085),  # Cover/Hook + Drop here beacon!
-    (4.65, -83.0,  -22.0, 2.28, 36.0, 1070),  # Hold through hook line
-    (6.90, -84.0,   20.0, 2.40, 37.5,  862),  # Lift cleanly for 1,496 buoys + clockwise ring!
-    (17.80,-84.0,   92.0, 2.40, 37.5,  862),  # Hold lifted through full P2 ring reveal!
-    (19.60,-82.0,  112.0, 2.40, 37.5,  862),  # Hold lifted through 173 Sv / 100+ rivers payoff!
+    (0.00, -82.0,  -45.0, 2.28, 36.0, 1085),
+    (4.65, -83.0,  -22.0, 2.28, 36.0, 1070),
+    (6.90, -84.0,   20.0, 2.40, 37.5,  862),
+    (17.80,-84.0,   92.0, 2.40, 37.5,  862),
+    (19.60,-82.0,  112.0, 2.40, 37.5,  862),
     (27.50,-80.0,  142.0, 2.40, 37.5,  862),
-    (30.00,-58.0,  -64.0, 1.56, 35.0,  980),  # Dramatic zoom into Drake Passage (500 mi gap!)
+    (30.00,-58.0,  -64.0, 1.56, 35.0,  980),
     (36.60,-58.5,  -60.0, 1.54, 35.0,  980),
-    (39.00,-83.0,  -18.0, 2.40, 37.5,  862),  # Pull back to watch REAL hero buoy 1.48 laps!
-    (47.90,-83.0,  102.0, 2.40, 37.5,  862),  # Hold lifted cleanly through 29,437 mi / 1.48 laps!
-    (50.80, 26.0,  -42.0, 2.40, 37.5,  862),  # Dramatic swing north: broken Atlantic gyres!
+    (39.00,-83.0,  -18.0, 2.40, 37.5,  862),
+    (47.90,-83.0,  102.0, 2.40, 37.5,  862),
+    (50.80, 26.0,  -42.0, 2.40, 37.5,  862),
     (58.80, 26.0,  -36.0, 2.42, 37.5,  862),
 ]
 
@@ -151,10 +152,7 @@ def ll_to_vec(lat_deg, lon_deg):
 
 def make_cam(center_lat, center_lon, dist, fov=36.0, screen_cy=1010.0):
     u = ll_to_vec(center_lat, center_lon)
-    # Keep screen-up stable near South Pole without pole-cross singularity!
     if center_lat < -70.0:
-        ref = np.array([1.0, 0.0, 0.0], dtype=np.float64)
-        # Rotate up smoothly with camera longitude so globe turns clockwise cleanly!
         ang = math.radians(center_lon)
         up_hint = np.array([math.cos(ang), math.sin(ang), 0.0], dtype=np.float64)
     else:
@@ -235,7 +233,14 @@ def draw_rich_line(ov, cx, cy, spans, fnt, alpha=1.0, shadow_alpha=235):
     ov.alpha_composite(st, (int(round(cx - tw / 2.0)), int(round(cy - ay))))
 
 
-class AntarcticWorld:
+def lerp_rgb(c0, c1, u):
+    u = min(max(u, 0.0), 1.0)
+    return (c0[0] + (c1[0] - c0[0]) * u,
+            c0[1] + (c1[1] - c0[1]) * u,
+            c0[2] + (c1[2] - c0[2]) * u)
+
+
+class AntarcticWorldV5:
     def __init__(self):
         self.facts = json.load(open(FACTS_PATH, encoding="utf-8"))
         tw, th = 4096, 2048
@@ -247,19 +252,19 @@ class AntarcticWorld:
         self.land = np.clip((self.elev + 10.0) / 30.0, 0.0, 1.0)
         coast_blur = cv2.GaussianBlur(self.land, (0, 0), 1.35)
         self.coast = np.clip((coast_blur - 0.14) * (1.0 - self.land) * 3.1, 0.0, 1.0)
+        # Soft inner moonlit ice-shelf rim inside Antarctica coastline!
+        inner_blur = cv2.GaussianBlur(self.land, (0, 0), 5.0)
+        self.inner_rim = np.clip((0.92 - inner_blur) * self.land * 2.2, 0.0, 1.0)
 
-        # Load ALL real NOAA Global Drifter Program buoy tracks!
         dr = np.load(DRIFT_PATH)
         raw_lat = dr["lat"].astype(np.float64)
         raw_lon = dr["lon"].astype(np.float64)
         raw_spd = dr["spd"].astype(np.float32)
-        starts = dr["start"]
-        ends = dr["end"]
-        is_south = dr["is_south"]
+        starts, ends, is_south = dr["start"], dr["end"], dr["is_south"]
 
-        # Subsample every 3rd daily point for silky fast background rendering (~300K pts -> 120K crisp segments!)
-        pts_la, pts_lo, pts_sp = [], [], []
-        seg_a, seg_b, seg_s, seg_fast, seg_bin = [], [], [], [], []
+        # 3-tier REAL speed bins tuned to NOAA percentiles (0: <0.25, 1: 0.25-0.46, 2: >=0.46 m/s golden jets!)
+        pts_la, pts_lo = [], []
+        seg_a, seg_b, seg_s, seg_tier, seg_bin = [], [], [], [], []
         for bi in range(len(starts)):
             a, b = int(starts[bi]), int(ends[bi])
             step = 3 if b - a > 90 else 2
@@ -271,12 +276,12 @@ class AntarcticWorld:
             off = len(pts_la)
             pts_la.extend(sl_la.tolist())
             pts_lo.extend(sl_lo.tolist())
-            pts_sp.extend(sl_sp.tolist())
             ia = np.arange(off, off + len(sl_la) - 1, dtype=np.int32)
             seg_a.append(ia)
             seg_b.append(ia + 1)
             seg_s.append(np.full(len(ia), bool(is_south[bi]), dtype=bool))
-            seg_fast.append(sl_sp[:-1] >= 0.40)
+            tier = np.where(sl_sp[:-1] >= 0.45, 2, np.where(sl_sp[:-1] >= 0.24, 1, 0)).astype(np.int8)
+            seg_tier.append(tier)
             seg_bin.append(np.full(len(ia), bi % 14, dtype=np.int8))
 
         self.pt_lat = np.array(pts_la, dtype=np.float64)
@@ -286,22 +291,20 @@ class AntarcticWorld:
         self.seg_a = np.concatenate(seg_a)
         self.seg_b = np.concatenate(seg_b)
         self.seg_s = np.concatenate(seg_s)
-        self.seg_fast = np.concatenate(seg_fast)
+        self.seg_tier = np.concatenate(seg_tier)
         self.seg_bin = np.concatenate(seg_bin)
-        # Drop any gap teleports (> ~10 deg chord)
         dv = np.linalg.norm(self.pt_vec[self.seg_a] - self.pt_vec[self.seg_b], axis=1)
         ok = dv < 0.18
-        self.seg_a, self.seg_b, self.seg_s, self.seg_fast, self.seg_bin = (
-            self.seg_a[ok], self.seg_b[ok], self.seg_s[ok], self.seg_fast[ok], self.seg_bin[ok]
+        self.seg_a, self.seg_b, self.seg_s, self.seg_tier, self.seg_bin = (
+            self.seg_a[ok], self.seg_b[ok], self.seg_s[ok], self.seg_tier[ok], self.seg_bin[ok]
         )
 
-        # Build 190 LIVE gliding comet tracers riding REAL buoy trajectories (140 South ACC, 50 North!)
+        # 190 live speed-matched comet tracers riding REAL NOAA buoys!
         rng = np.random.default_rng(2026)
         s_cands, n_cands = [], []
         for bi in range(len(starts)):
             a, b = int(starts[bi]), int(ends[bi])
-            n_p = b - a
-            if n_p < 60:
+            if b - a < 60:
                 continue
             mla = float(np.mean(raw_lat[a:b]))
             if is_south[bi] and -66.0 <= mla <= -40.0 and float(dr["cum_east"][bi]) > 35.0:
@@ -311,29 +314,30 @@ class AntarcticWorld:
         rng.shuffle(s_cands)
         rng.shuffle(n_cands)
         self.comets = []
-        for bi in s_cands[:150] + n_cands[:45]:
+        for bi in s_cands[:155] + n_cands[:45]:
             a, b = int(starts[bi]), int(ends[bi])
             st_sub = max(1, (b - a) // 160)
             la_c = np.radians(raw_lat[a:b:st_sub])
             lo_c = np.radians(raw_lon[a:b:st_sub])
+            sp_c = float(np.mean(raw_spd[a:b]))
             vc = np.stack([np.cos(la_c) * np.cos(lo_c), np.cos(la_c) * np.sin(lo_c), np.sin(la_c)], axis=-1)
             if len(vc) < 12 or np.max(np.linalg.norm(np.diff(vc, axis=0), axis=1)) > 0.16:
                 continue
             self.comets.append({
                 "vecs": vc,
                 "is_s": bool(is_south[bi]),
+                "is_jet": bool(sp_c >= 0.36),
                 "phase": float(rng.uniform(0.0, 1.0)),
-                "speed": float(rng.uniform(0.065, 0.130) * (1.28 if is_south[bi] else 0.72)),
-                "tail": float(rng.uniform(0.18, 0.30)),
+                "speed": float(rng.uniform(0.068, 0.135) * (1.28 if is_south[bi] else 0.72)),
+                "tail": float(rng.uniform(0.18, 0.31)),
                 "bright": float(rng.uniform(0.75, 1.05)),
             })
 
-        # Exact FULL-RESOLUTION hero NOAA buoy (idx=470, ID 300234065259010, 1.48 laps, 47,374 km!)
+        # Full-resolution Hero Buoy 300234065259010 (idx=470, 1,572 daily fixes!)
         ha, hb = int(starts[HERO_IDX]), int(ends[HERO_IDX])
         h_la = np.radians(raw_lat[ha:hb])
         h_lo = np.radians(raw_lon[ha:hb])
         self.hero_vecs = np.stack([np.cos(h_la) * np.cos(h_lo), np.cos(h_la) * np.sin(h_lo), np.sin(h_la)], axis=-1)
-        # Precompute cumulative km along hero track
         km = [0.0]
         for j in range(1, len(h_la)):
             dp = h_la[j] - h_la[j - 1]
@@ -342,17 +346,32 @@ class AntarcticWorld:
             km.append(km[-1] + 2.0 * 6371.0 * math.asin(min(1.0, math.sqrt(aa))))
         self.hero_km = np.array(km, dtype=np.float32)
 
-        # Drake Passage landmark endpoints (Cape Horn -> Antarctic Peninsula!)
+        # Delicate observatory polar graticule parallels (-60, -70, -80) & meridians
+        lons = np.linspace(-180.0, 180.0, 360)
+        lo_r = np.radians(lons)
+        self.grat_rings = []
+        for gl in (-60.0, -70.0, -80.0):
+            lr = math.radians(gl)
+            self.grat_rings.append((gl, np.stack([math.cos(lr) * np.cos(lo_r), math.cos(lr) * np.sin(lo_r), np.full_like(lo_r, math.sin(lr))], axis=-1)))
+        self.south_pole = ll_to_vec(-90.0, 0.0)[None, :]
+
+        # Subtle clockwise circulation flow-arc radius (-52 deg!)
+        self.flow_lat = math.radians(-52.5)
+
+        # Drake Passage endpoints & funnel curve
         self.cape_horn = ll_to_vec(-55.98, -67.27)[None, :]
         self.ant_pen = ll_to_vec(-63.30, -58.80)[None, :]
-        self.drake_mid = ll_to_vec(-59.50, -63.00)[None, :]
+        funnel_lons = np.linspace(-76.0, -48.0, 60)
+        fl_la = np.radians(-59.0 + 1.8 * np.sin((funnel_lons + 64.0) * 0.14))
+        fl_lo = np.radians(funnel_lons)
+        self.drake_funnel = np.stack([np.cos(fl_la) * np.cos(fl_lo), np.cos(fl_la) * np.sin(fl_lo), np.sin(fl_la)], axis=-1)
 
-        # Subtle stars & film grain
+        # Stars + subtle film grain
         g = np.random.default_rng(1980)
-        sv = g.normal(size=(5200, 3))
+        sv = g.normal(size=(5600, 3))
         sv /= np.linalg.norm(sv, axis=1)[:, None]
         self.stars_v = sv
-        self.stars_m = g.pareto(2.4, 5200) * 0.14 + 0.04
+        self.stars_m = g.pareto(2.4, 5600) * 0.14 + 0.04
         self.grain = (np.random.default_rng(2026).standard_normal((H, W)).astype(f32) * 0.0075)[..., None]
 
         wm = Image.open(WORDMARK).convert("RGBA")
@@ -391,26 +410,27 @@ class AntarcticWorld:
         lon = np.degrees(np.arctan2(P1, P0)).astype(f32)
 
         yy = np.linspace(0.0, 1.0, H, dtype=f32)[:, None]
-        sky = (np.array((0.044, 0.036, 0.080), f32) * (1.0 - yy)[..., None]
-               + np.array((0.072, 0.058, 0.125), f32) * yy[..., None]) * np.ones((H, W, 1), f32)
+        sky = (np.array((0.038, 0.030, 0.072), f32) * (1.0 - yy)[..., None]
+               + np.array((0.070, 0.056, 0.124), f32) * yy[..., None]) * np.ones((H, W, 1), f32)
         lim = np.where(b < 0.0, per - 1.0, math.sqrt(cc) - 1.0 + b * 0.6).astype(f32)
         air = np.exp(-np.maximum(lim, 0.0) / 0.010)[..., None]
-        air_wide = np.exp(-np.maximum(lim, 0.0) / 0.048)[..., None]
+        air_wide = np.exp(-np.maximum(lim, 0.0) / 0.052)[..., None]
+        # Subtle dual-tone cosmic rim: delicate cool-indigo with whisper of warm plum aura
         sky = (sky
-               + air * np.array((0.40, 0.48, 0.86), f32) * 0.90
-               + air_wide * np.array((0.18, 0.15, 0.34), f32) * 0.85)
+               + air * np.array((0.46, 0.56, 0.94), f32) * 0.88
+               + air_wide * np.array((0.20, 0.15, 0.34), f32) * 0.85)
 
         if not hit.all():
             z = self.stars_v @ F
             k = z > 0.2
             sx = W / 2.0 + f * (self.stars_v[k] @ R) / z[k]
             sy = cy - f * (self.stars_v[k] @ U) / z[k]
-            m2 = self.stars_m[k] * (0.84 + 0.16 * np.sin(t * 2.1 + np.arange(k.sum())))
+            m2 = self.stars_m[k] * (0.82 + 0.18 * np.sin(t * 2.0 + np.arange(k.sum())))
             ok = (sx > 2) & (sx < W - 3) & (sy > 2) & (sy < H - 3)
             st = np.zeros((H, W), f32)
-            np.add.at(st, (sy[ok].astype(int), sx[ok].astype(int)), np.minimum(m2[ok], 1.2) * 1.9)
+            np.add.at(st, (sy[ok].astype(int), sx[ok].astype(int)), np.minimum(m2[ok], 1.2) * 2.0)
             st = cv2.GaussianBlur(st, (0, 0), 0.65)
-            sky = sky + (st * (lim > 0.015))[..., None] * np.array((0.94, 0.91, 1.0), f32)
+            sky = sky + (st * (lim > 0.015))[..., None] * np.array((0.95, 0.92, 1.0), f32)
 
         out = sky
         if hit.any():
@@ -421,6 +441,7 @@ class AntarcticWorld:
             lt = cv2.remap(self.lights, tx, ty, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
             ld = cv2.remap(self.land, tx, ty, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)[..., None]
             cs = cv2.remap(self.coast, tx, ty, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)[..., None]
+            ir = cv2.remap(self.inner_rim, tx, ty, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)[..., None]
             el = cv2.remap(self.elev, tx, ty, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
 
             gx = cv2.Sobel(el, cv2.CV_32F, 1, 0, scale=0.125)
@@ -430,39 +451,42 @@ class AntarcticWorld:
 
             lum_d = dy.mean(axis=-1, keepdims=True)
             g_col = np.clip(lum_d * 0.42 + dy * 0.58, 0.0, 1.0) ** 0.92
-            land_rgb = (g_col * np.array((0.28, 0.30, 0.46), f32) * 0.72
-                        + np.array((0.032, 0.028, 0.060), f32)) * (1.0 + sh * 0.65)
-            # Sculpt Antarctica smoothly (blend out DEM pole-seam wedge inside lat < -74 deg!)
-            ant_mask = np.clip((-61.0 - lat) / 8.0, 0.0, 1.0)[..., None]
-            el_smooth = cv2.GaussianBlur(el, (0, 0), 9.0)
+            land_rgb = (g_col * np.array((0.27, 0.28, 0.45), f32) * 0.68
+                        + np.array((0.030, 0.026, 0.058), f32)) * (1.0 + sh * 0.65)
+
+            # Observatory-grade sculpted Antarctica: deep glacial navy-slate dome -> pale moonlit ice ridges + shelf rim!
+            ant_mask = np.clip((-61.0 - lat) / 7.5, 0.0, 1.0)[..., None]
+            el_smooth = cv2.GaussianBlur(el, (0, 0), 10.0)
             pole_sm = np.clip((-72.0 - lat) / 14.0, 0.0, 1.0)
             el_use = el * (1.0 - pole_sm) + el_smooth * pole_sm
             el_norm = np.clip(el_use / 3600.0, 0.0, 1.0)[..., None]
-            # Also fade hillshade cleanly across the polar cap (-74..-88)
             sh_ant = sh * np.clip((82.0 - np.abs(lat)) / 10.0, 0.0, 1.0)[..., None]
-            ant_rgb = (np.array((0.10, 0.12, 0.22), f32)
-                       + el_norm * np.array((0.18, 0.22, 0.36), f32)) * (1.0 + sh_ant * 0.55)
-            land_rgb = land_rgb * (1.0 - 0.85 * ant_mask) + ant_rgb * (0.85 * ant_mask)
+            ant_rgb = (np.array((0.068, 0.088, 0.175), f32)
+                       + el_norm * np.array((0.18, 0.23, 0.39), f32)
+                       + (el_norm ** 2.2) * np.array((0.16, 0.18, 0.26), f32)
+                       + ir * np.array((0.16, 0.24, 0.42), f32) * 0.85) * (1.0 + sh_ant * 0.55)
+            land_rgb = land_rgb * (1.0 - 0.92 * ant_mask) + ant_rgb * (0.92 * ant_mask)
 
             dep = np.clip(-el / 5500.0, 0.0, 1.0)[..., None]
-            sea_rgb = (np.array((0.044, 0.064, 0.162), f32) * (1.0 - 0.46 * dep)
-                       + np.array((0.020, 0.032, 0.098), f32) * (0.46 * dep))
+            sea_rgb = (np.array((0.038, 0.058, 0.152), f32) * (1.0 - 0.48 * dep)
+                       + np.array((0.016, 0.026, 0.088), f32) * (0.48 * dep))
 
-            # Subtle drifting glassy sea glint
             glint_lon = ((t * 5.0 + 40.0) % 360.0) - 180.0
             dlon = ((lon - glint_lon + 180.0) % 360.0) - 180.0
             glint = np.exp(-(((lat + 50.0) / 28.0) ** 2 + (dlon / 48.0) ** 2))[..., None]
-            sea_rgb = sea_rgb + glint * np.array((0.032, 0.048, 0.092), f32)
+            sea_rgb = sea_rgb + glint * np.array((0.030, 0.046, 0.092), f32)
 
             gnd = sea_rgb * (1.0 - ld) + land_rgb * ld
-            gnd = gnd + cs * np.array((0.72, 0.74, 0.88), f32) * 0.38
+            # Slightly warmer crisp coastlines in North Atlantic contrast beat!
+            coast_col = np.array((0.76, 0.78, 0.92), f32) if t < 48.5 else np.array((0.92, 0.74, 0.62), f32)
+            gnd = gnd + cs * coast_col * (0.42 if t < 48.5 else 0.52)
             bl = cv2.GaussianBlur(lt, (0, 0), 2.6)[..., None]
-            gnd = gnd + (lt[..., None] * np.array((1.28, 0.92, 0.48), f32)
-                         + bl * np.array((0.52, 0.30, 0.12), f32)) * 0.78 * ld
+            gnd = gnd + (lt[..., None] * np.array((1.30, 0.92, 0.48), f32)
+                         + bl * np.array((0.54, 0.30, 0.12), f32)) * 0.80 * ld
 
             cv_ang = np.clip(-(d0.astype(f32) * P0 + d1.astype(f32) * P1 + d2.astype(f32) * P2), 0.02, 1.0)
-            am = (1.0 - np.exp(-0.046 / np.maximum(cv_ang, 0.05)))[..., None]
-            gnd = gnd * (1.0 - am * 0.72) + np.array((0.20, 0.24, 0.50), f32) * (am * 0.72)
+            am = (1.0 - np.exp(-0.048 / np.maximum(cv_ang, 0.05)))[..., None]
+            gnd = gnd * (1.0 - am * 0.72) + np.array((0.20, 0.25, 0.52), f32) * (am * 0.72)
             aa = np.clip((1.0 - per.astype(f32)) * f / nr.astype(f32) / max(math.sqrt(cc - 1.0), 0.05) + 0.5, 0.0, 1.0)[..., None] * (b < 0.0)[..., None]
             out = gnd * aa + sky * (1.0 - aa)
 
@@ -472,71 +496,102 @@ class AntarcticWorld:
         out = np.clip(out + self.grain, 0.0, 1.0)
         return (out * 255.0).astype(np.float32)
 
+    def draw_polar_graticule(self, img_f, cam, alpha=0.22):
+        """Whisper-faint Swiss-watch polar parallels (60°S, 70°S, 80°S) & South Pole crosshair."""
+        if alpha <= 0.02:
+            return img_f
+        gl = np.zeros((H, W), dtype=np.float32)
+        for lat_d, vecs in self.grat_rings:
+            px, py, vis = project_vec(cam, vecs)
+            a_r = alpha * (1.15 if lat_d == -60.0 else 0.75)
+            seg = []
+            for x, y, v in zip(px, py, vis):
+                if v and -40 <= x <= W + 40 and 120 <= y <= H - 120:
+                    seg.append([int(round(x * SUB)), int(round(y * SUB))])
+                else:
+                    if len(seg) > 1:
+                        cv2.polylines(gl, [np.array(seg, dtype=np.int32)], False, a_r, 1, cv2.LINE_AA, shift=SHIFT)
+                    seg = []
+            if len(seg) > 1:
+                cv2.polylines(gl, [np.array(seg, dtype=np.int32)], False, a_r, 1, cv2.LINE_AA, shift=SHIFT)
+        # Tiny South Pole crosshair tick
+        spx, spy, svis = project_vec(cam, self.south_pole)
+        if svis[0]:
+            x0, y0 = int(round(float(spx[0]) * SUB)), int(round(float(spy[0]) * SUB))
+            arm = 9 * SUB
+            cv2.line(gl, (x0 - arm, y0), (x0 + arm, y0), alpha * 1.4, 1, cv2.LINE_AA, shift=SHIFT)
+            cv2.line(gl, (x0, y0 - arm), (x0, y0 + arm), alpha * 1.4, 1, cv2.LINE_AA, shift=SHIFT)
+        return np.clip(img_f + gl[..., None] * np.array((198, 214, 248), f32), 0.0, 255.0)
+
     def draw_drifters_and_comets(self, img_f, cam, t, dim_bg=0.0):
         px, py, vis = project_vec(cam, self.pt_vec)
         va = vis[self.seg_a] & vis[self.seg_b]
         if np.any(va):
-            ia = self.seg_a[va]
-            ib = self.seg_b[va]
-            is_s = self.seg_s[va]
-            is_f = self.seg_fast[va]
-            bins = self.seg_bin[va]
-
+            ia, ib = self.seg_a[va], self.seg_b[va]
+            is_s, tier, bins = self.seg_s[va], self.seg_tier[va], self.seg_bin[va]
             x0 = np.round(px[ia] * SUB).astype(np.int32)
             y0 = np.round(py[ia] * SUB).astype(np.int32)
             x1 = np.round(px[ib] * SUB).astype(np.int32)
             y1 = np.round(py[ib] * SUB).astype(np.int32)
             on = ((x0 >= -20 * SUB) & (x0 <= (W + 20) * SUB) & (y0 >= -20 * SUB) & (y0 <= (H + 20) * SUB)
                   & (x1 >= -20 * SUB) & (x1 <= (W + 20) * SUB) & (y1 >= -20 * SUB) & (y1 <= (H + 20) * SUB))
-            x0, y0, x1, y1, is_s, is_f, bins = x0[on], y0[on], x1[on], y1[on], is_s[on], is_f[on], bins[on]
+            x0, y0, x1, y1, is_s, tier, bins = x0[on], y0[on], x1[on], y1[on], is_s[on], tier[on], bins[on]
 
-            acc_s = np.zeros((H, W), dtype=np.float32)
-            acc_sf = np.zeros((H, W), dtype=np.float32)
-            acc_n = np.zeros((H, W), dtype=np.float32)
+            acc_0 = np.zeros((H, W), dtype=np.float32)  # Slow sapphire eddies (<0.24 m/s)
+            acc_1 = np.zeros((H, W), dtype=np.float32)  # Mid glacial-cerulean ACC (0.24-0.45)
+            acc_2 = np.zeros((H, W), dtype=np.float32)  # Fast molten amber-gold jets (>=0.45!)
+            acc_n = np.zeros((H, W), dtype=np.float32)  # North comparison tracks
             layer = np.zeros((H, W), dtype=np.uint8)
             for b_i in range(14):
-                ms = is_s & (~is_f) & (bins == b_i)
-                if np.any(ms):
-                    layer.fill(0)
-                    segs = np.stack([np.stack([x0[ms], y0[ms]], axis=1), np.stack([x1[ms], y1[ms]], axis=1)], axis=1)
-                    cv2.polylines(layer, list(segs), False, 255, 1, cv2.LINE_AA, shift=SHIFT)
-                    acc_s += layer.astype(np.float32) / 255.0
-                msf = is_s & is_f & (bins == b_i)
-                if np.any(msf):
-                    layer.fill(0)
-                    segs = np.stack([np.stack([x0[msf], y0[msf]], axis=1), np.stack([x1[msf], y1[msf]], axis=1)], axis=1)
-                    cv2.polylines(layer, list(segs), False, 255, 1, cv2.LINE_AA, shift=SHIFT)
-                    acc_sf += layer.astype(np.float32) / 255.0
-                mn = (~is_s) & (bins == b_i)
-                if np.any(mn):
-                    layer.fill(0)
-                    segs = np.stack([np.stack([x0[mn], y0[mn]], axis=1), np.stack([x1[mn], y1[mn]], axis=1)], axis=1)
-                    cv2.polylines(layer, list(segs), False, 255, 1, cv2.LINE_AA, shift=SHIFT)
-                    acc_n += layer.astype(np.float32) / 255.0
+                mb = bins == b_i
+                for mask_arr, acc in (
+                    (is_s & (tier == 0) & mb, acc_0),
+                    (is_s & (tier == 1) & mb, acc_1),
+                    (is_s & (tier == 2) & mb, acc_2),
+                    ((~is_s) & mb, acc_n),
+                ):
+                    if np.any(mask_arr):
+                        layer.fill(0)
+                        segs = np.stack([np.stack([x0[mask_arr], y0[mask_arr]], axis=1),
+                                         np.stack([x1[mask_arr], y1[mask_arr]], axis=1)], axis=1)
+                        cv2.polylines(layer, list(segs), False, 255, 1, cv2.LINE_AA, shift=SHIFT)
+                        acc += layer.astype(np.float32) / 255.0
 
-            # Silky tanh compression: deep cobalt -> glacial ice -> champagne-gold (ZERO white blowout!)
-            ds = np.tanh(acc_s * 0.165) * 1.15
-            df = np.tanh(acc_sf * 0.205) * 1.20
+            # LUXURY 3-TIER VELOCITY COLOURWAY (rich sapphire -> cerulean-ice -> TRUE molten copper-gold jets!)
+            d0 = np.tanh(acc_0 * 0.18) * 1.12
+            d1 = np.tanh(acc_1 * 0.21) * 1.12
+            d2 = np.tanh(acc_2 * 0.34) * 1.24
             dn = np.tanh(acc_n * 0.30) * 1.26
-            gs = cv2.GaussianBlur(ds, (0, 0), 2.8)
-            gf = cv2.GaussianBlur(df, (0, 0), 3.4)
+
+            # Gently carve out blue under strong golden jet cores so gold stays rich amber, NEVER pale white!
+            jet_mask = np.clip(d2 * 0.72, 0.0, 0.85)[..., None]
+            g1 = cv2.GaussianBlur(d1, (0, 0), 2.8)
+            g2 = cv2.GaussianBlur(d2, (0, 0), 3.6)
             gn = cv2.GaussianBlur(dn, (0, 0), 3.0)
 
-            rgb_s = (ds[..., None] ** 0.96 * np.array((56, 120, 224), f32) * 0.78
-                     + gs[..., None] * np.array((46, 104, 206), f32) * 0.22
-                     + df[..., None] ** 0.94 * np.array((148, 206, 255), f32) * 0.74
-                     + np.clip(df - 0.45, 0.0, 1.0)[..., None] * np.array((244, 196, 128), f32) * 0.68
-                     + gf[..., None] * np.array((102, 174, 248), f32) * 0.24)
+            rgb_blue = (
+                d0[..., None] ** 0.96 * np.array((42, 86, 198), f32) * 0.72
+                + d1[..., None] ** 0.94 * np.array((86, 170, 250), f32) * 0.78
+                + g1[..., None] * np.array((56, 134, 228), f32) * 0.20
+            )
+            rgb_gold = (
+                d2[..., None] ** 0.92 * np.array((252, 162, 68), f32) * 0.96
+                + np.clip(d2 - 0.36, 0.0, 1.0)[..., None] * np.array((255, 222, 142), f32) * 0.62
+                + g2[..., None] * np.array((236, 128, 58), f32) * 0.32
+            )
+            rgb_s = rgb_blue * (1.0 - jet_mask * 0.62) + rgb_gold
             rgb_n = (dn[..., None] ** 0.94 * np.array((224, 106, 88), f32) * 0.88
                      + np.clip(dn - 0.40, 0.0, 1.0)[..., None] * np.array((248, 188, 124), f32) * 0.56
                      + gn[..., None] * np.array((206, 90, 74), f32) * 0.28)
-            op = 0.96 * (1.0 - dim_bg * 0.65)
+            op = 0.96 * (1.0 - dim_bg * 0.84)
             img_f = img_f + (rgb_s + rgb_n) * op
 
-        # Live gliding real buoy comet tracers!
-        c_s = np.zeros((H, W), dtype=np.float32)
+        # Live gliding real buoy comet tracers (speed-matched: ice vs molten gold jets!)
+        c_ice = np.zeros((H, W), dtype=np.float32)
+        c_gold = np.zeros((H, W), dtype=np.float32)
         c_n = np.zeros((H, W), dtype=np.float32)
-        h_s = np.zeros((H, W), dtype=np.float32)
+        h_ice = np.zeros((H, W), dtype=np.float32)
+        h_gold = np.zeros((H, W), dtype=np.float32)
         h_n = np.zeros((H, W), dtype=np.float32)
         for cm in self.comets:
             vecs = cm["vecs"]
@@ -552,9 +607,11 @@ class AntarcticWorld:
             sx, sy, sv = project_vec(cam, vecs[i0:i1 + 1])
             if not np.all(sv):
                 continue
-            tgt = c_s if cm["is_s"] else c_n
-            htgt = h_s if cm["is_s"] else h_n
-            br = cm["bright"] * life * (1.0 - dim_bg * 0.65)
+            if cm["is_s"]:
+                tgt, htgt = (c_gold, h_gold) if cm["is_jet"] else (c_ice, h_ice)
+            else:
+                tgt, htgt = c_n, h_n
+            br = cm["bright"] * life * (1.0 - dim_bg * 0.84)
             ns = len(sx) - 1
             for j in range(ns):
                 wf = (j + 1) / max(1, ns)
@@ -567,98 +624,217 @@ class AntarcticWorld:
                 cv2.circle(htgt, (hx, hy), 3, float(br * 1.1), -1, cv2.LINE_AA)
 
         comet_rgb = (
-            (c_s + cv2.GaussianBlur(c_s, (0, 0), 2.2) * 0.72)[..., None] * np.array((156, 214, 255), f32) * 0.62
-            + (h_s + cv2.GaussianBlur(h_s, (0, 0), 4.0) * 0.92)[..., None] * np.array((244, 224, 184), f32) * 0.74
-            + (c_n + cv2.GaussianBlur(c_n, (0, 0), 2.2) * 0.72)[..., None] * np.array((240, 152, 108), f32) * 0.62
-            + (h_n + cv2.GaussianBlur(h_n, (0, 0), 4.0) * 0.92)[..., None] * np.array((255, 224, 168), f32) * 0.74
+            (c_ice + cv2.GaussianBlur(c_ice, (0, 0), 2.2) * 0.7)[..., None] * np.array((142, 208, 255), f32) * 0.62
+            + (h_ice + cv2.GaussianBlur(h_ice, (0, 0), 4.0) * 0.9)[..., None] * np.array((224, 244, 255), f32) * 0.72
+            + (c_gold + cv2.GaussianBlur(c_gold, (0, 0), 2.4) * 0.75)[..., None] * np.array((248, 190, 114), f32) * 0.72
+            + (h_gold + cv2.GaussianBlur(h_gold, (0, 0), 4.4) * 0.95)[..., None] * np.array((255, 238, 194), f32) * 0.84
+            + (c_n + cv2.GaussianBlur(c_n, (0, 0), 2.2) * 0.7)[..., None] * np.array((240, 152, 108), f32) * 0.62
+            + (h_n + cv2.GaussianBlur(h_n, (0, 0), 4.0) * 0.9)[..., None] * np.array((255, 224, 168), f32) * 0.72
         )
         return np.clip(img_f + comet_rgb, 0.0, 255.0)
 
+    def draw_clockwise_arcs(self, ov, cam, t, alpha=1.0):
+        """4 ultra-refined rotating clockwise flow chevrons gliding cleanly along -52°S."""
+        if alpha <= 0.02:
+            return
+        ia = int(225 * alpha)
+        base_rot = -t * 14.0  # Clockwise eastward looking up from South Pole!
+        for k in range(4):
+            lon0 = (base_rot + k * 90.0) % 360.0 - 180.0
+            lons = np.linspace(lon0, lon0 + 24.0, 26)
+            lr = np.radians(lons)
+            vecs = np.stack([math.cos(self.flow_lat) * np.cos(lr),
+                             math.cos(self.flow_lat) * np.sin(lr),
+                             np.full_like(lr, math.sin(self.flow_lat))], axis=-1)
+            px, py, vis = project_vec(cam, vecs)
+            if not np.all(vis):
+                continue
+            pts = [(float(x), float(y)) for x, y in zip(px, py)]
+            gl = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            ly = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            ImageDraw.Draw(gl).line(pts, fill=GOLD + (int(120 * alpha),), width=9)
+            ld = ImageDraw.Draw(ly)
+            ld.line(pts, fill=PAPER + (ia,), width=3)
+            # Crisp sleek arrowhead tangent at leading tip
+            tx, ty = pts[-1]
+            bx, by = pts[-3]
+            dx, dy = tx - bx, ty - by
+            ln = math.hypot(dx, dy) + 1e-6
+            ux, uy = dx / ln, dy / ln
+            nx, ny = -uy, ux
+            tri = [
+                (tx + ux * 6.0, ty + uy * 6.0),
+                (tx - ux * 13.0 + nx * 7.0, ty - uy * 13.0 + ny * 7.0),
+                (tx - ux * 13.0 - nx * 7.0, ty - uy * 13.0 - ny * 7.0),
+            ]
+            ld.polygon(tri, fill=GOLD + (int(245 * alpha),))
+            ov.alpha_composite(gl.filter(ImageFilter.GaussianBlur(4)))
+            ov.alpha_composite(ly)
+
+    def draw_drake_passage(self, img_f, ov, cam, t, alpha=1.0):
+        """Precision serif caliper bracket + glowing eastward funnel pulse through 500-mi gap!"""
+        if alpha <= 0.02:
+            return img_f
+        # Subtle glowing funnel wave shooting eastward through Drake Passage!
+        fx, fy, fvis = project_vec(cam, self.drake_funnel)
+        if np.sum(fvis) >= 4:
+            pts = np.stack([np.round(fx[fvis] * SUB), np.round(fy[fvis] * SUB)], axis=1).astype(np.int32)
+            fl = np.zeros((H, W), dtype=np.float32)
+            cv2.polylines(fl, [pts], False, alpha * 0.48, 22, cv2.LINE_AA, shift=SHIFT)
+            fl = cv2.GaussianBlur(fl, (0, 0), 14.0)
+            img_f = img_f + fl[..., None] * np.array((248, 198, 122), f32) * 0.42
+
+        cpx, cpy, cv_ = project_vec(cam, self.cape_horn)
+        apx, apy, av_ = project_vec(cam, self.ant_pen)
+        if not (cv_[0] and av_[0]):
+            return np.clip(img_f, 0.0, 255.0)
+        x0, y0 = float(cpx[0]), float(cpy[0])
+        x1, y1 = float(apx[0]), float(apy[0])
+        od = ImageDraw.Draw(ov)
+        ia = int(255 * alpha)
+        dx, dy = x1 - x0, y1 - y0
+        ln = math.hypot(dx, dy) + 1e-6
+        nx, ny = -dy / ln, dx / ln
+        # Precision caliper line + perpendicular serif end-ticks!
+        od.line([(x0, y0), (x1, y1)], fill=GOLD + (int(235 * alpha),), width=3)
+        for ex, ey in ((x0, y0), (x1, y1)):
+            od.line([(ex - nx * 11, ey - ny * 11), (ex + nx * 11, ey + ny * 11)], fill=GOLD + (ia,), width=3)
+            od.ellipse([ex - 5, ey - 5, ex + 5, ey + 5], fill=PAPER + (ia,), outline=BG_INK + (ia,), width=2)
+        mx, my = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+        od.line([(mx + 10, my), (mx + 132, my)], fill=GOLD + (int(175 * alpha),), width=2)
+        draw_text_soft(ov, (mx + 144, my - 10), "Drake Passage", font(INTER_B, 32), PAPER + (ia,), anchor="lm", shadow_alpha=245)
+        draw_text_soft(ov, (mx + 144, my + 26), "500 mi  ·  800 km gap", font(INTER_B, 25), GOLD + (ia,), anchor="lm", shadow_alpha=245)
+        draw_text_soft(ov, (x0 - 24, y0 - 28), "Cape Horn", font(INTER_B, 24), PAPER + (ia,), anchor="rm", shadow_alpha=242)
+        draw_text_soft(ov, (x1 - 24, y1 + 34), "Antarctic Peninsula", font(INTER_B, 24), PAPER + (ia,), anchor="rm", shadow_alpha=242)
+        return np.clip(img_f, 0.0, 255.0)
+
     def draw_hero_buoy(self, img_f, ov, cam, t, alpha=1.0):
-        """Traces REAL NOAA Buoy ID 300234065259010 (1.48 laps around Antarctica, 47,374 km!)."""
+        """Time-graded thermal ribbon for Hero Buoy 300234065259010 so Lap 1 & Lap 2 shine distinctly!"""
         if alpha <= 0.02:
             return img_f
         prog = ease_out3((t - 37.6) / 9.2)
         n_tot = len(self.hero_vecs)
-        n_draw = max(2, int(round(prog * n_tot)))
+        n_draw = max(4, int(round(prog * n_tot)))
         px, py, vis = project_vec(cam, self.hero_vecs[:n_draw])
-        glow = np.zeros((H, W), dtype=np.float32)
-        core = np.zeros((H, W), dtype=np.float32)
-        seg = []
-        for x, y, v in zip(px, py, vis):
-            if v and -40 <= x <= W + 40 and 80 <= y <= H - 80:
-                seg.append([int(round(x * SUB)), int(round(y * SUB))])
-            else:
-                if len(seg) > 1:
-                    pts = np.array(seg, dtype=np.int32)
-                    cv2.polylines(glow, [pts], False, alpha, 13, cv2.LINE_AA, shift=SHIFT)
-                    cv2.polylines(core, [pts], False, alpha, 4, cv2.LINE_AA, shift=SHIFT)
-                seg = []
-        if len(seg) > 1:
-            pts = np.array(seg, dtype=np.int32)
-            cv2.polylines(glow, [pts], False, alpha, 13, cv2.LINE_AA, shift=SHIFT)
-            cv2.polylines(core, [pts], False, alpha, 4, cv2.LINE_AA, shift=SHIFT)
 
-        glow = cv2.GaussianBlur(glow, (0, 0), 5.5)
-        img_f = img_f + (
-            glow[..., None] * np.array((244, 178, 92), f32) * 0.90
-            + core[..., None] * np.array((255, 238, 194), f32) * 1.15
-        )
+        # Render in 18 smooth time chunks colored rose-copper (2019) -> molten gold (2021) -> champagne (2023)!
+        glow_r = np.zeros((H, W, 3), dtype=np.float32)
+        core_r = np.zeros((H, W, 3), dtype=np.float32)
+        chunk = 88
+        for s0 in range(0, n_draw - 1, chunk):
+            s1 = min(n_draw, s0 + chunk + 1)
+            u_age = (s0 + s1) / (2.0 * max(1, n_tot))
+            if u_age < 0.50:
+                col_g = lerp_rgb((212, 92, 82), (242, 168, 92), u_age / 0.50)
+                col_c = lerp_rgb((244, 166, 140), (255, 224, 152), u_age / 0.50)
+            else:
+                col_g = lerp_rgb((242, 168, 92), (252, 222, 160), (u_age - 0.50) / 0.50)
+                col_c = lerp_rgb((255, 224, 152), (255, 248, 228), (u_age - 0.50) / 0.50)
+            # Subtle boost on Lap 2 (past day 1106) so it pops cleanly above Lap 1!
+            lap_w = 1.18 if s0 >= 1106 else 0.88
+            sub_v = vis[s0:s1]
+            sub_x, sub_y = px[s0:s1], py[s0:s1]
+            seg = []
+            for x, y, v in zip(sub_x, sub_y, sub_v):
+                if v and -40 <= x <= W + 40 and 80 <= y <= H - 80:
+                    seg.append([int(round(x * SUB)), int(round(y * SUB))])
+                else:
+                    if len(seg) > 1:
+                        pts = np.array(seg, dtype=np.int32)
+                        cv2.polylines(glow_r, [pts], False, tuple(c * alpha * lap_w for c in col_g), 11, cv2.LINE_AA, shift=SHIFT)
+                        cv2.polylines(core_r, [pts], False, tuple(c * alpha * lap_w for c in col_c), 3 if s0 < 1106 else 4, cv2.LINE_AA, shift=SHIFT)
+                    seg = []
+            if len(seg) > 1:
+                pts = np.array(seg, dtype=np.int32)
+                cv2.polylines(glow_r, [pts], False, tuple(c * alpha * lap_w for c in col_g), 11, cv2.LINE_AA, shift=SHIFT)
+                cv2.polylines(core_r, [pts], False, tuple(c * alpha * lap_w for c in col_c), 3 if s0 < 1106 else 4, cv2.LINE_AA, shift=SHIFT)
+
+        glow_r = cv2.GaussianBlur(glow_r, (0, 0), 5.5)
+        img_f = img_f + glow_r * 0.62 + core_r * 0.96
+
+        # Crisp real year milestones popping softly onto the ring (staggered so 2019 & 360° lap never collide!)
+        od = ImageDraw.Draw(ov)
+        ia = int(255 * alpha)
+        for day_i, lbl, col in HERO_MILESTONES:
+            if n_draw > day_i + 12 or (day_i == 1571 and n_draw >= n_tot - 2):
+                mx, my, mvis = project_vec(cam, self.hero_vecs[day_i:day_i + 1])
+                if mvis[0]:
+                    x, y = float(mx[0]), float(my[0])
+                    ma = ease5(min(1.0, (n_draw - day_i) / 40.0)) * alpha
+                    if ma > 0.08:
+                        od.ellipse([x - 6, y - 6, x + 6, y + 6], fill=col + (int(255 * ma),), outline=BG_INK + (int(255 * ma),), width=2)
+                        rx, ry = x - W / 2.0, y - 862.0
+                        rl = math.hypot(rx, ry) + 1e-6
+                        push = -42.0 if day_i == 0 else 44.0
+                        lx, ly = x + (rx / rl) * push, y + (ry / rl) * push
+                        draw_text_soft(ov, (lx, ly), lbl, font(INTER_B, 25), col + (int(250 * ma),), anchor="mm", shadow_alpha=248, blur=7)
+
         # Pulsing head dot at live buoy position
         if vis[n_draw - 1]:
             hx, hy = float(px[n_draw - 1]), float(py[n_draw - 1])
             hd = np.zeros((H, W), dtype=np.float32)
             cv2.circle(hd, (int(round(hx)), int(round(hy))), 6, alpha, -1, cv2.LINE_AA)
-            img_f = img_f + (hd + cv2.GaussianBlur(hd, (0, 0), 8.0) * 1.3)[..., None] * np.array((255, 238, 188), f32)
-            od = ImageDraw.Draw(ov)
+            img_f = img_f + (hd + cv2.GaussianBlur(hd, (0, 0), 8.0) * 1.3)[..., None] * np.array((255, 244, 214), f32)
             rp = (t * 0.95) % 1.0
             rr = 12.0 + 44.0 * rp
             od.ellipse([hx - rr, hy - rr, hx + rr, hy + rr], outline=GOLD + (int((1 - rp) * 195 * alpha),), width=2)
-            od.ellipse([hx - 6, hy - 6, hx + 6, hy + 6], fill=GOLD + (int(255 * alpha),), outline=BG_INK + (int(255 * alpha),), width=2)
+            od.ellipse([hx - 6, hy - 6, hx + 6, hy + 6], fill=PAPER + (ia,), outline=BG_INK + (ia,), width=2)
 
-        # Rolling real distance odometer cleanly below lifted globe!
         km_now = float(self.hero_km[n_draw - 1])
         mi_now = km_now * 0.621371
         laps = km_now / 32805.0
-        ia = int(255 * alpha)
         draw_text_soft(ov, (W // 2 - 210, 1384), f"{mi_now:,.0f} mi", font(GLOOCK, 68), GOLD + (ia,), shadow_alpha=225)
         draw_text_soft(ov, (W // 2 - 210, 1438), f"{km_now:,.0f} km drifted", font(INTER_R, 22), STONE + (ia,), shadow_alpha=190)
         draw_text_soft(ov, (W // 2 + 210, 1384), f"{min(laps, 1.48):.2f}", font(GLOOCK, 74), PAPER + (ia,), shadow_alpha=225)
         draw_text_soft(ov, (W // 2 + 210, 1438), "laps around Antarctica", font(INTER_R, 22), STONE + (ia,), shadow_alpha=190)
         return np.clip(img_f, 0.0, 255.0)
 
-    def draw_drake_passage(self, ov, cam, t, alpha=1.0):
+    def draw_gyre_block_hint(self, ov, cam, t, alpha=1.0):
+        """Subtle animated arc inside North Atlantic showing currents curling back off continents."""
         if alpha <= 0.02:
             return
-        cpx, cpy, cv_ = project_vec(cam, self.cape_horn)
-        apx, apy, av_ = project_vec(cam, self.ant_pen)
-        if not (cv_[0] and av_[0]):
+        gpx, gpy, gvis = project_vec(cam, ll_to_vec(30.0, -42.0)[None, :])
+        if not gvis[0]:
             return
-        x0, y0 = float(cpx[0]), float(cpy[0])
-        x1, y1 = float(apx[0]), float(apy[0])
-        od = ImageDraw.Draw(ov)
-        ia = int(255 * alpha)
-        # Subtle glowing copper-gold measurement span across Drake Passage
-        od.line([(x0, y0), (x1, y1)], fill=GOLD + (int(220 * alpha),), width=4)
-        for ex, ey in ((x0, y0), (x1, y1)):
-            od.ellipse([ex - 7, ey - 7, ex + 7, ey + 7], fill=GOLD + (ia,), outline=BG_INK + (ia,), width=2)
-        mx, my = (x0 + x1) / 2.0, (y0 + y1) / 2.0
-        # Subtle leader line right to the clean Drake Passage label
-        od.line([(mx + 10, my), (mx + 132, my)], fill=GOLD + (int(160 * alpha),), width=2)
-        draw_text_soft(ov, (mx + 144, my - 10), "Drake Passage", font(INTER_B, 32), PAPER + (ia,), anchor="lm", shadow_alpha=245)
-        draw_text_soft(ov, (mx + 144, my + 26), "500 mi  ·  800 km gap", font(INTER_B, 25), GOLD + (ia,), anchor="lm", shadow_alpha=245)
-        draw_text_soft(ov, (x0 - 24, y0 - 26), "Cape Horn", font(INTER_B, 24), PAPER + (ia,), anchor="rm", shadow_alpha=240)
-        draw_text_soft(ov, (x1 - 24, y1 + 32), "Antarctic Peninsula", font(INTER_B, 24), PAPER + (ia,), anchor="rm", shadow_alpha=240)
+        cx, cy = float(gpx[0]), float(gpy[0])
+        r = 108.0
+        ly = Image.new("RGBA", (280, 280), (0, 0, 0, 0))
+        gl = Image.new("RGBA", (280, 280), (0, 0, 0, 0))
+        ld, gd = ImageDraw.Draw(ly), ImageDraw.Draw(gl)
+        ocx, ocy = 140.0, 140.0
+        rot0 = -t * 0.9
+        ia = int(235 * alpha)
+        for arm in range(2):
+            a0 = rot0 + arm * math.pi
+            pts = [(ocx + r * math.cos(a0 - 1.15 * u), ocy - r * math.sin(a0 - 1.15 * u)) for u in np.linspace(0.0, 1.0, 24)]
+            gd.line(pts, fill=COPPER + (int(115 * alpha),), width=9)
+            ld.line(pts, fill=COPPER_LIGHT + (ia,), width=3)
+            tx, ty = pts[-1]
+            bx, by = pts[-3]
+            dx, dy = tx - bx, ty - by
+            ln = math.hypot(dx, dy) + 1e-6
+            ux, uy = dx / ln, dy / ln
+            nx, ny = -uy, ux
+            ld.polygon([(tx + ux * 5, ty + uy * 5), (tx - ux * 12 + nx * 6, ty - uy * 12 + ny * 6), (tx - ux * 12 - nx * 6, ty - uy * 12 - ny * 6)], fill=PAPER + (ia,))
+        ov.alpha_composite(gl.filter(ImageFilter.GaussianBlur(4)), (int(cx - 140), int(cy - 140)))
+        ov.alpha_composite(ly, (int(cx - 140), int(cy - 140)))
+        draw_text_soft(ov, (cx, cy), "Trapped gyre", font(INTER_B, 25), PAPER + (ia,), shadow_alpha=245, blur=7)
 
     def render_globe_scene(self, t, is_cover=False):
         cam = make_cam(*(CAM_KEYS[0][1:] if is_cover else cam_at(t)))
         img_f = self.render_globe(t, cam)
+        if is_cover or t < 48.5:
+            img_f = self.draw_polar_graticule(img_f, cam, alpha=0.22)
+
         dim_bg = 0.0
         if not is_cover and 37.2 <= t <= 48.3:
-            dim_bg = ease5(min(1.0, (t - 37.2) / 0.6, (48.3 - t) / 0.6)) * 0.68
+            dim_bg = ease5(min(1.0, (t - 37.2) / 0.6, (48.3 - t) / 0.6)) * 0.86
         img_f = self.draw_drifters_and_comets(img_f, cam, t, dim_bg=dim_bg)
 
         ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        if not is_cover and 29.0 <= t <= 37.0:
+            da = ease5(min(1.0, (t - 29.0) / 0.55, (37.0 - t) / 0.55))
+            img_f = self.draw_drake_passage(img_f, ov, cam, t, alpha=da)
         if not is_cover and 37.3 <= t <= 48.4:
             ha = ease5(min(1.0, (t - 37.3) / 0.5, (48.4 - t) / 0.5))
             img_f = self.draw_hero_buoy(img_f, ov, cam, t, alpha=ha)
@@ -666,11 +842,17 @@ class AntarcticWorld:
         frame = Image.fromarray(img_f.astype(np.uint8)).convert("RGBA")
         frame.alpha_composite(self.scrim)
 
-        if not is_cover and 29.0 <= t <= 37.0:
-            da = ease5(min(1.0, (t - 29.0) / 0.55, (37.0 - t) / 0.55))
-            self.draw_drake_passage(ov, cam, t, alpha=da)
+        # Delicate animated clockwise stream chevrons on P2!
+        if not is_cover and 8.0 <= t <= 18.0:
+            ca = ease5(min(1.0, (t - 8.0) / 0.65, (18.0 - t) / 0.55))
+            self.draw_clockwise_arcs(ov, cam, t, alpha=ca)
 
-        # Elegant hook beacon (NO clipart bottle!) at real hero buoy drop point (-54.8S, -34.4W)
+        # North Atlantic trapped-gyre hint on P6!
+        if not is_cover and 50.6 <= t <= 57.6:
+            ga = ease5(min(1.0, (t - 50.6) / 0.6, (57.6 - t) / 0.5))
+            self.draw_gyre_block_hint(ov, cam, t, alpha=ga)
+
+        # Hook beacon at real hero buoy drop point (-54.8°S, -34.4°W)
         if is_cover or t < 4.95:
             ba = 1.0 if is_cover else (1.0 - ease5((t - 4.15) / 0.80))
             bpx, bpy, bvis = project_vec(cam, self.hero_vecs[0:1])
@@ -683,13 +865,12 @@ class AntarcticWorld:
                     rr = 14.0 + 48.0 * rp
                     od.ellipse([bx - rr, by - rr, bx + rr, by + rr], outline=GOLD + (int((1.0 - rp) * 200 * ba),), width=3)
                 else:
-                    od.ellipse([bx - 30, by - 30, bx + 30, by + 30], outline=GOLD + (int(115 * ba),), width=2)
-                od.ellipse([bx - 16, by - 16, bx + 16, by + 16], outline=GOLD + (int(205 * ba),), width=2)
+                    od.ellipse([bx - 30, by - 30, bx + 30, by + 30], outline=GOLD + (int(120 * ba),), width=2)
+                od.ellipse([bx - 16, by - 16, bx + 16, by + 16], outline=GOLD + (int(210 * ba),), width=2)
                 od.ellipse([bx - 7, by - 7, bx + 7, by + 7], fill=GOLD + (ia_b,), outline=BG_INK + (ia_b,), width=2)
-                # High-contrast label tucked cleanly BELOW beacon over dark calm Southern Ocean
                 draw_text_soft(ov, (bx, by + 48), "Drop here", font(INTER_B, 27), GOLD + (ia_b,), anchor="mm", shadow_alpha=248, blur=8)
 
-        # Cover / Frame 0 ultra-strong hook! (4:5 Feed & 3:4 Grid safe!)
+        # Cover & scene titles (4:5 Feed & 3:4 Grid safe!)
         if is_cover or t < 5.15:
             ha = 1.0 if is_cover else (1.0 - ease5((t - 4.50) / 0.65))
             ia = int(255 * ha)
@@ -713,7 +894,7 @@ class AntarcticWorld:
             draw_text_soft(ov, (W // 2, 268), ey, font(INTER_R, 24), STONE + (ia,), shadow_alpha=180)
             draw_text_soft(ov, (W // 2, 354), hd, font(GLOOCK, 78), PAPER + (ia,), shadow_alpha=205, blur=7)
 
-        # Clean lifted-globe stats for P2 (1,496 buoys) and P3 (173 Sv / 100+ rivers)
+        # Clean lifted-globe stats for P2 and P3
         if not is_cover and 6.9 <= t <= 17.8:
             ra = ease5(min(1.0, (t - 6.9) / 0.5, (17.8 - t) / 0.45))
             cnt = int(round(1496 * ease_out3((t - 6.9) / 3.1)))
@@ -793,41 +974,41 @@ class AntarcticWorld:
 
 
 def run_check_only():
-    w = AntarcticWorld()
-    out_cover = os.path.join(HERE, "cover-antarctic-v1.jpg")
-    out_feed = os.path.join(HERE, "cover-antarctic-v1-4x5.jpg")
-    out_sheet = os.path.join(HERE, "check-sheet-antarctic-v1.jpg")
+    w = AntarcticWorldV5()
+    out_cover = os.path.join(HERE, "cover-antarctic-v5.jpg")
+    out_feed = os.path.join(HERE, "cover-antarctic-v5-4x5.jpg")
+    out_sheet = os.path.join(HERE, "check-sheet-antarctic-v5.jpg")
 
     cov = w.render_globe_scene(0.0, is_cover=True).convert("RGB")
     cov.save(out_cover, quality=94)
     cov.crop((0, 285, W, 1635)).save(out_feed, quality=92)
-    print("Saved cover & 4:5 feed crop:", out_cover, flush=True)
+    print("Saved v5 cover & 4:5 crop:", out_cover, flush=True)
 
-    ts = [0.6, 8.8, 12.6, 19.6, 27.5, 36.8, 39.2, 44.5, 49.5]
+    ts = [0.6, 13.5, 25.5, 33.2, 41.5, 46.8, 53.2, 56.2, 62.5]
     lbs = [
-        "0.6s · Hook + Ring",
-        "8.8s · 1,496 buoys",
-        "12.6s · Unbroken ring",
-        "19.6s · 173 Sv / 100×",
-        "27.5s · Drake Passage",
-        "36.8s · Hero buoy 1.2×",
-        "39.2s · 1.48 laps",
-        "44.5s · North contrast",
-        "49.5s · A year of skies.",
+        "0.6s · Speed jets + Graticule",
+        "13.5s · Clockwise arcs",
+        "25.5s · 173 Sv / 100+",
+        "33.2s · Drake caliper + funnel",
+        "41.5s · Buoy thermal Lap 1",
+        "46.8s · 1.48 laps + years",
+        "53.2s · North blocked gyre",
+        "56.2s · Share hook",
+        "62.5s · A year of skies.",
     ]
     tw, th, pad = 340, 604, 14
     sheet = Image.new("RGB", (tw * 3 + pad * 4, th * 3 + pad * 4), (12, 10, 20))
     dr = ImageDraw.Draw(sheet)
-    lf = font(INTER_B, 19)
+    lf = font(INTER_B, 17)
     for i, (ct, lb) in enumerate(zip(ts, lbs)):
         fr = w.render_frame(ct).convert("RGB").resize((tw, th), Image.LANCZOS)
         r, c = divmod(i, 3)
         x, y = pad + c * (tw + pad), pad + r * (th + pad)
         sheet.paste(fr, (x, y))
-        dr.rounded_rectangle([x + 8, y + 8, x + 265, y + 36], 6, fill=(12, 10, 20))
-        dr.text((x + 14, y + 11), lb, font=lf, fill=PAPER)
+        dr.rounded_rectangle([x + 8, y + 8, x + 285, y + 34], 6, fill=(12, 10, 20))
+        dr.text((x + 14, y + 10), lb, font=lf, fill=PAPER)
     sheet.save(out_sheet, quality=92)
-    print("Saved check sheet:", out_sheet, flush=True)
+    print("Saved v5 check sheet:", out_sheet, flush=True)
 
 
 def run_shard(ci, nc, out_dir):
@@ -838,7 +1019,7 @@ def run_shard(ci, nc, out_dir):
     f1 = (N_GLOBE * (ci + 1)) // nc
     out_mp4 = os.path.join(out_dir, f"part_{ci:02d}.mp4")
 
-    w = AntarcticWorld()
+    w = AntarcticWorldV5()
     cmd = [
         ff, "-y", "-v", "error", "-f", "rawvideo", "-vcodec", "rawvideo", "-pix_fmt", "rgb24",
         "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
