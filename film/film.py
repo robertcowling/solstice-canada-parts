@@ -18,33 +18,41 @@ CUTS = [11.30, 14.98, 28.45, 41.35, 46.5, 54.6]
 FAR, NEAR = 2.75, .082
 def fall(t):
     """0 to 11.3 s: one unbroken fall from deep space to the lake. Returns height in Earth radii, how far down (0 to 1)"""
+    if t > 11.1: return NEAR * math.exp(-.18 * (1 - math.exp(-(t - 11.1)))), 1.      # and it comes gently to rest
     u = min(max(t / 11.1, 0), 1); k = .58 * u + .42 * e3(u); return math.exp(math.log(FAR) * (1 - k) + math.log(NEAR) * k), k
 def rise(t):
     """54.6 to 60.6 s: back up again to the whole Earth"""
-    u = min(max((t - 54.6) / 6.0, 0), 1); k = .22 * u + .78 * e3(u); k = 1 - k; return math.exp(math.log(3.0) * (1 - k) + math.log(NEAR) * k), k
+    u = min(max((t - 54.6) / 6.0, 0), 1); k = .5 * u + .5 * e3(u); k = 1 - k; return math.exp(math.log(2.9) * (1 - k) + math.log(.19) * k), k
 def path(t): return fall(t) if t < 30 else rise(t)
 def globecam(t): d, k = path(t); m = e3(k / .62); s = 1 if t < 30 else .9; return E.look(9.6 + 2.5 * (1 - m), -71.5 - (13 if t < 30 else 19) * (1 - m), d, roll=9 * s * (1 - m), cy=1010 - 10 * m)
-def landcam(t): d, k = path(t); x, y = G.km(9.6, -71.5); return G.cam(x, y - 2, d * 6371 * .847, 0, 89.8, 42, .5208)
+def landp(t): d, k = path(t); x, y = G.km(9.6, -71.5); return x, y - 2, d * 6371 * .847, 0, 89.8, 42, .5208
+def nightp(t): a = t - 15; q = e5((t - 22.3) / 3.4); m = lambda x, y: x + (y - x) * q; z = 1 - .05 * e3((t - 25.4) / 3.1); return m(-20 + 1.2 * a, -22), m(-44 - .8 * a, -108), m(345 - 5 * a, 250) * z, m(0, 3), m(83.5, 65), 42, .5
+def landcam(t):
+    """one camera all the way down: the fall leans over into the night's view of the lake without a cut"""
+    if t > 30: return G.cam(*landp(t))
+    q = e5((t - 9.4) / 6.0); return G.cam(*[float(a) * (1 - q) + float(b) * q for a, b in zip(landp(t), nightp(t))])
+def lights(t): return .72 + .13 * e3((t - 9.4) / 5.5)
+def picks(t): return list(zpick(True)) if t > 30 else [h for p in (zpick(False), cpick(), npick()) for h in p if -.1 < t - h[0] < 1.8]
 def southlat(t, row): P, R, U, F, f, cy = landcam(t); y = P[1] - (row - cy) / f * P[2]; return np.degrees(np.arctan(np.sinh(np.radians(y / G.K + G.merc(G.LA0)))))
 def south(t, sc): return np.asarray(sm(southlat(t, (np.arange(int(1920 * sc)) + .5) / sc), 5.55, 6.75), f32)[:, None, None]
 @lru_cache(None)
 def beats():
     """for the view from far out: the night's flashes over the lake, a whole night in twelve seconds, gathered into bursts"""
     g = np.random.default_rng(11); o = [(-.06, 1.)]; t = .30
-    while t < 12.5: o.append((t, g.uniform(.45, 1.))); t += g.uniform(.24, .62)
+    while t < 61: o.append((t, g.uniform(.45, 1.))); t += g.uniform(.24, .62)
     return o
-def beacon(im, t, sc):
+def beacon(im, t, sc, boost=1.):
     """the lake as the brightest thing on the night side: a glow drawn far brighter than life, so it can be seen from space"""
     d, k = path(t); far = float(sm(np.float32(d), .20, .75)); 
     if far <= 0: return im
-    x, y, v = S.project(globecam(t), S.pt(9.75, -71.6)); g = np.random.default_rng(5); H, W = im.shape[:2]; yy, xx = np.mgrid[0:H, 0:W].astype(f32); r = np.hypot(xx - x * sc, yy - y * sc) / sc; a = .30 + sum(w * (min((t - b) / .03 + .35, 1) * math.exp(-(t - b) / .20) if t >= b else 0) for b, w in beats()); a = min(a, 1.4) * far; q = min(1 / d, 1.6) ** .5 * 2.3
+    x, y, v = S.project(globecam(t), S.pt(9.75, -71.6)); g = np.random.default_rng(5); H, W = im.shape[:2]; yy, xx = np.mgrid[0:H, 0:W].astype(f32); r = np.hypot(xx - x * sc, yy - y * sc) / sc; a = .30 + sum(w * (min((t - b) / .03 + .35, 1) * math.exp(-(t - b) / .20) if t >= b else 0) for b, w in beats()); a = min(a, 1.4) * far * boost; q = min(1 / d, 1.6) ** .5 * 2.3
     lit = (np.exp(-(r / (6.5 * q)) ** 2) * 1.5)[..., None] * np.array((1.05, 1., .95), f32) + (np.exp(-(r / (21 * q)) ** 1.5) * .62)[..., None] * np.array((1., .74, .42), f32) + (np.exp(-(r / (70 * q)) ** 1.1) * .26)[..., None] * np.array((1., .60, .28), f32); x_ = im.astype(f32) / 255; return np.clip((1 - (1 - x_) * np.exp(-lit * a * 2.5)) * 255, 0, 255).astype(np.uint8)
 def globe(t, sc=1.): return beacon(globe_(t, sc), t, sc) if t < 30 else globe_(t, sc)
 def globe_(t, sc=1.):
     d, k = path(t); h = hour(t); g = float(sm(-math.log(d), -math.log(.205), -math.log(.130))); im = 0
     if g > 0: g = g * south(t, sc)                                       # the close map and its cloud stop near 5 N: below that the globe stays
     if np.min(g) < 1: im = G.finish(E.render(globecam(t), 2.66 + t * .055 if t < 30 else 3.1 + (t - 54.6) * .02, t, sc, cl=.75, lk=.38 + .62 * float(1 - sm(np.float32(d), .25, 1.1))), t, sc).astype(f32) * (1 - g)
-    if np.max(g) > 0: im = im + basemap(landcam(t), t, sc, [], .72, sheet_=R.cloud(sky(t), t, zpick(t > 30), moon=MN, gain=2.6)).astype(f32) * g
+    if np.max(g) > 0: im = im + basemap(landcam(t), t, sc, [], lights(t) if t < 30 else .72, sheet_=R.cloud(sky(t), t, picks(t), moon=MN, gain=2.6)).astype(f32) * g
     return np.clip(im, 0, 255).astype(np.uint8)
 @lru_cache(None)
 def zpick(b): return C.pick(46.4, 57.6, hour, 3.0, 9, (9.7, -72.05), .5) if b else C.pick(7.2, 11.3, hour, 3.0, 3, (9.7, -72.05), .5)
@@ -70,17 +78,17 @@ def live(a, b, most=46):
     s, z, E, la, lo = C.flashes(); k = np.flatnonzero((s > T0 - 1) & (s < T0 + b - a) & (E > 12) & (np.abs(la - 9.5) < 1.6) & (np.abs(lo + 71.9) < 1.7)); k = k[np.argsort(-E[k])][:most]; return [(a + float(s[i]) - T0, int(i), 1.) for i in k]
 @lru_cache(None)
 def cpick(): return C.pick(10.9, 14.9, hour, 3.2, 8)
-def closecam(t): u = (t - 11.3) / 3.68; k = .6 * u + .4 * e3(u); return G.cam(-14 + 5 * k, -40 + 4 * k, 268 - 26 * k, 5 - 3 * k, 80, 42, .5)
+def closecam(t): return landcam(t)
 def close(t, sc=1.):
     """11.3 to 14.98 s: right over the storm at true speed"""
-    return basemap(closecam(t), t, sc, [], .75, sheet_=R.cloud(sky(t), t, cpick(), moon=MN, gain=2.6))
+    return basemap(closecam(t), t, sc, [], lights(t), sheet_=R.cloud(sky(t), t, picks(t), moon=MN, gain=2.6))
 @lru_cache(None)
 def npick(): return C.pick(15.3, 23.1, hour, 3.6)
-def nightcam(t): a = t - 15; q = e5((t - 22.3) / 3.4); m = lambda x, y: x + (y - x) * q; z = 1 - .05 * e3((t - 25.4) / 3.1); return G.cam(m(-20 + 1.2 * a, -22), m(-44 - .8 * a, -108), m(345 - 5 * a, 250) * z, m(0, 3), m(83.5, 65), 42, .5)
+def nightcam(t): return landcam(t)
 def tally(t): return e3((t - 23.15) / 2.35)                                                           # how much of the night has been counted: all of it on the word "thousand"
 def night(t, sc=1.):
     """One real night from above: the storm grows over the lake under the Moon; then the cloud clears and every flash of it is laid down again at once, like one long exposure."""
-    c = nightcam(t); q = e3((t - 22.5) / 1.0); u = tally(t); k = min(u * 12, 1) * (1 + .10 * math.exp(-max(t - 25.5, 0) / .5) * (t > 25.45)); g = R.counted(round(u, 4)) if u > 0 else None; gold = (lambda x, y: g(x, y) * k) if g else None; sh = R.cloud(sky(t), t, npick() if q < 1 else (), moon=MN * (1 - .55 * q), cover=1 - .35 * q, gain=2.6 * (1 - q), gold=gold)
+    c = nightcam(t); q = e3((t - 22.5) / 1.0); u = tally(t); k = min(u * 12, 1) * (1 + .10 * math.exp(-max(t - 25.5, 0) / .5) * (t > 25.45)); g = R.counted(round(u, 4)) if u > 0 else None; gold = (lambda x, y: g(x, y) * k) if g else None; sh = R.cloud(sky(t), t, picks(t) if q < 1 else (), moon=MN * (1 - .55 * q), cover=1 - .35 * q, gain=2.6 * (1 - q), gold=gold)
     return G.finish(G.render(c, night=1., sc=sc, t=t, sheet=sh, lightk=.85 - .32 * q), t, sc)
 def basincam(t): u = (t - 28.45) / 12.9; k = .5 * u + .5 * e3(u); return G.cam(14 - 8 * k, 176 - 34 * k, 232 - 46 * k, 184 - 2.5 * k, 55 - 1.5 * k)
 SUNS = [(91, 14), (94, 34), (100, 58), (180, 80), (260, 58), (266, 34), (268, 16)]                          # bearing and height through a September day at the lake
@@ -109,6 +117,12 @@ if __name__ == "__main__":
     a = sys.argv[1:]; os.makedirs(OUTD, exist_ok=True)
     if a[0] == "--at":
         for t in map(float, a[2:]): cv2.imwrite(f"{OUTD}/t_{t:05.2f}.jpg", new(t, float(a[1]))[..., ::-1], [1, 93]); print(t, flush=True)
+    if a[0] == "--patch":                                                    # the frames made again for the eighth cut, as pictures
+        cv2.setNumThreads(1); from multiprocessing import Pool; import pace; i, n = int(a[1]), int(a[2]); fr = [k for k in range(int(round(pace.END * FPS))) if (o := pace.old(k / FPS)) is not None and (8.9 < o < 16.1 or o >= 54.6 - 1e-6)][i::n]
+        [getattr(G, k)() for k in ("dem", "water", "base", "lights", "lightb", "demw", "shw", "seaw", "colour", "wide")]; [G.shade(*s) for s in SUNS]; G.shade(120, 38); G.shade(245, 24); [R.flow(k) for k in range(len(R.STEPS) - 1)]; R.night(); zpick(True); zpick(False); cpick(); npick()
+        with Pool(min(3, os.cpu_count())) as P:
+            it = P.imap(job, [(k / FPS, 1.) for k in fr])
+            for k in fr: cv2.imwrite(f"{OUTD}/n_{k:04d}.png", it.next(timeout=300)[..., ::-1]); print(k, flush=True)
     if a[0] == "--part":
         cv2.setNumThreads(1)      # before any drawing: a fork after OpenCV has started its own threads hangs for ever
         import imageio_ffmpeg; from multiprocessing import Pool

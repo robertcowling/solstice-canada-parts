@@ -13,7 +13,7 @@ def pts():
     while len(k) < 79: d = np.min(np.hypot(*(p[:, None] - p[k][None]).transpose(2, 0, 1)), 1); d[k] = -1; k.append(int(np.argmax(np.minimum(d, .098) + g.uniform(0, .02, len(p)) * (d > 0))))
     r = np.full(233, 2); r[k] = 1; r[0] = 0; return p, r, g.uniform(0, 1, (233, 4))
 @lru_cache(None)
-def deck(): a = np.load(f"{R.C.D}/oct10/283_1100.npy")[700:1350, 330:760]; a = np.clip((a - np.percentile(a, 1)) / (np.percentile(a, 99.5) - np.percentile(a, 1)), 0, 1.1).astype(f32); return cv2.resize(a, None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC)
+def deck(): a = np.load(f"{R.C.D}/oct10/283_1100.npy")[700:1350, 330:760].astype(f32); a = cv2.GaussianBlur(a, (0, 0), 1.5); a = np.clip((a - np.percentile(a, 1)) / (np.percentile(a, 99.5) - np.percentile(a, 1)), 0, 1.1).astype(f32); return cv2.resize(a, None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC)
 def life(u, rank, g):
     """how bright each light is at u seconds"""
     on = g[:, 0] * .85 * (rank > 0); d = u - on; b = np.where(d < 0, 0, (1 + 2.2 * np.exp(-np.maximum(d, 0) / .13)) * (.80 + .20 * np.sin(u * (2.2 + 2 * g[:, 1]) + 6.28 * g[:, 2])))
