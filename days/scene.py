@@ -1,5 +1,5 @@
 """One life as blocks: a row a year, a block a day, blue for cold and red for warm, under the weather of each moment, on still water; at the end the water turns to the Paper print's own sheet.
-Blender (Cycles, CPU). python scene.py --part i n OUT | --stills OUT f f f [--scale 50] [--spp 24]"""
+Blender (Cycles, CPU). python scene.py --part i n OUT | --stills OUT f f f [--scale 50] [--spp 24] [--times FILE]"""
 import os, sys, math
 import numpy as np, bpy
 from datetime import date as D
@@ -101,11 +101,13 @@ def pose(S, f):
     me.vertices.foreach_set("co", v.ravel()); c = np.repeat(col[:, None].astype(np.float32), 8, 1); c[:, :4, :3] *= .55; me.color_attributes["Col"].data.foreach_set("color", c.ravel()); me.update()
     co = S.camera; co.location, e, sh, d, yaw = cam(f); co.rotation_euler = (math.pi / 2 - e, 0, yaw); co.data.shift_y = sh; a = float(sm(f, s(25.6), s(28.2))); r = bpy.data.materials["day"].node_tree.nodes["range"]; r.inputs["From Min"].default_value = d * 1.15 + a * 4000; r.inputs["From Max"].default_value = d * 1.15 + 150 + a * 6000; r.inputs["To Max"].default_value = .55
     weather(S, f)
-    S.frame_set(f)
+    S.frame_set(int(round(f)))
 def main():
     a = sys.argv; opt = lambda k, d: float(a[a.index(k) + 1]) if k in a else d
     if "--stills" in a: k = a.index("--stills"); out = a[k + 1]; fr = [int(z) for z in a[k + 2:(a.index("--scale") if "--scale" in a else None)]]; sc = 50
     else: k = a.index("--part"); i, n, out = int(a[k + 1]), int(a[k + 2]), a[k + 3]; fr = list(range(PLATES))[i::n]; sc = 100
+    jobs = [(z, z) for z in fr]
+    if "--times" in a: jobs = [(int(x), float(y)) for x, y in (l.split() for l in open(a[a.index("--times") + 1]))]; jobs = jobs[i::n] if "--part" in a else [j for j in jobs if j[0] in fr]      # film frame, and the exact moment of this clock it shows
     os.makedirs(out, exist_ok=True); S = build(int(opt("--scale", sc)), int(opt("--spp", 24)))
-    for f in fr: pose(S, f); S.render.filepath = f"{out}/{f:04d}.jpg"; bpy.ops.render.render(write_still=True)
+    for name, f in jobs: pose(S, f); S.render.filepath = f"{out}/{name:04d}.jpg"; bpy.ops.render.render(write_still=True)
 if __name__ == "__main__": main()

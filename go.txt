@@ -1,1 +1,1 @@
-heav --scale 100 --spp 20
+exact --scale 100 --spp 20 --times days/times.txt
