@@ -57,8 +57,34 @@ def silk(h, gain):
     return np.dstack([c * a[..., None], a]).astype(f)
 @lru_cache(None)
 def stars(): r = np.random.default_rng(3); v = r.normal(size=(5200, 3)); return v / np.linalg.norm(v, axis=1)[:, None], r.random(5200) ** 5
+VB = (8, 21, 8.5, 19.5, 200)
 @lru_cache(None)
-def lakeh(): return np.load(f"{HERE}/data/megachad.npz")["h"].astype(f)
+def lakebed(): z = np.load(f"{HERE}/data/lakebed.npz"); return z["h"].astype(f) / 10, z["d"].astype(f) / 100
+@lru_cache(None)
+def noises():
+    r = np.random.default_rng(11); o = []
+    for sx, sy in ((2.2, 2.2), (7., 1.7), (26., 26.)): n = cv2.GaussianBlur(np.tile(r.normal(size=(512, 512)).astype(f), (3, 3)), (0, 0), sigmaX=sx, sigmaY=sy)[512:1024, 512:1024]; o.append(n / n.std())
+    return o
+def nz(i, x, y): return cv2.remap(noises()[i], (x % 512).astype(f), (y % 512).astype(f), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+@lru_cache(None)
+def calm():
+    """the satellite picture with that day's white dust plume taken out, for the time when it was all under water or green"""
+    b = ground()[2].astype(f); s = cv2.resize(b, None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA); l = s.mean(-1); sat = (s.max(-1) - s.min(-1)) / np.maximum(l, 1); m = cv2.GaussianBlur((S(l, 80, 116) * (1 - S(sat, .46, .66))).astype(f), (0, 0), 9); m = np.clip(m * 2.8, 0, 1); k = (1 - m)[..., None] + 1e-3; far = cv2.GaussianBlur(s * k, (0, 0), 38) / cv2.GaussianBlur(k, (0, 0), 38)[..., None]
+    up = lambda x: cv2.resize(x, (b.shape[1], b.shape[0]), interpolation=cv2.INTER_LINEAR); det = b - cv2.GaussianBlur(b, (0, 0), 9); m = up(m)[..., None]; return np.clip(b * (1 - m) + (up(far) + det * .6) * m, 0, 255).astype(np.uint8)
+def water(q, la, lo, lake):
+    """the old lake as it might look from orbit: the real basin filled to a level, light sinking into it with depth, silt in the shallows, wind on the surface, green shores; and the shorelines it leaves as it dries"""
+    lv, a, t, grn, dry = lake; hb, ds = lakebed(); hh = pic(hb, la, lo, VB); dist = pic(ds, la, lo, VB, .25); ins = edge(la, lo, VB, .8)[..., 0]; gx, gy = np.gradient(hh, axis=1), np.gradient(hh, axis=0); gr = np.sqrt(gx * gx + gy * gy) + .02; dep = lv - hh; px = dep / np.maximum(gr, .25); wet = np.clip(px + .5, 0, 1) * a * ins; x, y = lo * 30, la * 30
+    q = q + (pic(calm(), la, lo, BB) - q) * np.clip(grn * 1.6, 0, 1); lum = q.mean(-1, keepdims=True)
+    v = np.exp(-dist / .42) * .95 + .55 * S(-la, -15.6, -12.5) + .16; v = np.clip(v * (1 + .30 * nz(2, x * 2, y * 2) + .16 * nz(0, x * 1.6, y * 1.6)), 0, 1)[..., None] * grn * ins[..., None]; relief = np.clip(1 + .10 * (-gx - gy), .7, 1.3)[..., None]
+    q = q * (1 - v * .86) + (lum * A(.36, .60, .30) + A(3, 13, 5)) * relief * v * .86
+    if dry > .01:                                             # bare lakebed: dark wet mud at the edge, then pale rings where the water stood
+        bare = (np.clip(.5 - px, 0, 1) * S(326 - hh, 0, 6) * dry * ins)[..., None]; mud = np.exp(np.minimum(dep, 0) / 7)[..., None]; hn = hh + 2.6 * nz(2, x * 2, y * 2) + .8 * nz(0, x * 2, y * 2); r = (hn % 24 - 12) / np.maximum(gr * 2.4, 2.6); ring = (np.exp(-r * r) * np.clip(.55 + .5 * nz(2, x * 1.4 + 90, y * 1.4), 0, 1.2))[..., None]
+        q = q * (1 - bare * .30 * mud) + bare * (ring * .17 * A(220, 192, 154) + (1 - mud) * A(30, 23, 16) * np.clip(.8 + .3 * nz(2, x * 3, y * 3), .2, 1.5)[..., None])
+    dd = np.maximum(dep, 0)[..., None]; warp = 9 * nz(2, x * 1.3, y * 1.3); silt = nz(2, x * 3.2 + warp + t * 1.1, y * 3.2 - warp * .7 - t * .6); dk = S(dd, 2, 62); d2 = S(dd, 50, 150); col = (A(19, 62, 64) * (1 - dk) + A(7, 32, 46) * dk) * (1 - d2) + A(3, 15, 29) * d2
+    col = col * (1 + .17 * silt[..., None]) + A(50, 58, 36) * (np.exp(-dd / 8) * np.clip(.45 + .5 * silt[..., None], 0, 1.4)) + A(20, 30, 22) * (np.clip(silt[..., None] - .5, 0, 1.6) * np.exp(-dd / 30)); see = np.exp(-dd / A(2.2, 6.5, 5.)); w = q * .72 * see + col * (1 - see)
+    c, s_ = math.cos(.62), math.sin(.62); u, k = x * c + y * s_, -x * s_ + y * c; rip = .55 * nz(1, u * 5 - t * 5, k * 5) + .45 * nz(0, u * 6.4 - t * 8, k * 6.4 + t * 2.1); w = w * (1 + .075 * rip[..., None])
+    gl = np.exp(-(((lo - 14.9 - .10 * (t % 28 - 14)) * .8 + (la - 14.6) * .45) / .85) ** 2) * S(dd[..., 0], 0, 10); w = w + (gl * (.42 + .30 * np.clip(.5 + .42 * rip, 0, 1.8) ** 2))[..., None] * A(196, 160, 112) * .40
+    rim = np.exp(-((px + 1.5) / 1.5) ** 2) * a * ins; q = q + rim[..., None] * A(206, 180, 140) * .26 * (1 - .4 * dry); return q * (1 - wet[..., None]) + w * wet[..., None]
 def earth(cam, h, gain=1., dusty=1., photo=0., lake=None, green=0.):
     G, AG, BG, G2 = ground(); ss = SS; w, hh = int(W * ss), int(H * ss); X, Y = np.meshgrid((np.arange(w) + .5 - w / 2) / ss / cam.f, (cam.cy - (np.arange(hh) + .5) / ss) / cam.f); d = cam.F + X[..., None] * cam.R + Y[..., None] * cam.U; d /= np.sqrt((d * d).sum(-1))[..., None]; b = d @ cam.c; cc = cam.c @ cam.c; di = b * b - (cc - 1); p = cam.c + (-b - np.sqrt(np.maximum(di, 0)))[..., None] * d; per = np.sqrt(np.maximum(cc - b * b, 1e-9)); limb = np.where(b < 0, per - 1, .5).astype(f); vis = np.abs((p * d).sum(-1)).astype(f)
     la, lo = np.degrees(np.arcsin(np.clip(p[..., 2], -1, 1))), np.degrees(np.arctan2(p[..., 1], p[..., 0])); yy = np.linspace(0, 1, hh, dtype=f)[:, None, None]
@@ -68,8 +94,7 @@ def earth(cam, h, gain=1., dusty=1., photo=0., lake=None, green=0.):
     if cam.ppd > 16: e = edge(la, lo, AB, 3.) * float(S(cam.ppd, 16, 26)); g = g * (1 - e) + pic(AG, la, lo, AB) * e if e.max() > 0 else g
     if photo > .001:
         cut = S(lo - (8.4 + (23 - la) * .22), 0, 2.2); e = edge(la, lo, BB, 3.6) * cut.astype(f)[..., None] * photo; q = pic(BG, la, lo, BB)
-        if lake is not None:                                 # the ancient lake: every piece of ground below the water's level at that moment
-            lv, a = lake; hh_ = pic(lakeh(), la, lo, LB, border=cv2.BORDER_CONSTANT); wet = S(lv - hh_, 0, 3.5) * (hh_ > 1); dp = np.clip((lv - hh_) / 120, 0, 1)[..., None]; wc = A(74, 146, 156) * (1 - dp) + A(10, 52, 82) * dp; tex = q.mean(-1, keepdims=True) / 255; wc = wc * (.86 + .26 * tex); sr = np.exp(-((lv - hh_ - 1.5) / 2.6) ** 2) * (hh_ > 1); wt = (wet * a)[..., None]; q = q * (1 - wt * .93) + wc * wt * .93 + sr[..., None] * a * A(214, 226, 206) * .5
+        if lake is not None: q = water(q, la, lo, lake)
         g = g * (1 - e) + q * e
     if green > .001: n = la * 0 + np.exp(-(((la + 3) / 9) ** 2 + ((lo + 62) / 12) ** 2)); g = g * (1 + .30 * green * n[..., None].astype(f))
     if dusty > .001:
@@ -134,7 +159,7 @@ def pin(im, cam, la, lo, s, sub, a, dx=0, dy=-62, size=40, anchor="m", col=PAPER
     if sub: text(im, (x + dx, y + dy + size * 1.08), sub, 28, STONE, a, anchor, "Inter-Bold")
 # ---------------------------------------------------------------- the camera and the clock
 m = lambda k: M[k]
-KEYS = [(-1., 8.5, -23.5, 2.06, 1100, 0), (0., 8.7, -23, 2.03, 1100, 0), (m("hook_end") - .5, 10.2, -14, 1.76, 1075, 6), (m("chad") + 2.3, 16.0, 15.6, .36, 980, 20), (m("chad_end") + .1, 16.4, 15.9, .25, 960, 26), (m("lake") + 1.6, 14.5, 16.3, .52, 930, 4), (m("lake_end") - .2, 15.0, 15.6, .46, 930, 10),
+KEYS = [(-1., 8.5, -23.5, 2.06, 1100, 0), (0., 8.7, -23, 2.03, 1100, 0), (m("hook_end") - .5, 10.2, -14, 1.76, 1075, 6), (m("chad") + 2.3, 16.0, 15.6, .36, 980, 20), (m("chad_end") + .1, 16.4, 15.9, .25, 960, 26), (m("lake") + 1.6, 14.7, 16.0, .39, 930, 4), (m("lake_end") - .2, 15.1, 15.5, .36, 930, 10),
         (m("cross") + 1.7, 14, 6, .80, 1000, 24), (m("cross") + (m("cross_end") - m("cross")) * .55, 9.5, -26, .98, 1010, 28), (m("cross_end") - .2, 3.4, -50, .80, 1000, 26), (m("why") + 1.5, .2, -56, .60, 990, 26), (m("rain") + 4, -.6, -58.5, .47, 960, 32), (m("rain_end") + .8, -1.2, -61.5, .36, 950, 38)]
 KEY2 = [(m("algae") - 1., 14.7, 16.6, .56, 930, 0), (m("algae") + .2, 14.8, 16.5, .53, 930, 2), (m("algae_end") - .6, 16.1, 16.4, .30, 950, 16), (m("spot") + 1.8, 15.4, 14, .42, 970, 18), (m("spot") + 5.4, 10, -14, 1.7, 1060, 6), (m("spot_end") + .3, 8.6, -22, 1.98, 1085, 0), (m("close") + 2, 8.2, -24.5, 2.08, 1085, 0)]
 CUT = m("algae") - .35
@@ -154,8 +179,8 @@ def clock(t):
     k = m("spot") + .6; return 252 + 2 * (t - k) if t < k else 380 + (742 - 380) * min((t - k) / (END + .9 - k), 1)
 def world(t, K=None):
     c = cam_at(t, K); h = clock(t); on = 1 - win(t, m("chad") + .5, m("cross") + 1.5, 1.1, 1.8) if t < CUT else ez(t, m("spot") + .5, m("spot") + 2.2); ph = float(1 - S(c.dist, .55, .95)) * float(S(c.lon, -2, 8)); lk = None
-    if t < CUT: u = win(t, m("lake") + .1, m("dry") + 2.7, 1.0, .3); lk = (325 - 168 * ez(t, m("dry") - .2, m("dry") + 2.4), u) if u > .001 else None
-    else: u = 1 - ez(t, m("algae_end") - .4, m("algae_end") + .5); lk = (325 - 165 * ez(t, m("algae") + 2.9, m("algae_end") + .2), u) if u > .001 else None
+    if t < CUT: u = win(t, m("lake") + .1, m("dry") + 2.7, 1.0, .3); dr = ez(t, m("dry") - .2, m("dry") + 2.4); lk = (158 + 167 * ez(t, m("lake") + .05, m("lake") + 2.0) - 168 * dr, u, t, ez(t, m("lake") + .1, m("lake") + 1.7) * (1 - ez(t, m("dry") + .1, m("dry") + 2.5)), ez(t, m("dry"), m("dry") + .7)) if u > .001 else None
+    else: u = 1 - ez(t, m("algae_end") - .4, m("algae_end") + .5); dr = ez(t, m("algae") + 2.9, m("algae_end") + .2); lk = (325 - 165 * dr, u, t, 1 - ez(t, m("algae") + 3.1, m("algae_end") + .3), ez(t, m("algae") + 3.1, m("algae") + 3.8)) if u > .001 else None
     az = float(S(-c.lon, 34, 54)) * float(1 - S(c.dist, .9, 1.3)); im = earth(c, h, (.62 + .38 * float(S(c.dist, .75, 1.7))) * (1 + 2.6 * az), on * (1 - .12 * az), ph, lk, az)
     dry = 0 if lk is None else lk[1] * float(S(lk[0], 166, 200)); silkthreads(im, c, h, (1 - .22 * float(S(c.dist, 1., 1.8))) * (1 - dry), (0, 1, 2) if on > .5 else (0, 2), 1.0, 1. if t < m('cross') + .3 and t > m('chad') + 1.5 or CUT <= t < m('spot') + .6 else 0.); motes(im, c, h, az); return im, c
 def frame(t):
@@ -175,7 +200,7 @@ def frame(t):
     b = win(t, m("lake") + .6, m("dry") + 1.5); text(im, (540, 330), "Lake Mega-Chad", 80, a=b, face="Gloock-Regular"); text(im, (540, 404), "about 6,000 years ago", 36, WATER, b)
     b = win(t, m("dry") + 1.8, m("cross") + .5); text(im, (540, 330), "Today", 80, a=b, face="Gloock-Regular")
     b = win(t, m("cross") + 1.0, m("why") + .2); d = max(0, int((clock(t) - 252) / 24)) + 1; text(im, (540, 326), f"Day {min(d, 13)}", 96, a=b, face="Gloock-Regular"); text(im, (540, 404), "after leaving the lakebed", 34, STONE, b)
-    b = win(t, m("cross") + 2.2, m("cross_end") - .6); x1, y1, v = c.at(-1, -27); text(im, (x1, y1), "Atlantic Ocean", 44, (170, 184, 200), b * v * .9, face="Gloock-Regular")
+    b = win(t, m("cross") + 2.2, m("cross_end") - .6); x1, y1, v = c.at(-1, -27); text(im, (x1, y1), "Atlantic Ocean", 44, (170, 184, 200), b * v * .9 * ez(x1, 170, 270) * (1 - ez(x1, 660, 790)), face="Gloock-Regular")
     b = win(t, m("cross_end") - 1.3, m("why") + 1.6); x1, y1, v = c.at(-5, -60); text(im, (max(x1, 236), y1 + 40), "The Amazon", 60, LEAF, b * v, face="Gloock-Regular")
     b = win(t, m("same") - .1, m("rain_end") + .5); text(im, (540, 322), "22,000 tonnes", 104, a=b, face="Gloock-Regular"); text(im, (540, 404), "of phosphorus a year, carried in Saharan dust", 34, STONE, b); text(im, (540, 452), "about what the rain washes away", 34, LEAF, b * ez(t, m("same") + .8, m("same") + 1.4))
     b = win(t, m("algae") + .5, m("algae_end") + .3); text(im, (540, 330), "Dust that was once alive", 72, a=b, face="Gloock-Regular")
