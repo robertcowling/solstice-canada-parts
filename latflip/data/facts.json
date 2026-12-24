@@ -1,0 +1,196 @@
+{
+ "slide_deg_east": 64.101,
+ "years": 30,
+ "places": {
+  "Cape Horn": {
+   "at": [
+    -55.98,
+    -67.289
+   ],
+   "summer": 7.8,
+   "winter": 3.9,
+   "lands": [
+    55.98,
+    -3.19
+   ]
+  },
+  "Punta Arenas": {
+   "at": [
+    -53.163,
+    -70.917
+   ],
+   "summer": 10.3,
+   "winter": 2.4,
+   "lands": [
+    53.163,
+    -6.82
+   ]
+  },
+  "Ushuaia": {
+   "at": [
+    -54.807,
+    -68.304
+   ],
+   "summer": 10.2,
+   "winter": 0.4,
+   "lands": [
+    54.807,
+    -4.2
+   ]
+  },
+  "Santiago": {
+   "at": [
+    -33.449,
+    -70.669
+   ],
+   "summer": 22.0,
+   "winter": 8.9,
+   "lands": [
+    33.449,
+    -6.57
+   ]
+  },
+  "Buenos Aires": {
+   "at": [
+    -34.604,
+    -58.382
+   ],
+   "summer": 23.8,
+   "winter": 10.4,
+   "lands": [
+    34.604,
+    5.72
+   ]
+  },
+  "Bariloche": {
+   "at": [
+    -41.133,
+    -71.31
+   ],
+   "summer": 15.9,
+   "winter": 2.8,
+   "lands": [
+    41.133,
+    -7.21
+   ]
+  },
+  "Stanley": {
+   "at": [
+    -51.692,
+    -57.857
+   ],
+   "summer": 9.9,
+   "winter": 3.8,
+   "lands": [
+    51.692,
+    6.24
+   ]
+  },
+  "Montevideo": {
+   "at": [
+    -34.901,
+    -56.165
+   ],
+   "summer": 22.8,
+   "winter": 10.1,
+   "lands": [
+    34.901,
+    7.94
+   ]
+  },
+  "Sao Paulo": {
+   "at": [
+    -23.55,
+    -46.633
+   ],
+   "summer": 22.9,
+   "winter": 16.9,
+   "lands": [
+    23.55,
+    17.47
+   ]
+  },
+  "Lima": {
+   "at": [
+    -12.046,
+    -77.043
+   ],
+   "summer": 23.3,
+   "winter": 19.1,
+   "lands": [
+    12.046,
+    -12.94
+   ]
+  },
+  "Quito": {
+   "at": [
+    -0.18,
+    -78.468
+   ],
+   "summer": 12.3,
+   "winter": 12.7,
+   "lands": [
+    0.18,
+    -14.37
+   ]
+  },
+  "Puerto Montt": {
+   "at": [
+    -41.469,
+    -72.942
+   ],
+   "summer": 15.4,
+   "winter": 8.1,
+   "lands": [
+    41.469,
+    -8.84
+   ]
+  },
+  "Edinburgh": {
+   "at": [
+    55.952,
+    -3.188
+   ],
+   "summer": 15.4,
+   "winter": 4.9,
+   "lands": null
+  },
+  "Dublin": {
+   "at": [
+    53.35,
+    -6.26
+   ],
+   "summer": 16.1,
+   "winter": 6.3,
+   "lands": null
+  },
+  "London": {
+   "at": [
+    51.507,
+    -0.128
+   ],
+   "summer": 17.9,
+   "winter": 5.4,
+   "lands": null
+  },
+  "Porto": {
+   "at": [
+    41.158,
+    -8.629
+   ],
+   "summer": 21.2,
+   "winter": 9.8,
+   "lands": null
+  },
+  "Rabat": {
+   "at": [
+    34.02,
+    -6.832
+   ],
+   "summer": 24.1,
+   "winter": 13.5,
+   "lands": null
+  }
+ },
+ "source": "ERA5 daily means 1991-2020, via Open-Meteo; summer is January in the south, July in the north"
+}
