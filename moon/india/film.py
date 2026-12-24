@@ -1,6 +1,5 @@
 """film.py: the India supermoon film's plates: the globe, the big Moon, and nightfall spreading west (towns are timed to an hour after sunset). No words here.
-    py india/film.py --stills OUT t t t   half size   |   py india/film.py --part i n OUT"""
-import queue  # noqa: F401  the built-in one, loaded first: this folder also holds a queue.py (it queues the post), which must never run from here
+    py india3/film.py --stills OUT t t t   half size   |   py india3/film.py --part i n OUT"""
 import json, math, os, subprocess, sys
 import cv2, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, "..")]; import moonsky as S, moonball as B, sky_india as Y  # noqa: E401,E402
@@ -14,7 +13,7 @@ CUT = [DOWN, l4 + .1, CL, l5 - .25]                             # where each dis
 SW = [TM["first"] + .15, TM["mid"] + .12, TM["second"] - .05]; ENDS = ("Kolkata", "Delhi", "Mumbai"); FROM = (35.55, 35.66)       # FROM: the hour when the map arrives. one unbroken march west, a city as each is named
 h_ = lambda n: TOWN[n]["h"]; 
 #        (lat, lon, heading, tilt, dist, lens shift) at the start and the end of each shot
-SHOT = [((13.5, 80.0, 0, 43, .84, 1290), (14.0, 80.4, 1, 44, .82, 1290)), ((21.8, 79.4, 0, 0, .80, 1015),) * 2, ((18, 82, 4, 57, .82, 2500), (18, 83.5, 4, 57, .81, 2500)), ((21.8, 79.4, 0, 0, .80, 1015),) * 2, ((18, 84, 6, 57, .82, 2500), (18, 85.5, 6, 57, .81, 2500))]
+SHOT = [((14.6, 80.4, 0, 31, .64, 1420), (14.9, 80.4, 0, 30.4, .625, 1420)), ((21.8, 79.4, 0, 0, .80, 1015),) * 2, ((18, 82, 4, 57, .82, 2500), (18, 83.5, 4, 57, .81, 2500)), ((21.8, 79.4, 0, 0, .80, 1015),) * 2, ((18, 84, 6, 57, .82, 2500), (18, 85.5, 6, 57, .81, 2500))]
 SPAN = [(-FADE, CUT[0] + FADE), (CUT[0] - FADE, CUT[1] + FADE), (CUT[1] - FADE, CUT[2] + FADE), (CUT[2] - FADE, CUT[3] + FADE), (CUT[3] - FADE, PLATE + 1)]
 def smooth(u): u = min(max(u, 0), 1); return u * u * (3 - 2 * u)
 def shot(t): return sum(t >= c for c in CUT)
@@ -29,7 +28,7 @@ def hours(t, k=None):
 def ball(t, k):
     """x, y, radius, honey, turn of the face. Drawn far larger than life."""
     a, b = SPAN[k]; u = (t - a) / (b - a)
-    if k == 0: return 540, 1035 - 62 * u, 325 + 16 * u, .95 - .30 * u, -52
+    if k == 0: return 540, 1016 - 62 * (1 - (1 - min(max(t / b, 0), 1)) ** 2.2), 318 + 14 * u, .95 - .30 * u, -52
     if k in (2, 4): return 540, 1052 - 14 * u, (388 if k == 2 else 396) + 8 * u, .26 - .14 * u, -52 - 3 * u
 def one(t, k, SS, scale):
     c = cam(t, k); b = ball(t, k); im = Y.frame(c, hours(t, k), t, SS=SS, scale=scale, lights=.30 if k == 3 else 1.)

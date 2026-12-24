@@ -1,6 +1,5 @@
 """compose.py: words, town labels and the print ending over the globe plates from film.py (India). Silent; finish.py adds the sound.
     py india/compose.py --stills OUT PLATEDIR | --part i n PLATEDIR OUT | --cover PLATE.jpg"""
-import queue  # noqa: F401  the built-in one, loaded first: this folder also holds a queue.py (it queues the post), which must never run from here
 import glob, json, math, os, re, subprocess, sys
 from functools import lru_cache
 import cv2, numpy as np, imageio_ffmpeg
@@ -59,16 +58,16 @@ def pins(im, t):
         g = (z1 + z2) * .30
         for L, q, k in ((A, wd[0], -1), (B_, wd[1], 1)): put(im, L, x + dx + sd * (34 + q / 2), y + dy + k * g + (4 if k > 0 else -4), w)
         x0 = x + dx + (34 if sd > 0 else -34 - tw); BOXES.append((n, x0, y + dy - g - z1 * .62, x0 + tw, y + dy + g + z2 * .62, w, x, y))
-SHOWN = {"In India tonight, the closest supermoon", "For the best view, look", "low in the east,", "For the best view, look low in the east,", "about an hour after sunset.", "It comes closest to Earth at two in the afternoon,", "It comes closest to Earth at two in the", "afternoon,", "Send this to someone who'd want to see it."}     # already on screen in the titles, so not repeated small
+SHOWN = {"India! Look up tonight.", "India!", "Look up tonight.", "For the best view, look", "low in the east,", "For the best view, look low in the east,", "about an hour after sunset.", "It came closest to Earth at two this afternoon,", "Send this to someone you'd love to see it with."}     # already on screen in the titles, so not repeated small
 def caps():
     if not os.path.exists(WORDS): return []
     w, out, cur = words(), [], []
     for i, x in enumerate(w):
         cur.append(x); s = " ".join(q[2] for q in cur); gap = i + 1 < len(w) and w[i + 1][0] - x[1] > .45
-        if s[-1] in ".?!" or s == "In India tonight, the closest supermoon" or gap or len(s) > 44 or (s[-1] == "," and len(s) > 20): out.append([cur[0][0] - .05, cur[-1][1] + .35, s]); cur = []
+        if s[-1] in ".?!" or gap or len(s) > 44 or (s[-1] == "," and len(s) > 20): out.append([cur[0][0] - .05, cur[-1][1] + .35, s]); cur = []
     if cur: out.append([cur[0][0] - .05, cur[-1][1] + .35, " ".join(q[2] for q in cur)])
     for p_, q_ in zip(out, out[1:]): p_[1] = min(p_[1], q_[0] - .01)
-    return [c for c in out if c[0] < l7 + 2.4 and c[2] not in SHOWN]                                                   # the last lines are the title on the wall
+    return [c for c in out if c[0] < l7 + 2.4 and c[2] not in SHOWN and not c[0] < M.DOWN]                                                   # the last lines are the title on the wall
 CAPS = caps(); GET = next((a for a, _, s in reversed(words()) if s == "Get"), l7 + 3) - .05          # the closing words appear as they are spoken
 # ---- where the sky looks clearest: soft glows only, no areas with edges (clear.json: latitude, longitude, size in degrees, group)
 CLR = json.load(open(os.path.join(HERE, "clear.json"))); AMBER = np.array((255, 200, 104), np.float32)
@@ -88,33 +87,46 @@ def clearmap(im, t):
         if w <= .003: continue
         T_ = label(k, IB, 46, PEARL, 11, 235); x, y = xy[k]; put(im, glow(17), x, y, .5 * w); put(im, mini(17), x, y, w); put(im, T_, x + dx + sd * (32 + (T_[1].shape[1] - 66) / 2), y + dy, w)
 COAST = json.load(open(os.path.join(HERE, "coast.json")))
+OWN = lambda p: (67.9 < p[0] < 89.6 and 7.9 < p[1] < 24.6 and not (79.5 < p[0] < 82.1 and p[1] < 9.95)) or (92.0 < p[0] < 94.3 and 6.6 < p[1] < 13.8) or (71.5 < p[0] < 74 and 8 < p[1] < 12.5)
 @lru_cache(None)
 def edges():
-    """Coastline pieces only, as points on the globe. No borders are drawn anywhere in this film."""
+    """Coastline only, as points on the globe, with how strongly each piece shines: India's coast and islands in full, fading away softly at both ends, so nothing marks where a land or sea border might be. No borders are drawn anywhere in this film."""
     A, B_ = np.concatenate([np.array(r_)[:-1] for r_ in COAST]), np.concatenate([np.array(r_)[1:] for r_ in COAST])
     def xyz(p): lo, la = np.radians(p[:, 0]), np.radians(p[:, 1]); return np.stack([np.cos(la) * np.cos(lo), np.cos(la) * np.sin(lo), np.sin(la)], 1)
-    return xyz(A), xyz(B_)
+    g = np.array([(.3 if p[0] > 91 else ez((p[0] - 67.9) / 1.3) * ez((89.4 - p[0]) / 1.6)) if OWN(p) else 0. for p in A], np.float32); return xyz(A), xyz(B_), g
 def outline(im, t):
-    """The coast, one weight everywhere, over the globe."""
-    i, j, u = M.mix(t); A, B_ = edges()
+    """India's coast shines, over the globe; every other coast stays quiet."""
+    i, j, u = M.mix(t); A, B_, g = edges()
     for k in (0, 1, 3):
         w = (1 - u) if i == k else u if j == k else 0
         if w <= .003: continue
         c, R_, U, F, f, cy = M.cam(t, k); P = []
         for V in (A, B_): q = V - c; z = q @ F; P.append(np.stack([W / 2 + f * (q @ R_) / z, cy - f * (q @ U) / z], 1))
-        ok = ((c - A) * A).sum(1) > .004; S_ = (np.stack(P, 1)[ok] * 16).round().astype(np.int32); m = np.zeros((H, W), np.uint8); cv2.polylines(m, list(S_), False, 255, 2, cv2.LINE_AA, 4); q = m.astype(np.float32) / 255; v = np.clip(cv2.GaussianBlur(q, (0, 0), 6) * .8, 0, .45)[..., None] * w * .5; im[:] = im * (1 - v * .4) + np.array((96, 190, 220), np.float32) * v; q = q[..., None] * .72 * w; im[:] = im * (1 - q) + np.array((216, 246, 250), np.float32) * q      # a thin bright line with a soft halo
+        ok = ((c - A) * A).sum(1) > .004; S_ = (np.stack(P, 1) * 16).round().astype(np.int32)
+        for own, th, al, br, sg in ((0, 1, .26, .10, 5), (1, 4 if k == 0 else 2, .95 if k == 0 else .80, .95 if k == 0 else .55, 10 if k == 0 else 7)):
+            m = np.zeros((H, W), np.float32)
+            for lv in np.linspace(.1, 1, 10) if own else (1,):                                 # ten steps of brightness for the fading ends
+                sel = ok & ((np.abs(g - lv) <= .05) if own else (g <= .05)); a = np.zeros((H, W), np.uint8); cv2.polylines(a, list(S_[sel]), False, 255, th, cv2.LINE_AA, 4); m = np.maximum(m, a.astype(np.float32) / 255 * lv)
+            v = np.clip(cv2.GaussianBlur(m, (0, 0), sg) * 1.5, 0, .75)[..., None] * w * br; im[:] = im * (1 - v * .4) + np.array((120, 214, 220), np.float32) * v; q = m[..., None] * al * w; im[:] = im * (1 - q) + np.array((232, 252, 250), np.float32) * q
+#        city        side dx  dy   : on the opening picture from frame 0, so it reads as India at a glance
+OPEN = [("Delhi", 1, 77.21, 28.61), ("Mumbai", -1, 72.88, 19.08), ("Kolkata", -1, 88.36, 22.57), ("Hyderabad", 1, 78.49, 17.39), ("Chennai", 1, 80.27, 13.08), ("Bengaluru", -1, 77.59, 12.97)]
+def cities(im, t, a):
+    if a <= .003: return
+    c, R_, U, F, f, cy = M.cam(t, 0)
+    for n, sd, lo, la in OPEN:
+        lo, la = np.radians(lo), np.radians(la); q = np.array([np.cos(la) * np.cos(lo), np.cos(la) * np.sin(lo), np.sin(la)]) - c; z = q @ F; x, y = W / 2 + f * (q @ R_) / z, cy - f * (q @ U) / z; T_ = label(n, IB, 38, PEARL, 11, 235); put(im, glow(9), x, y, .5 * a); put(im, mini(9), x, y, a); put(im, T_, x + sd * (22 + (T_[1].shape[1] - 66) / 2), y, a)
 def overlay(im, t):
-    im = im.astype(np.float32); yy = np.arange(H, dtype=np.float32)[:, None, None]; sh = .34 * np.clip((yy - 1180) / 480, 0, 1) + .30 * np.clip((620 - yy) / 420, 0, 1); im = im * (1 - sh) + np.array((3, 12, 26), np.float32) * sh; outline(im, t); clearmap(im, t); line(im, "warmsector.com", 214, 32, 1, blur=10, dark=150)
+    im = im.astype(np.float32); yy = np.arange(H, dtype=np.float32)[:, None, None]; sh = .34 * np.clip((yy - 1180) / 480, 0, 1) + .30 * np.clip((620 - yy) / 420, 0, 1); im = im * (1 - sh) + np.array((3, 12, 26), np.float32) * sh; outline(im, t); clearmap(im, t); line(im, "warmsector.com", 200, 32, 1, blur=10, dark=150)
     a = 1 - ez((t - l2 + .55) / .35)                                                             # the hook is there on frame 0
-    line(im, "In India tonight,", 292, 76, a, GL, blur=26); line(im, "the closest", 374, 76, a, GL, blur=26); line(im, "supermoon", 482, 172, a, GL, HONEY, blur=30); line(im, "since January 2018", 630, 76, a, GL, blur=26)
-    a = win(t, l2 - .15, M.DOWN, .4); line(im, "Best view", 312, 84, a, GL, blur=26); line(im, "an hour", 436, 172, a, GL, HONEY, blur=30); line(im, "after sunset", 578, 128, a, GL, HONEY, blur=28)
-    b = min(a, ez((t - l2 - 1.15) / .4)); line(im, "Look east-northeast,", 1424, 58, b, blur=18, dark=230); line(im, "low in the sky", 1494, 58, b, blur=18, dark=230)
+    line(im, "India,", 350, 262, a, GL, HONEY, blur=34); line(im, "look up tonight", 536, 112, a, GL, blur=28); line(im, "The closest supermoon since 2018", 632, 44, a, blur=16, dark=200); cities(im, t, a)
+    a = win(t, l2 - .15, M.DOWN, .4); line(im, "Best view", 318, 92, a, GL, blur=26); line(im, "an hour after sunset", 432, 96, a, GL, HONEY, blur=28)
+    b = min(a, ez((t - l2 - 1.15) / .4)); [put(im, label(q, IB, 50, PEARL, 16, 230), 765, y, b) for q, y in (("Look low in the", 1430), ("east-northeast", 1494))]      # in the Bay of Bengal, clear of the land
     a = win(t, M.DOWN + .3, l4 - .1); h = M.hours(t, 1); m = 5 * int(h * 12 + .5); d = 23 + m // 1440; m %= 1440
     line(im, "Best time to look", 318, 104, a, GL, HONEY, blur=26); line(im, "About an hour after sunset, India time", 420, 44, a, blur=16, dark=220); line(im, f"On the map now: {m // 60:02d}:{m % 60:02d} GMT, {d} December", 480, 32, a * .92, blur=14, dark=220)
     pins(im, t)
     a = win(t, l4 + .3, M.CL + .05); line(im, "Closest to Earth", 326, 124, a, GL, HONEY, blur=30); line(im, "2pm", 462, 120, a, GL, blur=26); line(im, "this afternoon", 574, 84, a, GL, blur=26); line(im, "08:30 GMT, 24 December", 1500, 38, a * .95, blur=14, dark=200)
     a = win(t, M.CL + .1, l5 - .3); line(im, "Best chance tonight", 330, 104, a, GL, HONEY, blur=26); line(im, "ECMWF, GFS and ICON forecasts, by Open-Meteo", 432, 34, a, blur=14, dark=225)
-    a = win(t, l5 - .05, l7 + .75); line(im, "Send this to someone", 352, 98, a, GL, blur=26); line(im, "who'd want to see it", 462, 98, a, GL, HONEY, blur=26); return im
+    a = win(t, l5 - .05, l7 + .75); line(im, "Send this to someone", 352, 98, a, GL, blur=26); line(im, "you'd love to see it with", 462, 88, a, GL, HONEY, blur=26); return im
 def caption(im, t, dark=False):
     for a, b, s in CAPS:
         if a <= t <= b:
@@ -153,7 +165,7 @@ def main():
         if r: r.kill()
         if os.path.exists(os.path.join(a[4], "list.txt")): os.remove(os.path.join(a[4], "list.txt"))
     if a[0] == "--cover":
-        im = cv2.resize(np.asarray(Image.open(a[1]).convert("RGB")), (W, H), interpolation=cv2.INTER_CUBIC).astype(np.float32); outline(im, 1.6); line(im, "Look east", 350, 190, 1, GL, HONEY, blur=30); line(im, "tonight", 545, 190, 1, GL, HONEY, blur=30); line(im, "The closest supermoon since 2018", 1560, 52, 1, dark=230); line(im, "warmsector.com", 1640, 38, 1); Image.fromarray(np.clip(im, 0, 255).astype(np.uint8)).save(os.path.join(HERE, "cover.jpg"), quality=94)
+        im = cv2.resize(np.asarray(Image.open(a[1]).convert("RGB")), (W, H), interpolation=cv2.INTER_CUBIC).astype(np.float32); outline(im, 0.); cities(im, 0., 1.); line(im, "India,", 350, 262, 1, GL, HONEY, blur=34); line(im, "look up tonight", 536, 112, 1, GL, blur=28); line(im, "The closest supermoon since 2018", 632, 44, 1, blur=16, dark=200); line(im, "warmsector.com", 1660, 38, 1); Image.fromarray(np.clip(im, 0, 255).astype(np.uint8)).save(os.path.join(HERE, "cover.jpg"), quality=94)
     if a[0] == "--check":                                                                     # overlapping labels, and how long each stays up
         bad, up = set(), {}
         for t in np.arange(M.DOWN, l4 + .5, .1):

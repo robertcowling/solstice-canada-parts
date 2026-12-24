@@ -26,7 +26,7 @@ def frame(cam, h, T, SS=1.25, scale=1., lights=1.):
         # relief: fine ridges over broad shapes, lit from the west and a little north, as the low Sun does here
         def lit(a, k): gx, gy = cv2.Sobel(a, cv2.CV_32F, 1, 0, scale=.125), cv2.Sobel(a, cv2.CV_32F, 0, 1, scale=.125); return (gx * .88 + gy * .42) / px * k
         up = np.maximum(e, 0); fine, wide = lit(up, 15), lit(cv2.GaussianBlur(up, (0, 0), 4 * SS), 26); sh = fine + wide * .8; sh = (sh / np.sqrt(1 + (sh / .95) ** 2))[..., None] * land; sea = lit(np.minimum(e, 0), 5); sea = (sea / np.sqrt(1 + (sea / .5) ** 2))[..., None] * (1 - land)
-        lum = dy.mean(-1, keepdims=True); g = np.clip(lum + (dy - lum) * 1.55, 0, 1) ** .80 * C(1.05, 1.0, .90); hi = sm(e, 1800, 4600)[..., None]; snow = sm(lum[..., 0], .50, .80)[..., None] * hi
+        pool = np.exp(-(np.hypot((lon - 79.2) * .93, lat - 20.8) / 12.5) ** 4)[..., None]; lum = dy.mean(-1, keepdims=True); g = np.clip(lum + (dy - lum) * 1.75, 0, 1) ** .80 * C(1.05, 1.0, .90); g = g * (C(.62, .66, .72) * (1 - pool) + C(1.20, .98, .70) * pool); hi = sm(e, 1800, 4600)[..., None]; snow = sm(lum[..., 0], .50, .80)[..., None] * hi
         dl = g * C(1.14, 1.05, .93) * .98 * (1 + .95 * sh) + .012; dl = dl * (1 - snow) + C(1.0, .98, .96) * (1.02 + .55 * sh) * snow
         nl = (C(.004, .036, .092) + g * C(.060, .150, .270) * .85) * (1 + 1.0 * sh); nl = nl * (1 - snow) + C(.22, .34, .56) * (.80 + .85 * sh) * snow              # moonlit, not murky: the ground keeps its own colours, cooled
         depth = np.exp(-np.clip(-e, 0, None) / 240)[..., None]; deep = np.exp(-np.clip(-e, 0, None) / 2300)[..., None]
