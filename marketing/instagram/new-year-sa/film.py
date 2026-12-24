@@ -12,16 +12,18 @@ K = script.marks(); a = lambda n, i=0, d=0.: K[n][i][0] + d; z = lambda n, i=-1,
 def ss(t, p, q): u = min(max((t - p) / max(q - p, 1e-6), 0), 1); return u * u * (3 - 2 * u)
 def fade(t, p, q, i=.35, o=.35): return ss(t, p, p + i) * (1 - ss(t, q - o, q))
 # the film time each midnight arrives
-T = [0, a("first", 0, .45), a("big", 1, .05), a("ama", 0, .7), a("west", 0, .35), a("gal", 1, .1)]; DRAIN = z("hook", d=.25)
+T = [0, a("first", 0, .45), a("big", 1, .05), a("ama", 0, .7), a("west", 0, .35), a("gal", 1, .1)]; DRAIN = z("hook", d=.95); SWEEP = 2.35                     # the opening: a day and a sunset sweep over the still globe, then the five colours light
 _clock = PchipInterpolator(*np.array([(0, 30.), (DRAIN, 30.), (DRAIN + .05, 23.0), (T[1], 26), (z("rio"), 26.02), (T[2], 27), (z("tip"), 27.05), (T[3], 28), (z("ama"), 28.05), (T[4], 29), (z("four"), 29.05), (T[5], 30), (DUR + 1, 30.02)]).T)
 def clock(t): return 30. if t < DRAIN else float(_clock(t))
-def sunclock(t): return 26.6 if t < DRAIN else max(clock(t), 26.6) if t > T[1] else 26.6                      # the sky keeps night over the continent at both ends
+def sunclock(t):
+    if t < SWEEP: u = t / SWEEP; return 8.9 + 17.7 * (.55 * u + .45 * u * u * (3 - 2 * u))
+    return 26.6 if t < DRAIN else max(clock(t), 26.6) if t > T[1] else 26.6                      # the sky keeps night over the continent at both ends
 SPREAD = [0, .1, 13., 1.1, 7., .1]                                                                          # degrees a second, out from the towns
 def on(t):
     def f(k, d):
         q = t - T[k] + (max(t - T[4] + .6, 0) * 2.5 if k == 3 else 0) - d / SPREAD[k]; o = np.clip(q / .55, 0, 1); o = o * o * (3 - 2 * o); e = np.where(q > 0, np.exp(-np.clip(q, 0, None) / .45), 0) * np.clip(q / .12, 0, 1) * .8
         if t < DRAIN + 1.6:                                                                                 # the opening: all five alight, a pulse running west, then they go out from west to east
-            back = DRAIN + (5 - k) * .13; o = np.full_like(d, 1 - ss(t, back, back + .5)); p = t - .15 - (k - 1) * .42; e = np.full_like(d, .75 * math.exp(-max(p, 0) / .5) * min(max(p, 0) / .12, 1)) * o
+            back = DRAIN + (5 - k) * .13; r0 = SWEEP - .1 + (k - 1) * .24; o = np.full_like(d, ss(t, r0, r0 + .3) * (1 - ss(t, back, back + .5))); p = t - r0; e = np.full_like(d, .75 * math.exp(-max(p, 0) / .5) * min(max(p, 0) / .12, 1)) * o
             if k == 1 and t > T[1]: o = np.maximum(o, ss(t, T[1], T[1] + .5))
         if t > a("ask"): p = t - a("ask") - (k - 1) * .32; e = e + .55 * math.exp(-max(p, 0) / .5) * min(max(p, 0) / .12, 1)
         return o.astype(np.float32), e.astype(np.float32)
@@ -89,10 +91,10 @@ def head(im, t):
 def hook(im, al, y=0):
     L = Lay(); L.text((540, 318 + y), "South America", GL, 142); L.text((540, 442 + y), "gets New Year", GL, 112); L.text((540, 562 + y), "five times", GL, 134, GOLD); L.put(im, al, 13)
 def caps(im, t):
-    Q = cached("caps", lambda: [(s, *K[n][i]) for n, ph in script.LINES for i, s in enumerate(ph)])
+    Q = cached("caps", lambda: [(s, *K[n][i]) for n, ph in script.LINES if n != "hook" for i, s in enumerate(ph)])
     for i, (s, p, q) in enumerate(Q):
         e = min(q + .45, Q[i + 1][1] - .06) if i + 1 < len(Q) else q + .6
-        if p - .08 <= t < e and t < END: L = Lay(); L.text((540, 1566), s, IB, 46 if F(IB, 46).getlength(s) < 880 else 41); L.put(im, 1 if i == 0 else ss(t, p - .08, p + .08))
+        if p - .08 <= t < e and t < END: L = Lay(); L.text((540, 1566), s, IB, 46 if F(IB, 46).getlength(s) < 880 else 41); L.put(im, ss(t, p - .08, p + .08))
 def beacon(im, xy, t):                                                                                      # a tiny place needs a light of its own: a warm glow and slow rings on the sea
     g = np.zeros((H, W, 3), np.float32); Y, X = cached("yx", lambda: np.mgrid[0:H, 0:W].astype(np.float32)); hit = 0
     for k, la, lo, q in ((1, -3.85, -32.42, z("rio", d=.8)), (5, -.6, -90.9, z("gal", d=.9))):
@@ -115,7 +117,7 @@ def globe(t):
 def frame(t):
     if t >= END: return np.zeros((H, W, 3), np.uint8) + np.array(E.BG, np.uint8)
     im = globe(t); head(im, t); caps(im, t); q = np.asarray(im.convert("RGB"), np.float32); k = ss(t, END - .40, END); return (q * (1 - k) + np.array(E.BG, np.float32) * k).astype(np.uint8)
-def cover(): im, _ = E.earth(.8, -62, -22.5, 850, 26.6, 1110, lambda k, d: (np.ones_like(d), np.full_like(d, .12))); hook(im, 1, 30); L = Lay(); L.text((540, 1560), "warmsector.com", IB, 36, STONE); L.put(im, 1); return im.convert("RGB")
+def cover(): im, _ = E.earth(.8, -62, -22.5, 850, 26.6, 1110, lambda k, d: (np.ones_like(d), np.full_like(d, .12))); hook(im, 1, 30); L = Lay(); L.text((760, 1500), "warmsector.com", IB, 38, STONE); L.put(im, 1); return im.convert("RGB")
 def chunk(i, n, out):
     import imageio_ffmpeg
     N = int(round(END * FPS)); p, q = N * i // n, N * (i + 1) // n; f = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", "30", "-i", "-", "-c:v", "libx264", "-profile:v", "high", "-level", "4.1", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-video_track_timescale", "15360", out], stdin=subprocess.PIPE)
