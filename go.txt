@@ -1,1 +1,1 @@
-life --scale 100 --spp 32
+lifb --scale 100 --spp 32
