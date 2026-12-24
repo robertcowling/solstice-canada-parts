@@ -5,7 +5,7 @@ from functools import lru_cache
 import cv2, numpy as np
 from PIL import Image, ImageDraw, ImageFont
 cv2.setNumThreads(int(os.environ.get("CVT", 4))); HERE = os.path.dirname(os.path.abspath(__file__)); W, H, FPS = 1080, 1920, 30; f = np.float32; SS = float(os.environ.get("SS", 1.5)); A = lambda *v: np.array(v, f)
-M = json.load(open(f"{HERE}/data/marks.json")); CAP = json.load(open(f"{HERE}/data/words.json", encoding="utf-8")); END = M["close"]
+M = json.load(open(f"{HERE}/data/marks.json")); CAP = json.load(open(f"{HERE}/data/words.json", encoding="utf-8")); END = M["close"] - .55
 PAPER, STONE, CHAMP, COPPER, LEAF, WATER = (249, 244, 234), (205, 200, 192), (250, 220, 168), (232, 158, 104), (176, 222, 158), (156, 206, 226)
 def ez(x, a=0., b=1.): x = min(max((x - a) / (b - a), 0), 1); return x * x * x * (x * (6 * x - 15) + 10)
 def S(x, a, b): x = np.clip((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x)
@@ -135,7 +135,7 @@ def pin(im, cam, la, lo, s, sub, a, dx=0, dy=-62, size=40, anchor="m", col=PAPER
 # ---------------------------------------------------------------- the camera and the clock
 m = lambda k: M[k]
 KEYS = [(-1., 8.5, -23.5, 2.06, 1100, 0), (0., 8.7, -23, 2.03, 1100, 0), (m("hook_end") - .5, 10.2, -14, 1.76, 1075, 6), (m("chad") + 2.3, 16.0, 15.6, .36, 980, 20), (m("chad_end") + .1, 16.4, 15.9, .25, 960, 26), (m("lake") + 1.6, 14.5, 16.3, .52, 930, 4), (m("lake_end") - .2, 15.0, 15.6, .46, 930, 10),
-        (m("cross") + 1.7, 14, 6, .80, 1000, 24), (m("cross") + (m("cross_end") - m("cross")) * .55, 9.5, -26, .98, 1010, 28), (m("cross_end") - .2, 3.4, -50, .80, 1000, 26), (m("why") + 1.5, .2, -56, .60, 990, 26), (m("rain") + 4, -1.2, -58.5, .46, 960, 30), (m("rain_end"), -2.2, -60, .40, 950, 34)]
+        (m("cross") + 1.7, 14, 6, .80, 1000, 24), (m("cross") + (m("cross_end") - m("cross")) * .55, 9.5, -26, .98, 1010, 28), (m("cross_end") - .2, 3.4, -50, .80, 1000, 26), (m("why") + 1.5, .2, -56, .60, 990, 26), (m("rain") + 4, -.6, -58.5, .47, 960, 32), (m("rain_end") + .8, -1.2, -61.5, .36, 950, 38)]
 KEY2 = [(m("algae") - 1., 14.7, 16.6, .56, 930, 0), (m("algae") + .2, 14.8, 16.5, .53, 930, 2), (m("algae_end") - .6, 16.1, 16.4, .30, 950, 16), (m("spot") + 1.8, 15.4, 14, .42, 970, 18), (m("spot") + 5.4, 10, -14, 1.7, 1060, 6), (m("spot_end") + .3, 8.6, -22, 1.98, 1085, 0), (m("close") + 2, 8.2, -24.5, 2.08, 1085, 0)]
 CUT = m("algae") - .35
 def smooth(K, t):
@@ -156,7 +156,7 @@ def world(t, K=None):
     c = cam_at(t, K); h = clock(t); on = 1 - win(t, m("chad") + .5, m("cross") + 1.5, 1.1, 1.8) if t < CUT else ez(t, m("spot") + .5, m("spot") + 2.2); ph = float(1 - S(c.dist, .55, .95)) * float(S(c.lon, -2, 8)); lk = None
     if t < CUT: u = win(t, m("lake") + .1, m("dry") + 2.7, 1.0, .3); lk = (325 - 168 * ez(t, m("dry") - .2, m("dry") + 2.4), u) if u > .001 else None
     else: u = 1 - ez(t, m("algae_end") - .4, m("algae_end") + .5); lk = (325 - 165 * ez(t, m("algae") + 2.9, m("algae_end") + .2), u) if u > .001 else None
-    az = float(S(-c.lon, 34, 54)) * float(1 - S(c.dist, .9, 1.3)); im = earth(c, h, (.82 + .18 * float(S(c.dist, 1., 1.7))) * (1 + 2.6 * az), on * (1 - .12 * az), ph, lk, az)
+    az = float(S(-c.lon, 34, 54)) * float(1 - S(c.dist, .9, 1.3)); im = earth(c, h, (.62 + .38 * float(S(c.dist, .75, 1.7))) * (1 + 2.6 * az), on * (1 - .12 * az), ph, lk, az)
     dry = 0 if lk is None else lk[1] * float(S(lk[0], 166, 200)); silkthreads(im, c, h, (1 - .22 * float(S(c.dist, 1., 1.8))) * (1 - dry), (0, 1, 2) if on > .5 else (0, 2), 1.0, 1. if t < m('cross') + .3 and t > m('chad') + 1.5 or CUT <= t < m('spot') + .6 else 0.); motes(im, c, h, az); return im, c
 def frame(t):
     x = ez(t, CUT - .45, CUT + .45); g = ("K1", "K2")
