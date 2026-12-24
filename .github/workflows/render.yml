@@ -1,0 +1,20 @@
+name: atacama
+on: {push: {branches: [atacama], paths: [go.txt]}}
+permissions: {contents: read}
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy: {fail-fast: false, matrix: {i: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q numpy scipy numba pillow opencv-python-headless imageio-ffmpeg
+      - run: cd atacama/data; for n in tex clouds; do cat $n.npz.0* > $n.npz; done; sha256sum -c sums.txt
+      - name: four pieces side by side
+        run: |
+          export SS=1.5 NUMBA_NUM_THREADS=2 CVT=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1; python atacama/film.py --one /tmp/warm.jpg 25
+          mkdir out; for k in 0 1 2 3; do n=$(( ${{ matrix.i }} * 4 + k )); python atacama/film.py --part $n 80 "out/part_$(printf %02d $n).mp4" & done; wait; ls -la out; test $(find out -size +20k | wc -l) = 4
+      - uses: actions/upload-artifact@v4
+        with: {name: 'part-${{ matrix.i }}', path: 'out/*', retention-days: 3}
