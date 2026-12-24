@@ -152,6 +152,7 @@ def card(im, n, v, a, b, before=None):
             f1, f2 = font("Inter-Bold", 96), font("Inter-Bold", 156); w1, w2 = f1.getlength(deg(before)), f2.getlength(s); g = 118; x = W / 2 - (w1 + g + w2) / 2; text(im, (x, 440), deg(before), 96, COLD, b * .85, "l", sh=.9); ax = x + w1 + 26; strokes(im, [([(ax, 444), (ax + 62, 444)], [b], 5, PAPER), ([(ax + 42, 424), (ax + 64, 444), (ax + 42, 464)], [b, b], 5, PAPER)]); text(im, (x + w1 + g, 430), s, 156, c, b, "l", sh=.9)
         text(im, (W / 2, 536), "December average", 34, PAPER, b, sh=.9)
 WAVES = (("south", ("Lisbon", "Madrid", "Barcelona", "Rome"), "Southern Europe", "around freezing"), ("middle", ("Dublin", "London", "Paris", "Berlin", "Warsaw"), "Middle Europe", "\u221210° or worse"), ("north", ("Reykjavik", "Edinburgh", "Oslo", "Copenhagen", "Stockholm"), "Northern Europe", "as low as \u221226°"))
+TOP = 250
 def boot(im, cam, a):
     """Italy alone, where it would sit beside New York."""
     if a <= .01: return
@@ -169,7 +170,7 @@ def opening(im, cam, t):
     r = C["Rome"]["home"][0]; parallel(im, cam, NY[0], out * .75, -86, -58, 2.6, COLD); parallel(im, cam, r, out * ez(t, .3, .9), -86, -58, 2.6)
     x, y, _ = cam.project(*NY); dot(im, x, y, 13, COLD, out); text(im, (x + 40, y + 62), "New York", 74, COLD, out, "l", sh=1.); q = out * ez(t, .3, .8); x2, y2, _ = cam.project(r, -74.0); dot(im, x2, y2, 14, GOLD, q); text(im, (x2 + 40, y2 - 62), "Rome", 84, GOLD, q, "l", sh=1.)
     k = out * ez(t, .9, 1.3); xa, ya, _ = cam.project(NY[0], -80.7); xb, yb, _ = cam.project(r, -80.7); strokes(im, [([(xa, ya - 6), (xb, yb + 8)], [k], 5, PAPER), ([(xb - 13, yb + 24), (xb, yb + 8), (xb + 13, yb + 24)], [k, k], 5, PAPER)]); text(im, (xa + 24, (ya + yb) / 2), "130 km", 40, PAPER, k, "l", sh=1.)
-    title(im, (("Rome is", PAPER), ("further north", GOLD), ("than New York.", PAPER)), out, y=250, size=124, step=118)
+    title(im, (("Rome is", PAPER), ("further north", GOLD), ("than New York.", PAPER)), out, y=TOP, size=124, step=118)
 def scene(t):
     lat, lon, dist, cy, tilt = hold(CAM, t); s = slide(t); hit = t - HOME_T; home = hit >= 0; eu = ez(t, M["slid"] + .05, M["slid"] + .6)
     cam = G.Cam(lat, lon, dist, 42, cy, tilt); im = G.earth(t, cam, s, 0., 0., outline=eu * (1. if hit < 0 else 1 - .62 * ez(hit, .3, 1.6)))
@@ -189,9 +190,9 @@ def scene(t):
     card(im, "Paris", C["Paris"]["lands"][2], win(t, T_10 - .6, M["london"] + .1), ez(t, T_10 - .15, T_10 + .1) * win(t, 0, M["london"] + .1)); card(im, "London", C["London"]["lands"][2], win(t, T_15 - .7, M["edinburgh"] + .1), ez(t, T_15 - .15, T_15 + .1) * win(t, 0, M["edinburgh"] + .1)); card(im, "Edinburgh", C["Edinburgh"]["lands"][2], win(t, T_20 - .7, M["edinburgh_end"] + .4), ez(t, T_20 - .15, T_20 + .1) * win(t, 0, M["edinburgh_end"] + .4))
     # find your city: one part of Europe at a time, five names at most, big enough to read
     for i, (m, names, where, say) in enumerate(WAVES):
-        t1 = (M["middle"], M["north"], BACK - .1)[i]; t0 = M[m] + (.7 if i == 0 else .05); a = win(t, t0, t1 + .1, .3, .25); title(im, ((where, GOLD),), a, y=290, size=100); text(im, (W / 2, 388), "December over there: " + say, 44, COLD if i else PAPER, a, sh=1.)
+        t1 = (M["middle"], M["north"], BACK - .1)[i]; t0 = word("south", M["south"]) - .2 if i == 0 else M[m] + .05; a = win(t, t0, t1 + .1, .3, .25); title(im, ((where, GOLD),), a, y=290, size=100); text(im, (W / 2, 388), "December over there: " + say, 44, COLD if i else PAPER, a, sh=1.)
         for k, n in enumerate(names): tag(im, cam, n, s, win(t, t0 + .15 + k * .12, t1 + .1, .25, .25), 1.35)
-    title(im, (("Where does", PAPER), ("yours land?", GOLD)), win(t, M["south"] - .1, M["south"] + .85, .2, .2), y=290, size=112, step=112)
+    title(im, (("Where does", PAPER), ("yours land?", GOLD)), win(t, M["south"] - .1, word("south", M["south"]) - .15, .2, .2), y=290, size=112, step=112)
     if home and t < M["why"]:
         for n in ("Paris", "London"): tag(im, cam, n, s, win(t, word(n.lower(), M["warm"]) - .1, M["why"], .25, .4), 1.)
     ws = [(n, word(n.lower(), M["warm"])) for n in ("Paris", "London")]; es = [ws[1][1], M["why"]]
@@ -209,10 +210,10 @@ def scene(t):
     title(im, (("1. The ocean", WARM), ("stores summer.", PAPER)), win(t, M["sea"], M["stream"] - .02, .3), y=290, size=112, step=112)
     current(im, cam, t, np.interp(t, [M["stream"] - .1, M["stream_end"]], [0, 1.1]), win(t, M["stream"] - .1, M["wind"] + .4, .3, .6)); title(im, (("The Gulf Stream", WARM), ("tops it up.", PAPER)), win(t, M["stream"], M["wind"] - .02, .3), y=290, size=112, step=112)
     wave(im, cam, t, win(t, M["wind"] - .1, M["send"] + .8, .6, .7)); title(im, (("2. The wind", COLD), ("off the Arctic.", PAPER)), win(t, M["wind"], M["ashore"], .3), y=290, size=112, step=112); title(im, (("Or the wind", PAPER), ("off a warm sea.", WARM)), win(t, M["ashore"], M["send"] - .05, .3), y=290, size=112, step=112)
-    k = win(t, M["wind"] + .5, M["send"] - .1, .3, .3); x, y, v = cam.project(47, -109); text(im, (x, y), "Rocky Mountains", 42, PAPER, k * v, sh=1.); k = win(t, word("canada", M["wind"]) - .1, M["ashore"] + .1, .3, .3); x, y, v = cam.project(56, -84); text(im, (x, y), "Arctic air", 52, COLD, k * v, sh=1.)
+    k = win(t, M["wind"] + .5, M["ashore"] + .05, .3, .3); x, y, v = cam.project(47, -109); text(im, (x, y), "Rocky Mountains", 42, PAPER, k * v, sh=1.); k = win(t, word("canada", M["wind"]) - .1, M["ashore"] + .1, .3, .3); x, y, v = cam.project(56, -84); text(im, (x, y), "Arctic air", 52, COLD, k * v, sh=1.)
     title(im, (("Send this to", PAPER), ("whoever's", PAPER), ("always cold.", GOLD)), win(t, M["send"] - .05, M["send_end"] + .4, .25), y=250, size=118, step=114)
     return im
-def cover(): im = scene(1.6); brand(im); return np.clip(im, 0, 255).astype(np.uint8)
+def cover(): globals().update(TOP=352); im = scene(1.6); brand(im); return np.clip(im, 0, 255).astype(np.uint8)
 def frame(t):
     im = scene(t); caption(im, t); brand(im); g = np.random.default_rng(int(t * FPS)).normal(0, 1.5, (H // 2, W // 2, 1)).astype(f); im += cv2.resize(g, (W, H), interpolation=cv2.INTER_LINEAR)[..., None]; return np.clip(im, 0, 255).astype(np.uint8)
 if __name__ == "__main__":
