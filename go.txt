@@ -1,1 +1,1 @@
-lifb --scale 100 --spp 32
+sky --scale 34 --spp 5
