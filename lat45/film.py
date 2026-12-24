@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw, ImageFont
 import globe as G
 HERE, W, H, FPS, f, A = G.HERE, G.W, G.H, 30, np.float32, G.A
 M = json.load(open(f"{HERE}/data/marks.json")); WORDS = json.load(open(f"{HERE}/data/words.json", encoding="utf-8")); P = json.load(open(f"{HERE}/data/facts.json"))["places"]
-END = M["nobody_end"] + .55; GOLD, PAPER, COLD, WARM = (255, 214, 140), (255, 250, 242), (176, 208, 255), (255, 178, 120); ICE = (14, 38, 84); LA, LO = P["Venice"]
+END = M["nobody"] + .05; GOLD, PAPER, COLD, WARM = (255, 214, 140), (255, 250, 242), (176, 208, 255), (255, 178, 120); ICE = (14, 38, 84); LA, LO = P["Venice"]
 def word(w, after=0.): return next(a for a, b, x in WORDS if x.lower().startswith(w) and a >= after)
 T_MIN, T_M6, T_HAR, T_M16, T_HOME, T_P5 = word("minneapolis", M["minneapolis"]), word("six"), word("harbin"), word("sixteen"), word("venice", M["home"]), word("five", M["home"])
 def ez(x, a=0., b=1.): x = min(max((x - a) / (b - a), 0), 1); return x * x * x * (x * (6 * x - 15) + 10)
