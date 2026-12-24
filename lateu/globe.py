@@ -12,7 +12,7 @@ def sea_colour(c):
 @lru_cache(None)
 def data():
     d = {}
-    for n in ("ring", "uk", "world", "sea"):
+    for n in ("ring", "uk", "world", "sea", "near"):
         z = np.load(os.path.join(HERE, f"data/{n}.npz")); d.update({f"{n}_{k}": z[k] for k in z.files})
     u = cv2.resize(d["uk_uk"], None, fx=1 / 6, fy=1 / 6, interpolation=cv2.INTER_AREA).astype(f) / 255; u = np.pad(u, 60); d["uk_s"], d["uk_g"] = cv2.GaussianBlur(u, (0, 0), 3), cv2.GaussianBlur(u, (0, 0), 10)
     e = d["uk_uk"].astype(f) / 255; d["uk_edge"] = np.clip((cv2.GaussianBlur(e, (0, 0), 2.4) - .5) * -4 + 1, 0, 1) * e
@@ -53,6 +53,11 @@ def earth(t, cam, slide=0., lift=0., glow=0., ss=None, ghost=0., outline=0.):
     wx, wy = ((lo + 180) / 360 * 4096 - .5).astype(f), ((90 - la) / 180 * 2048 - .5).astype(f); wq = lambda a: cv2.remap(a, wx, wy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP).astype(f)
     mixd = lambda k: ring(D["ring_" + k], la, lo) * (ins if k == "day" else ins[..., 0]) + wq(D["world_" + k]) * (1 - (ins if k == "day" else ins[..., 0]))
     day, lnd, lit = mixd("day"), mixd("land")[..., None] / 255, mixd("lit")[..., None] / 255; sh = (ring(D["ring_sh"], la, lo)[..., None] / 255 - .5) * ins; cst = ring(D["ring_coast"], la, lo)[..., None] / 255 * ins
+    if np.linalg.norm(cam.c) < 1.9 and "near_day" in D:       # sharp ground round New York, for the opening
+        nx0, nx1, ny0, ny1, nq = D["near_box"].astype(float); nk = (S(lo, nx0, nx0 + 1.5) * S(-lo, -nx1, -nx1 + 1.5) * S(la, ny0, ny0 + 1.5) * S(-la, -ny1, -ny1 + 1.5)).astype(f)[..., None]
+        if nk.max() > 0:
+            nr_ = lambda a: cv2.remap(a, ((lo - nx0) * nq - .5).astype(f), ((ny1 - la) * nq - .5).astype(f), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).astype(f); mx = lambda o, a: o * (1 - nk) + a * nk
+            day, lnd, lit, sh, cst = mx(day, nr_(D["near_day"])), mx(lnd, nr_(D["near_land"])[..., None] / 255), mx(lit, nr_(D["near_lit"])[..., None] / 255), mx(sh, nr_(D["near_sh"])[..., None] / 255 - .5), mx(cst, nr_(D["near_coast"])[..., None] / 255)
     # the sea: its December warmth as colour, soft ripples, a broad sheen, ice
     sx, sy = ((lo - float(D["sea_left"])) % 360 / .5).astype(f), ((float(D["sea_top"]) - la) / .5).astype(f); sq = lambda a: cv2.remap(np.concatenate([a, a[:, :1]], 1), sx, sy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).astype(f)
     n1, n2, n3 = noises(); r0 = 90 - la; gx, gy = r0 * np.cos(np.radians(lo)), r0 * np.sin(np.radians(lo)); T = lambda n, s, a, b_: cv2.remap(n, np.mod(gx * s + a, 1023).astype(f), np.mod(gy * s + b_, 1023).astype(f), cv2.INTER_LINEAR); fade = float(np.clip(1.5 / (np.linalg.norm(cam.c) - .6), .35, 1)); rp = (T(n1, 26, t * 5, t * 2) * .22 + T(n2, 30, -t * 7, t * 4) * .30 * fade + T(n3, 34, t * 6, -t * 5) * .10 * fade)[..., None]
