@@ -1,1 +1,1 @@
-sky --scale 34 --spp 5
+heav --scale 100 --spp 20
