@@ -96,7 +96,7 @@ def trace(im, t, a, k):
     for j in range(499):
         c = LUT[int(np.clip((v[j] - 446) / .02, 0, len(LUT) - 1))] * 1.25 + 34; cv2.line(L, (int(X(n[j]) * q * 16), int(Y(v[j]) * q * 16)), (int(X(n[j + 1]) * q * 16), int(Y(v[j + 1]) * q * 16)), tuple(float(min(z, 255)) for z in c), 8, cv2.LINE_AA, 4)
     l = cv2.resize(L, (W, H), interpolation=cv2.INTER_AREA).astype(f); im += (l * .9 + cv2.GaussianBlur(l, (0, 0), 9) * .9) * a; x, y = X(cut), Y(v[-1]); Yy, Xx = np.ogrid[:H, :W]; r = np.hypot(Xx - x, Yy - y)[..., None]; im += (np.exp(-(r / 8) ** 2) * 1.2 + np.exp(-(r / 26) ** 2) * .4) * A(236, 250, 246) * a
-    text(im, (120, 1352), "Colour of the equator, two years", 28, STONE, a, "l"); text(im, (X(104.2), 1352), "greener", 28, JADE, a, "r"); text(im, (X(104.2) - 50, 1500), "bluer", 28, BLUE, a, "r")
+    text(im, (120, 1352), "Colour of the equator, two years", 28, STONE, a, "l"); text(im, (X(104.2), 1352), "greener", 28, JADE, a, "r"); text(im, (X(104.2) - 150, 1500), "bluer", 28, BLUE, a, "r")
 # ---------------------------------------------------------------- camera: latitude, longitude, distance, height on screen, tilt
 KEYS = [(-1., 2, 204, 1.96, 960, 0), (0., 2, 204.5, 1.94, 960, 0), (m("orbit"), 1.5, 207, 1.86, 960, 0), (m("band") - .1, 1, 209, 1.74, 950, 2), (m("life") + .5, 0, 196, .98, 930, 10), (m("drift") + .5, 0, 205, .92, 930, 14), (m("third") + .1, 0, 219, 1.40, 930, 8), (m("band_end"), 0, 221, 1.78, 900, 2),
         (m("year") + 1.0, 1, 219, 2.22, 832, 0), (m("gone") + .6, 1, 221, 2.20, 832, 0), (m("gone_end") - .1, 1, 223, 2.16, 832, 0), (m("why") + 1.6, 1, 232, .86, 960, 34), (m("why_end"), 1, 226, .78, 960, 36), (m("heart") + 1.8, 2, 209, 1.78, 900, 0), (m("nasa"), 2, 213, 1.70, 900, 0), (m("heart_end"), 2, 222, 1.52, 900, 0),
@@ -107,14 +107,14 @@ def go(t, a, b, k0, k1): x = min(max((t - a) / (b - a), 0), 1); e = .10; g = x *
 Y0, Y1 = m("year") + .9, m("gone") + 1.5
 def state(t):
     """which week of the maps is showing, and how far into 1997-98"""
-    if t < m("band") - .55: return go(t, .75, 3.6, 0, N), 0., 0.
+    if t < m("band") - .55: return go(t, .3, m("beat") - .1, 0, N), 0., 0.
     if t < Y0: return N * (1 - ez(t, m("band") - .55, m("band") + .55)), 0., 0.
     if t < m("why") - .5: return go(t, Y0, Y1, 0, N), 0., 0.
     if t < m("why") + .7: return N + (FEB - N) * ez(t, m("why") - .5, m("why") + .7), 0., 0.
     if t < m("heart") - .4: return go(t, m("why") + 1.6, m("why_end") + .2, FEB, N - 4), 0., 0.
     if t < m("heart") + .7: return N - 4 + (JAN - N + 4) * ez(t, m("heart") - .4, m("heart") + .7), 0., 0.
     if t < m("land") - .4: return go(t, m("heart") + .7, m("heart_end") + .3, JAN, APR), 0., 0.
-    k = APR + (N - APR) * ez(t, m("land") - .4, m("land") + 1.0); return k, ez(t, m("back") + .9, m("after") + .5), ez(t, m("green") - .3, m("biggest") + .9)
+    k = APR + (N - APR) * ez(t, m("land") - .4, m("land") + 1.0); return k, ez(t, m("back") + .9, m("after") + .5), ez(t, m("green") - 1.5, m("green") + .7)
 def label(t):
     k, o, e = state(t)
     if o > .5: return "August 1998" if e > .55 else "December 1997"
@@ -139,7 +139,7 @@ def frame(t):
     im = 255 * (1 - np.exp(-np.maximum(im, 0) / 255 * 1.5)) ** 1.08 / (1 - math.exp(-1.5)) ** 1.08 + np.random.default_rng(int(t * 1000)).normal(0, 1.3, (H, W, 1)).astype(f)
     # words
     text(im, (540, 214), "warmsector.com", 28, STONE, .9)
-    a = 1 - ez(t, m("band") - .75, m("band") - .35); text(im, (540, 326), "The Pacific Ocean", 98, a=a, face="Gloock-Regular"); text(im, (540, 432), "has *changed colour*", 98, a=a, face="Gloock-Regular"); text(im, (540, 1590), label(t), 76, a=a, face="Gloock-Regular")
+    a = 1 - ez(t, m("band") - .75, m("band") - .35); text(im, (540, 326), "The Pacific Ocean", 98, a=a, face="Gloock-Regular"); text(im, (540, 464), "has *changed colour*", 98, a=a, face="Gloock-Regular"); text(im, (540, 1590), label(t), 76, a=a, face="Gloock-Regular")
     text(im, (540, 326), label(t), 84, a=ez(t, m("band") - .3, m("band") + .1) * (1 - ez(t, END - .2, END + .3)), face="Gloock-Regular")
     s = "warm waves, drawn for clarity" if m("heart") - .1 < t < m("land") - .3 else "winds and rising water, drawn for clarity" if m("why") - .1 < t < m("heart") - .1 else "chlorophyll, NASA SeaWiFS" if t > m("after") + .1 else "NASA PACE satellite, colours enhanced"
     text(im, (540, 392), s, 28, STONE, win(t, m("band") + .3, END + .2, .4, .4) * (1 - max(win(t, x - .4, x + .5, .3, .4) for x in (m("why") - .1, m("heart") - .1, m("land") - .3, m("after") + .1))))
@@ -149,11 +149,11 @@ def frame(t):
     return np.clip(im, 0, 255).astype(np.uint8)
 def cover():
     """two Decembers, one planet each"""
-    y = np.arange(H, dtype=f)[:, None, None]; q = S(y, 1085, 1115); o = 0
-    for k, cy, w in ((0, 795, 1 - q), (N, 1405, q)): o = o + earth(Cam(0, 217, 4.25, cy, 0), (k, 0., 0.), 1.) * w
+    y = np.arange(H, dtype=f)[:, None, None]; q = S(y, 1095, 1125); o = 0
+    for k, cy, w in ((0, 830, 1 - q), (N, 1390, q)): o = o + earth(Cam(0, 217, 4.7, cy, 0), (k, 0., 0.), 1.) * w
     o += cv2.GaussianBlur(np.clip(o - 150, 0, None), (0, 0), 15) * .6; o = 255 * (1 - np.exp(-np.maximum(o, 0) / 255 * 1.75)) ** 1.03 / (1 - math.exp(-1.75)) ** 1.03
-    text(o, (540, 316), "The Pacific Ocean", 106, face="Gloock-Regular"); text(o, (540, 432), "has *changed colour*", 106, face="Gloock-Regular")
-    for s, y in (("December 2025", 930), ("December 2026", 1540)): text(o, (540, y), s, 62, face="Gloock-Regular")
+    text(o, (540, 350), "The Pacific Ocean", 106, face="Gloock-Regular"); text(o, (540, 464), "has *changed colour*", 106, face="Gloock-Regular")
+    for s, y in (("December 2025", 955), ("December 2026", 1515)): text(o, (540, y), s, 62, face="Gloock-Regular")
     return np.clip(o, 0, 255).astype(np.uint8)
 if __name__ == "__main__":
     a = sys.argv
