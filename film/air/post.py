@@ -13,5 +13,8 @@ def picture(p):
     im = im * (1 - np.clip(j[..., 3:], 0, 1)) + j[..., :3] * 1.02; im = np.maximum(im, 0) * EXP
     b = np.maximum(im - .9, 0); im += cv2.GaussianBlur(b, (0, 0), W / 110) * .45; q = im * .92; im = (q * (2.51 * q + .03)) / (q * (2.43 * q + .59) + .14); l = im.mean(-1, keepdims=True); im = l + (im - l) * 1.10
     return np.clip(im, 0, 1) ** (1 / 2.2) * 255
-if __name__ == "__main__":
+if __name__ == "__main__" and sys.argv[1] == "--plates":
+    import os; os.makedirs(sys.argv[2], exist_ok=True)
+    for p in sys.argv[3:]: assert cv2.imwrite(f"{sys.argv[2]}/{os.path.basename(p)[:-4]}.jpg", np.round(picture(p)[..., ::-1]).astype(np.uint8), [1, 97])
+elif __name__ == "__main__":
     L = [cv2.resize(picture(p), (540, 960), interpolation=cv2.INTER_AREA) for p in sys.argv[2:]]; n = 5; L += [L[0] * 0] * (-len(L) % n if len(L) > n else 0); cv2.imwrite(sys.argv[1], np.vstack([np.hstack(L[i:i + n]) for i in range(0, len(L), n)])[..., ::-1], [1, 92])

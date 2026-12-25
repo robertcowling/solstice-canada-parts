@@ -1,0 +1,32 @@
+name: tibet-air full
+on: {push: {branches: [tibet-air], paths: [go.txt]}}
+permissions: {contents: read}
+jobs:
+  air:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy: {fail-fast: false, matrix: {i: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libxrender1 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 libxxf86vm1 libxfixes3 libxext6 > /dev/null
+      - run: pip install -q bpy==5.3.1 opencv-python-headless
+      - run: cd film/air && set -o pipefail && python -u air.py out 1 32 $(python shots.py --part ${{ matrix.i }} 20) 2>&1 | grep --line-buffered -v "^Fra:" && python post.py --plates plates out/*.npz && ls plates | wc -l
+      - uses: actions/upload-artifact@v4
+        with: {name: "air-${{ matrix.i }}", path: film/air/plates/*.jpg, retention-days: 3}
+  film:
+    needs: air
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy: {fail-fast: false, matrix: {i: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - uses: actions/download-artifact@v4
+        with: {pattern: air-*, path: film/air/plates, merge-multiple: true}
+      - run: pip install -q numpy scipy pillow opencv-python-headless imageio-ffmpeg
+      - run: cd film && for k in 0 1 2 3; do n=$(( ${{ matrix.i }} * 4 + k )); CVT=1 python film.py --part $n 80 $(printf 'part_%02d.mp4' $n) & done; for j in $(jobs -p); do wait $j || exit 1; done; ls -la part_*
+      - uses: actions/upload-artifact@v4
+        with: {name: "film-${{ matrix.i }}", path: film/part_*.mp4, retention-days: 3}

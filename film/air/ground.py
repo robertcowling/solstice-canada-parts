@@ -33,6 +33,7 @@ def patches(P, levels):
         hl = hw / P.c; box = (P.la0 - hw, P.la0 + hw, P.lo0 - hl, P.lo0 + hl); la, lo = np.meshgrid(np.linspace(box[1], box[0], n), np.linspace(box[2], box[3], n), indexing="ij"); big = (box[0] - .05, box[1] + .05, box[2] - .05, box[3] + .05); h = heights(zd, big, la, lo)
         if i + 1 < len(levels):                      # the rim takes the next patch's heights, so no gap shows
             H2, Z2, _, n2 = levels[i + 1]; e = np.maximum(np.abs(la - P.la0) / hw, np.abs(lo - P.lo0) / hl); k = np.clip((e - .90) / .08, 0, 1); k = k * k * (3 - 2 * k); b2 = (P.la0 - H2 - .05, P.la0 + H2 + .05, P.lo0 - H2 / P.c - .05, P.lo0 + H2 / P.c + .05); h = h * (1 - k) + (heights(Z2, b2, la, lo)) * k + 4 * k
+        if prev: m = np.maximum(np.abs(la - P.la0) / prev, np.abs(lo - P.lo0) / (prev / P.c)); h = h - 900 * np.clip((.985 - m) / .04, 0, 1)      # dives under the finer patch, so no slit shows
         x, y, z = P.xyz(la, lo, h); v = np.stack([x, y, z], -1).reshape(-1, 3).astype(f); I = np.arange(n * n).reshape(n, n); q = np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 4)
-        if prev: m = np.maximum(np.abs(la - P.la0) / prev, np.abs(lo - P.lo0) / (prev / P.c)).reshape(-1) < .975; q = q[~m[q].all(1)]
+        if prev: m = m.reshape(-1) < .925; q = q[~m[q].all(1)]
         T, tx, ty = mosaic(S2, zc, box, "s2"); N = 2 ** zc * 256; uv = np.stack([((lo + 180) / 360 * N - tx) / T.shape[1], 1 - (yt(la, N) - ty) / T.shape[0]], -1).reshape(-1, 2).astype(f); prev = hw; yield v, q.astype(np.int32), uv, np.asarray(T)
