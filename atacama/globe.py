@@ -16,7 +16,10 @@ class Cam:
     def at(s, la, lo, up=0.): x, y, d, v = s.project(vec(la, lo, up)[None]); return float(x[0]), float(y[0]), bool(v[0])
 @lru_cache(None)
 def data():
-    z = np.load(f"{HERE}/data/tex.npz"); d = {k: (z[k].astype(f) if z[k].dtype in (np.int16, np.float16) else z[k]) for k in z.files}; d['hs'] = cv2.GaussianBlur(d['h'], (0, 0), 4.5); return d
+    d = {}
+    for n in ("real", "realc"): z = np.load(f"{HERE}/data/{n}.npz"); d.update({k: (z[k].astype(f) if z[k].dtype in (np.int16, np.float16) else z[k]) for k in z.files})
+    d['hfb'] = cv2.resize(d['hb'][22 * 40:48 * 40, 18 * 40:44 * 40], None, fx=4, fy=4, interpolation=cv2.INTER_LINEAR); d['hfb'][d['hf'] <= 0] = 0; return d
+def relief(h, b, r): return np.where(h > 0, np.maximum(b + np.where(h > b, (h - b) * f(r), (h - b) * f(r * .55)), 3.), h).astype(f)           # the range, with its peaks stretched only r as much
 BOX = (-100., 14., 40.); CB = (-98., 4., 22.)          # west, north, pixels a degree: ground, cloud
 @nb.njit(fastmath=True, inline="always")
 def bil(a, x, y):
@@ -31,11 +34,26 @@ def ss(x, a, b): x = min(max((x - a) / (b - a), 0.), 1.); return x * x * (3 - 2 
 @nb.njit(fastmath=True, inline="always")
 def inbox(la, lo): return ss(lo, -99.8, -96) * ss(-lo, 34.2, 38) * ss(la, -57.8, -54) * ss(-la, -13.8, -10)
 @nb.njit(fastmath=True, inline="always")
-def ground(la, lo, h, hw):
-    k = inbox(la, lo); g = 0.
-    if k > 0: g = k * bil(h, (lo + 100) * 40 - .5, (14 - la) * 40 - .5)
-    if k < 1: g += (1 - k) * bil(hw, (lo + 180) * 10 - .5, (90 - la) * 10 - .5)
+def infine(la, lo): return ss(lo, -81.9, -80.5) * ss(-lo, 56.1, 57.5) * ss(la, -33.9, -32.5) * ss(-la, 8.1, 9.5)
+@nb.njit(fastmath=True, inline="always")
+def ground(la, lo, h, hw, hf, lod):
+    k = inbox(la, lo); g = 0.; q = infine(la, lo) * lod
+    if q < 1:
+        if k > 0: g = k * bil(h, (lo + 100) * 40 - .5, (14 - la) * 40 - .5)
+        if k < 1: g += (1 - k) * bil(hw, (lo + 180) * 10 - .5, (90 - la) * 10 - .5)
+    if q > 0: g = g * (1 - q) + q * bil(hf, (lo + 82) * 160 - .5, (-8 - la) * 160 - .5)
     return g
+@nb.njit(fastmath=True, inline="always")
+def shadow(la, lo, al, E, h, hw, hf, lod, sun, w):
+    """how much low sun reaches this spot past the ranges in its way"""
+    rad = 57.29577951308232; cl = max(math.cos(la / rad), .2); hz = math.sqrt(sun[0] ** 2 + sun[1] ** 2); te = sun[2] / hz; dx = sun[0] / hz * rad / cl; dy = sun[1] / hz * rad; s = .0007; k = 1.
+    for i in range(30):
+        z = al + s * te + s * s * .5
+        if z > 6600 * E: break
+        k = min(k, .5 + (z - max(ground(la + dy * s, lo + dx * s, h, hw, hf, lod), 0.) * E) / (s * w))
+        if k <= 0: return 0.
+        s *= 1.19
+    return k * k * (3 - 2 * k)
 @nb.njit(fastmath=True, inline="always")
 def n3(N, x, y, z):
     i = math.floor(x); j = math.floor(y); k = math.floor(z); u = x - i; v = y - j; w = z - k; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); w = w * w * (3 - 2 * w); i = int(i) & 63; j = int(j) & 63; k = int(k) & 63; i1 = (i + 1) & 63; j1 = (j + 1) & 63; k1 = (k + 1) & 63
@@ -54,25 +72,25 @@ def dens(N, la, lo, m, wet, low, tm, cut):
         s = fbm(N, lo * 2.1 + tm * .13, la * 2.1, m / 520.); top = 1010 + 260 * (n3(N, lo * 1.3 + tm * .06, la * 1.3, 9.5) - .5); p = ss(m, 420, 640) * (1 - ss(m, top - 170, top + 200)); o += min(max((s - .72 + .50 * p) * 5., 0.), 1.) * ss(-lo, 70.25, 71.) * low * (1 - ss(la, cut + 8, cut + 13)) * ss(p, 0., .12)
     return o
 @nb.njit(fastmath=True, cache=True)
-def row(j, out, dep, cov, w, hh, sc, fl, cy, C, F, R, U, h, hw, col, colw, gx, gy, gxw, gyw, ao, ca, cb, ct, ex, cex, cut, drop, sun, cloud, dim, warm, cold, px, N3, wet, low, tm):
+def row(j, out, dep, cov, w, hh, sc, fl, cy, C, F, R, U, h, hw, col, colw, hf, cf, gx, gy, ca, cb, ct, ex, cex, cut, drop, sun, cloud, dim, warm, cold, px, N3, wet, low, tm, near, haze):
     E = ex / 6371000.; CE = cex / 6371000.; top = max((10900. if wet > .001 else 6900.) * E, 13500. * CE * (1. if cloud > .01 else 0.)) + 1e-4; rad = 57.29577951308232; cc = C[0] ** 2 + C[1] ** 2 + C[2] ** 2; deep = -7600. * E * .55
     if True:
         for i in range(w):
             X = ((i + .5) / sc - 540.) / fl; Y = (cy - (j + .5) / sc) / fl; dx = F[0] + X * R[0] + Y * U[0]; dy = F[1] + X * R[1] + Y * U[1]; dz = F[2] + X * R[2] + Y * U[2]; n = 1 / math.sqrt(dx * dx + dy * dy + dz * dz); dx *= n; dy *= n; dz *= n
             b = dx * C[0] + dy * C[1] + dz * C[2]; r2 = (1 + top) ** 2; di = b * b - (cc - r2)
             if di <= 0 or (b > 0 and cc > r2): continue
-            t = max(-b - math.sqrt(di), 0.); tend = -b + math.sqrt(di); hit = 0; tau = 1.; cr = 0.; cg = 0.; cbl = 0.; tp = t; la = 0.; lo = 0.; al = 0.; first = True
+            lod = 1 - ss(max(math.sqrt(cc) - 1, .02) * px * rad, .010, .024); t = max(-b - math.sqrt(di), 0.); tend = -b + math.sqrt(di); hit = 0; tau = 1.; cr = 0.; cg = 0.; cbl = 0.; tp = t; la = 0.; lo = 0.; al = 0.; first = True
             for k in range(900):
-                x = C[0] + t * dx; y = C[1] + t * dy; z = C[2] + t * dz; r = math.sqrt(x * x + y * y + z * z); al = r - 1; la = math.asin(z / r) * rad; lo = math.atan2(y, x) * rad; g = ground(la, lo, h, hw); south = la < cut; gs = max(g, 0.) * E
+                x = C[0] + t * dx; y = C[1] + t * dy; z = C[2] + t * dz; r = math.sqrt(x * x + y * y + z * z); al = r - 1; la = math.asin(z / r) * rad; lo = math.atan2(y, x) * rad; g = ground(la, lo, h, hw, hf, lod); south = la < cut; gs = max(g, 0.) * E
                 if south: gs -= drop
                 gap = al - gs
                 if gap <= 0:
                     a_, b_ = tp, t                                    # close in on the surface
                     for q in range(9):
-                        m = .5 * (a_ + b_); x = C[0] + m * dx; y = C[1] + m * dy; z = C[2] + m * dz; r = math.sqrt(x * x + y * y + z * z); la = math.asin(z / r) * rad; lo = math.atan2(y, x) * rad; g = ground(la, lo, h, hw); gs = max(g, 0.) * E - (drop if la < cut else 0.)
+                        m = .5 * (a_ + b_); x = C[0] + m * dx; y = C[1] + m * dy; z = C[2] + m * dz; r = math.sqrt(x * x + y * y + z * z); la = math.asin(z / r) * rad; lo = math.atan2(y, x) * rad; g = ground(la, lo, h, hw, hf, lod); gs = max(g, 0.) * E - (drop if la < cut else 0.)
                         if r - 1 - gs <= 0: b_ = m
                         else: a_ = m
-                    t = b_; x = C[0] + t * dx; y = C[1] + t * dy; z = C[2] + t * dz; r = math.sqrt(x * x + y * y + z * z); al = r - 1; la = math.asin(z / r) * rad; lo = math.atan2(y, x) * rad; g = ground(la, lo, h, hw); hit = 1
+                    t = b_; x = C[0] + t * dx; y = C[1] + t * dy; z = C[2] + t * dz; r = math.sqrt(x * x + y * y + z * z); al = r - 1; la = math.asin(z / r) * rad; lo = math.atan2(y, x) * rad; g = ground(la, lo, h, hw, hf, lod); hit = 1
                     if drop > 1e-5 and la >= cut and la < cut + .035 and al < max(g, 0.) * E - 2.5e-5: hit = 2
                     if la < cut and drop > 1e-5: hit = 3
                     break
@@ -103,33 +121,35 @@ def row(j, out, dep, cov, w, hh, sc, fl, cy, C, F, R, U, h, hw, col, colw, gx, g
                 if t > tend or tau < .015: break
             rr = 0.; gg = 0.; bb = 0.
             if hit == 1 or hit == 3:
-                k = inbox(la, lo); X_ = (lo + 100) * 40 - .5; Y_ = (14 - la) * 40 - .5; Xw = (lo + 180) * 10 - .5; Yw = (90 - la) * 10 - .5; q0 = q1 = q2 = sx = sy = 0.; o = 0.
-                if k > 0: q0 = k * bil3(col, X_, Y_, 0); q1 = k * bil3(col, X_, Y_, 1); q2 = k * bil3(col, X_, Y_, 2); sx = k * bil(gx, X_, Y_); sy = k * bil(gy, X_, Y_); o = k * bil(ao, X_, Y_) / 200.
-                if k < 1: q0 += (1 - k) * bil3(colw, Xw, Yw, 0); q1 += (1 - k) * bil3(colw, Xw, Yw, 1); q2 += (1 - k) * bil3(colw, Xw, Yw, 2); sx += (1 - k) * bil(gxw, Xw, Yw); sy += (1 - k) * bil(gyw, Xw, Yw); o += (1 - k)
-                eh = min(ex, 24.) if g > 0 else 5.; nx = -sx * eh; ny = -sy * eh; m = 1 / math.sqrt(nx * nx + ny * ny + 1); sh = (nx * sun[0] + ny * sun[1] + sun[2]) * m
-                if g > 0: li = (.30 + 1.10 * max(sh, 0.)) * (.35 + .65 * o)
-                else: li = .86 + .5 * (sh - sun[2])
-                q0 *= li; q1 *= li; q2 *= li
-                if g > 0:                                             # last light on the high ground
-                    hi = ss(g, 2600., 5400.) * max(sh - .25, 0.) * 1.5; q0 += 118 * hi * warm; q1 += 74 * hi * warm; q2 += 26 * hi
-                    dr = ss(q0 - q2, 30., 90.); q0 += 22 * dr; q1 += 6 * dr
+                k = inbox(la, lo); X_ = (lo + 100) * 40 - .5; Y_ = (14 - la) * 40 - .5; Xw = (lo + 180) * 10 - .5; Yw = (90 - la) * 10 - .5; q0 = q1 = q2 = 0.; qf = infine(la, lo) * lod
+                if k > 0: q0 = k * bil3(col, X_, Y_, 0); q1 = k * bil3(col, X_, Y_, 1); q2 = k * bil3(col, X_, Y_, 2)
+                if k < 1: q0 += (1 - k) * bil3(colw, Xw, Yw, 0); q1 += (1 - k) * bil3(colw, Xw, Yw, 1); q2 += (1 - k) * bil3(colw, Xw, Yw, 2)
+                if qf > 0: Xf = (lo + 82) * 160 - .5; Yf = (-8 - la) * 160 - .5; q0 = q0 * (1 - qf) + qf * bil3(cf, Xf, Yf, 0); q1 = q1 * (1 - qf) + qf * bil3(cf, Xf, Yf, 1); q2 = q2 * (1 - qf) + qf * bil3(cf, Xf, Yf, 2)
+                if g > 0:                                             # low gold sun, violet sky light, and shadows thrown by the ranges
+                    ep = max(t * px * rad * .9, .0065 if qf > .5 else .026); cl = max(math.cos(la / rad), .2); mm = 2 * ep / rad
+                    nx = -(max(ground(la, lo + ep / cl, h, hw, hf, lod), 0.) - max(ground(la, lo - ep / cl, h, hw, hf, lod), 0.)) * E / mm; ny = -(max(ground(la + ep, lo, h, hw, hf, lod), 0.) - max(ground(la - ep, lo, h, hw, hf, lod), 0.)) * E / mm
+                    m = 1 / math.sqrt(nx * nx + ny * ny + 1); sh = max((nx * sun[0] + ny * sun[1] + sun[2]) * m, 0.); sv = shadow(la, lo, g * E + 60 * E, E, h, hw, hf, lod, sun, .34); d_ = sh * sv * 1.42; am_ = .15 + .22 * m; bo = .10 * max(-nx * m * .8 + .2, 0.)
+                    q0 *= d_ * 1.16 + am_ * .78 + bo; q1 *= d_ * .96 + am_ * .80 + bo * .8; q2 *= d_ * .74 + am_ * 1.45 + bo
+                else: sx = k * bil(gx, X_, Y_); sy = k * bil(gy, X_, Y_); m = 1 / math.sqrt(25 * (sx * sx + sy * sy) + 1); li = .86 + .5 * ((-5 * sx * sun[0] - 5 * sy * sun[1] + sun[2]) * m - sun[2]); q0 *= li; q1 *= li; q2 *= li
                 if hit == 3: fd = math.exp(-drop * 90); q0 *= fd; q1 *= fd; q2 *= fd
-                ux = x / r; uy = y / r; uz = z / r; vis = max(-(dx * ux + dy * uy + dz * uz), .03); am = (1 - math.exp(-.050 / vis)) * .85; ff = 1 - math.exp(-t * .10)
+                ux = x / r; uy = y / r; uz = z / r; vis = max(-(dx * ux + dy * uy + dz * uz), .03); am = (1 - math.exp(-.050 / vis)) * .85; ff = 1 - math.exp(-max(t - near, 0.) * haze); am = am + (1 - am) * ff
                 q0 = q0 * (1 - am) + 86 * am; q1 = q1 * (1 - am) + 84 * am; q2 = q2 * (1 - am) + 176 * am; rr = q0 * dim; gg = q1 * dim; bb = q2 * dim; dep[j, i] = t
             elif hit == 2:
                 d = (max(g, 0.) * E - al); dm = -al / E; X_ = (lo + 100) * 40 - .5; Y_ = (14 - la) * 40 - .5; dep[j, i] = t
                 if g < 0 and al < 0 and al > g * E:                    # the cut face of the sea, coldest at the coast
                     u = -al / E; near = ss(lo, -80., -70.6); q = math.exp(-u / 1500.); rr = 14 + 36 * q * near + 10 * q; gg = 28 + 104 * q * near + 26 * q; bb = 76 + 150 * q * near + 60 * q; ed = math.exp(-u / 90.); rr += 70 * ed; gg += 120 * ed; bb += 150 * ed
                 else:                                                  # the cut face of the land
-                    u = d / E if g > 0 else (g * E - al) / E; q = math.exp(-u / 1500.); dry = ss(-lo, 65.5, 68.5); rr = 30 + (150 * dry + 62 * (1 - dry)) * q; gg = 24 + (84 * dry + 96 * (1 - dry)) * q; bb = 52 + (62 * dry + 98 * (1 - dry)) * q; ed = math.exp(-u / 80.) * (1. if g > -200 else 0.); q *= 1. if g > -200 else .25; rr += 210 * ed; gg += 168 * ed; bb += 110 * ed
+                    u = d / E if g > 0 else (g * E - al) / E; dry = ss(-lo, 65.5, 68.5); q = math.exp(-u / 2300.)
+                    wv = 520 * n3(N3, lo * 1.1 + 5, la, 3.3) + 210 * n3(N3, lo * 4.3, la, 7.7); st_ = (u + wv) / 430.; bd = n3(N3, 3.5, 9.5, st_) * .65 + n3(N3, 11.5, 2.5, st_ * 2.7) * .35; gr = n3(N3, lo * 34., u / 45., 5.5); lt = (.44 + .95 * bd + .22 * (gr - .5)) * (.30 + .85 * q)
+                    rr = 14 + (178 * dry + 92 * (1 - dry)) * lt; gg = 11 + (98 * dry + 92 * (1 - dry)) * lt; bb = 26 + (78 * dry + 104 * (1 - dry)) * lt; ed = math.exp(-u / 55.) * (1. if g > -200 else 0.); rr += 170 * ed; gg += 128 * ed; bb += 80 * ed
                 fd = ss(al, deep, deep * .25); rr = rr * fd + 10 * (1 - fd); gg = gg * fd + 8 * (1 - fd); bb = bb * fd + 20 * (1 - fd); rr *= dim; gg *= dim; bb *= dim
             if hit == 3 and drop > .05: hit = 0; dep[j, i] = 99.
             if hit == 0: rr = gg = bb = -1.
             out[j, i, 0] = rr * tau + cr if hit else cr; out[j, i, 1] = gg * tau + cg if hit else cg; out[j, i, 2] = bb * tau + cbl if hit else cbl; cov[j, i] = 1. if hit else 1 - tau
 @nb.njit(parallel=True, fastmath=True, cache=True)
-def march(w, hh, sc, fl, cy, C, F, R, U, h, hw, col, colw, gx, gy, gxw, gyw, ao, ca, cb, ct, ex, cex, cut, drop, sun, cloud, dim, warm, cold, px, N3, wet, low, tm):
+def march(w, hh, sc, fl, cy, C, F, R, U, h, hw, col, colw, hf, cf, gx, gy, ca, cb, ct, ex, cex, cut, drop, sun, cloud, dim, warm, cold, px, N3, wet, low, tm, near, haze):
     out = np.zeros((hh, w, 3), np.float32); dep = np.full((hh, w), 99., np.float32); cov = np.zeros((hh, w), np.float32)
-    for j in nb.prange(hh): row(j, out, dep, cov, w, hh, sc, fl, cy, C, F, R, U, h, hw, col, colw, gx, gy, gxw, gyw, ao, ca, cb, ct, ex, cex, cut, drop, sun, cloud, dim, warm, cold, px, N3, wet, low, tm)
+    for j in nb.prange(hh): row(j, out, dep, cov, w, hh, sc, fl, cy, C, F, R, U, h, hw, col, colw, hf, cf, gx, gy, ca, cb, ct, ex, cex, cut, drop, sun, cloud, dim, warm, cold, px, N3, wet, low, tm, near, haze)
     return out, dep, cov
 @lru_cache(None)
 def noise():
@@ -143,8 +163,8 @@ def sky(cam, sc, void=False):
     s += np.exp(-lim / .009)[..., None] * A(148, 132, 246) * .95 + np.exp(-lim / .05)[..., None] * A(66, 48, 128) * .9
     if void: k = np.clip((1 - per) * 400, 0, 1)[..., None] * (b < 0)[..., None]; s = s * (1 - k) + A(10, 8, 20) * k
     return s.astype(f)
-def earth(cam, ex=18., cloud=None, amt=1., cut=-99., drop=0., sun=(-.60, .30, .74), dim=1., cex=None, warm=1., wet=0., low=0., tm=0.):
+def earth(cam, ex=18., cloud=None, amt=1., cut=-99., drop=0., sun=(-.74, .34, .50), dim=1., cex=None, warm=1., wet=0., low=0., tm=0., fine=7., haze=0.):
     D = data(); sc = SS; w, h = int(W * sc), int(H * sc); z = np.zeros((2, 2), f); a, b, t = cloud if cloud is not None else (z, z, z); sn = np.array(sun) / np.linalg.norm(sun)
-    kk = float(S(ex, 25., 40.)) * .85; hm = D['h'] if kk < .001 else D['h'] * f(1 - kk) + D['hs'] * f(kk)
-    o, dep, cov = march(w, h, sc, cam.f, float(cam.cy), cam.c, cam.F, cam.R, cam.U, hm, D["hw"], D["c"], D["cw"], D["gx"], D["gy"], D["gxw"], D["gyw"], D["ao"], a, b, t, float(ex), float(cex or ex), float(cut), float(drop), sn, float(amt if cloud is not None else 0), float(dim), float(warm), 1., 1 / (cam.f * sc), noise(), float(wet), float(low), float(tm))
+    r = min(fine / ex, 1.); hm = relief(D['h'], D['hb'], r); hwm = relief(D['hw'], D['hwb'], r); hfm = relief(D['hf'], D['hfb'], r)
+    o, dep, cov = march(w, h, sc, cam.f, float(cam.cy), cam.c, cam.F, cam.R, cam.U, hm, hwm, D["c"], D["cw"], hfm, D["cf"], D["gx"], D["gy"], a, b, t, float(ex), float(cex or ex), float(cut), float(drop), sn, float(amt if cloud is not None else 0), float(dim), float(warm), 1., 1 / (cam.f * sc), noise(), float(wet), float(low), float(tm), float(cam.dist * 1.1), float(haze))
     m = cov[..., None]; o = o + sky(cam, sc, drop > 1e-5) * (1 - m); return cv2.resize(o, (W, H), interpolation=cv2.INTER_AREA), cv2.resize(dep, (W, H), interpolation=cv2.INTER_NEAREST)

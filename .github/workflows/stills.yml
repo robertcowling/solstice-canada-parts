@@ -1,0 +1,18 @@
+name: stills
+on: {push: {branches: [atacama], paths: [stills.txt]}}
+permissions: {contents: read}
+jobs:
+  stills:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy: {fail-fast: false, matrix: {i: [1,2,3,4,5,6]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q numpy scipy numba pillow opencv-python-headless imageio-ffmpeg
+      - run: cd atacama/data; for n in real realc clouds; do cat $n.npz.0* > $n.npz; done; sha256sum -c sums.txt
+      - run: |
+          mkdir out; export SS=1.5; for t in $(sed -n '${{ matrix.i }}p' stills.txt); do if [ $t = cover ]; then python atacama/film.py --cover out/cover.jpg; else python atacama/film.py --one out/$t.jpg $t; fi; done
+      - uses: actions/upload-artifact@v4
+        with: {name: 'still-${{ matrix.i }}', path: 'out/*', retention-days: 3}
