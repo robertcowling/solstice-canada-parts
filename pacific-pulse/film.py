@@ -51,7 +51,7 @@ def earth(cam, st, t, pulses=(), beat=0.):
     c = c * ok[..., None] + A(10, 17, 38) * (1 - ok[..., None])
     for x_, s_, col, crest in pulses:
         if s_ <= .01: continue
-        dl = lo - x_; pr = np.where(dl > 0, np.exp(-(dl / (1.5 if crest else 13.)) ** 2), np.exp(-(dl / (11. if crest else 24.)) ** 2)) * np.exp(-(la / 2.9) ** 2); ed = np.exp(-((dl + 1.1 * (la / 2.6) ** 2) / 1.7) ** 2) * np.exp(-(la / 3.6) ** 2) * crest; mx = np.clip((pr * (.62 if crest else .34) + ed * .5) * s_, 0, .92).astype(f)[..., None]; c = c * (1 - mx) + A(*col) * mx * (.80 + .20 * ed[..., None].astype(f))
+        dl = lo - x_; pr = np.where(dl > 0, np.exp(-(dl / (3.2 if crest else 13.)) ** 2), np.exp(-(dl / (21. if crest else 24.)) ** 2)) * np.exp(-(la / (2.5 if crest else 2.9)) ** 2); ed = np.exp(-((dl + 1.1 * (la / 2.6) ** 2) / 1.7) ** 2) * np.exp(-(la / 3.6) ** 2) * crest; mx = np.clip((pr * (.70 if crest else .34) + ed * .16) * s_, 0, .92).astype(f)[..., None]; c = c * (1 - mx) + A(*col) * mx * (.80 + .20 * ed[..., None].astype(f))
     l, sh = land(); l = rm(l, la, lo, 12); sh = rm(sh, la, lo, 12); k = S(l, .32, .68)[..., None]; ground = A(35, 43, 62) * (1 + .75 * sh)[..., None]; rim = np.clip(1 - np.abs(l - .5) * 2.4, 0, 1)[..., None]; c = c * (1 - k) + ground * k + rim * A(120, 150, 170) * .34
     c = c * (.50 + .52 * S(vis, .02, .75))[..., None]; gl = np.exp(-((vis - 1) / .16) ** 2); c = c + gl[..., None] * A(30, 52, 66) * .16; am = (1 - np.exp(-.04 / np.maximum(vis, .04)))[..., None]; c = c * (1 - am * .75) + A(58, 132, 176) * am * .62
     aa = np.clip((1 - per) * cam.f * ss / math.sqrt(cc - 1) + .5, 0, 1).astype(f)[..., None] * (b < 0)[..., None]; return cv2.resize((c * aa + sky * (1 - aa)).astype(f), (W, H), interpolation=cv2.INTER_AREA)
@@ -148,12 +148,13 @@ def frame(t):
         if p - .05 <= t < q: text(im, (540, 1566), s, 50, a=ez(t, p - .05, p + .10))
     return np.clip(im, 0, 255).astype(np.uint8)
 def cover():
-    """two Decembers, one above the other"""
-    o = np.zeros((H, W, 3), f) + A(5, 9, 24); Yy = np.arange(H, dtype=f)[:, None, None]
-    for k, cy, y0, y1 in ((0, 838, 520, 1085), (N, 1452, 1095, 1720)):
-        c = Cam(0, 221, 1.62, cy, 0); im = earth(c, (k, 0., 0.), 1.); q = S(Yy, y0, y0 + 60) * (1 - S(Yy, y1 - 60, y1)); o = o * (1 - q) + im * q
-    o += cv2.GaussianBlur(np.clip(o - 150, 0, None), (0, 0), 15) * .6; o = 255 * (1 - np.exp(-np.maximum(o, 0) / 255 * 1.6)) ** 1.05 / (1 - math.exp(-1.6)) ** 1.05
-    text(o, (540, 330), "The Pacific Ocean", 104, face="Gloock-Regular"); text(o, (540, 446), "has *changed colour*", 104, face="Gloock-Regular"); text(o, (540, 640), "December 2025", 56, face="Gloock-Regular"); text(o, (540, 1250), "December 2026", 56, face="Gloock-Regular"); return np.clip(o, 0, 255).astype(np.uint8)
+    """two Decembers, one planet each"""
+    y = np.arange(H, dtype=f)[:, None, None]; q = S(y, 1085, 1115); o = 0
+    for k, cy, w in ((0, 795, 1 - q), (N, 1405, q)): o = o + earth(Cam(0, 217, 4.25, cy, 0), (k, 0., 0.), 1.) * w
+    o += cv2.GaussianBlur(np.clip(o - 150, 0, None), (0, 0), 15) * .6; o = 255 * (1 - np.exp(-np.maximum(o, 0) / 255 * 1.75)) ** 1.03 / (1 - math.exp(-1.75)) ** 1.03
+    text(o, (540, 316), "The Pacific Ocean", 106, face="Gloock-Regular"); text(o, (540, 432), "has *changed colour*", 106, face="Gloock-Regular")
+    for s, y in (("December 2025", 930), ("December 2026", 1540)): text(o, (540, y), s, 62, face="Gloock-Regular")
+    return np.clip(o, 0, 255).astype(np.uint8)
 if __name__ == "__main__":
     a = sys.argv
     if a[1] == "--cover": cv2.imwrite(a[2], cover()[..., ::-1], [1, 94])
