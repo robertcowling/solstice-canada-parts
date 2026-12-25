@@ -1,5 +1,5 @@
-name: latitude-flip
-on: {push: {branches: [latitude-flip], paths: [go.txt]}}
+name: flip-clean
+on: {push: {branches: [flip-clean], paths: [go.txt]}}
 permissions: {contents: read}
 jobs:
   part:

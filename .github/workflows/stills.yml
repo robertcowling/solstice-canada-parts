@@ -1,5 +1,5 @@
-name: latitude-flip-stills
-on: {push: {branches: [latitude-flip], paths: [look.txt]}}
+name: flip-clean-stills
+on: {push: {branches: [flip-clean], paths: [look.txt]}}
 permissions: {contents: read}
 jobs:
   list:

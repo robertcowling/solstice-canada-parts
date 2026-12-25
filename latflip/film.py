@@ -68,7 +68,7 @@ def caption(im, t, y=1470):
         b = min(n, e + .5)
         if a - .06 <= t < b - .06 and not any(q0 <= a < q1 for q0, q1 in QUIET):
             k = ez(t, a - .06, a + .10); text(im, (W / 2, y + 10 * (1 - k)), s, 54 if font("Inter-Bold", 54).getlength(s) < 960 else 48, PAPER, k, sh=1.)
-def brand(im, a=.92): text(im, (W / 2, 1562), "warmsector.com", 31, PAPER, a, sh=.7)
+def brand(im, a=.92): pass
 @lru_cache(None)
 def gusts():
     r = np.random.default_rng(8); return r.random((170, 5))
@@ -108,7 +108,7 @@ def continent(im, cam, th, s, a=1., fill=.16):
     l = lay.astype(f) / 255; m = msk.astype(f)[..., None] / 255; g = cv2.GaussianBlur(l, (0, 0), 10); d = cv2.GaussianBlur(l, (0, 0), 5)
     im *= 1 - np.clip(d * 1.0, 0, .5)[..., None] * a; im *= 1 - m * fill * .5 * a; im += (m * A(255, 190, 100) * fill * (1 + .6 * lift) + g[..., None] * A(255, 168, 78) * 1.25) * a; k = l[..., None] * a; im *= 1 - k; im += k * A(255, 234, 184)
 # ---------- moves
-FLIP = word("flipped") - .12; OVER = word("equator") + .45; GO, LAND = word("across") - .1, word("every") - .15; T_15, T_8 = word("fifteen"), word("eight"); CUT = M["south"] - .22; BACK = M["send"] - .22; END = M["nobody"] + .3
+FLIP = word("flipped") - .12; OVER = word("equator") + .45; GO, LAND = word("across") - .1, word("every") - .15; T_15, T_8 = word("fifteen"), word("eight"); CUT = M["south"] - .22; BACK = M["send"] - .22; END = 47.8
 def glide(t, a, b): x = min(max((t - a) / (b - a), 0), 1); return x * x * (3 - 2 * x) * .6 + ez(x) * .4
 def theta(t): return math.pi * glide(t, FLIP, OVER)
 def shift(t): return SL * glide(t, GO, LAND)
@@ -164,15 +164,15 @@ def north(t):
 def south(t):
     G.SUN = SUN_S; cam, im, draw = globe(t, CAMS, 0., 0., .55); G.SUN = SUN_N; draw(); wind(im, cam, t, -118, -46, -64, -51, COLD, .95, speed=.34); here(im, cam, "Cape Horn", 1., "r", GOLD, 50, 26, -34); x, y, _ = cam.project(-69.6, -66); text(im, (x, y), "Antarctica", 60, ICE, ez(t, word("antarctica") - .3, word("antarctica") + .1), sh=.9); a = ez(t, CUT + .22, CUT + .5) * (1 - ez(t, BACK - .2, BACK + .02)); title(im, (("Wind off a", PAPER), ("cold ocean", COLD)), a, y=280); text(im, (W / 2, 484), "Sea in midsummer: 7\u00b0C", 42, PAPER, a, sh=1.); return im
 def last(t):
-    cam, im, draw = globe(t, CAMB, math.pi, SL, .9); draw(); a = 1 - ez(t, M["send_end"] + .1, M["send_end"] + .45); a *= ez(t, BACK + .2, BACK + .46); title(im, (("Send this to someone", PAPER), ("who thinks", PAPER), ("Scotland's cold.", GOLD)), a, y=236, size=96, step=104); here(im, cam, "Edinburgh", a, "l", PAPER, 38, 20, -20); x, y, _ = cam.project(*at("Cape Horn")); dot(im, x, y, 9, GOLD, a); text(im, (x - 22, y + 18), "Cape Horn", 38, GOLD, a, "r", sh=1.); return im
+    cam, im, draw = globe(t, CAMB, math.pi, SL, .9); draw(); a = ez(t, BACK + .2, BACK + .46); title(im, (("Send this to someone", PAPER), ("who thinks", PAPER), ("Scotland's cold.", GOLD)), a, y=236, size=96, step=104); here(im, cam, "Edinburgh", a, "l", PAPER, 38, 20, -20); x, y, _ = cam.project(*at("Cape Horn")); dot(im, x, y, 9, GOLD, a); text(im, (x - 22, y + 18), "Cape Horn", 38, GOLD, a, "r", sh=1.); return im
 def scene(t):
     for c, p, q in ((CUT, north, south), (BACK, south, last)):
         if c - .02 <= t < c + .36: k = ez(t, c, c + .34); return p(t) * (1 - k) + q(t) * k
     return north(t) if t < CUT else south(t) if t < BACK else last(t)
 def cover():
-    cam = G.Cam(1, -33, 2.02, 42, 1150, 0); im = G.earth(3., cam); halves(im, cam, 1, 0); continent(im, cam, 0, 0)
-    for n, sd, c, dy in (("Edinburgh", "l", COLD, -34), ("Cape Horn", "r", GOLD, 34)): x, y, _ = cam.project(*P[n]["at"]); dot(im, x, y, 12, c, 1); text(im, (x + (26 if sd == "l" else -26), y + dy), n, 54, c, 1, sd, sh=1.)
-    title(im, (("South America ends", PAPER), ("as far south as", PAPER), ("Edinburgh is north.", GOLD)), 1, 310, 110, 110, 1.); brand(im); return np.clip(im, 0, 255).astype(np.uint8)
+    cam = G.Cam(1, -33, 2.2, 42, 1122, 0); im = G.earth(3., cam); halves(im, cam, 1, 0); continent(im, cam, 0, 0)
+    for n, sd, c, dy in (("Edinburgh", "l", COLD, -34), ("Cape Horn", "r", GOLD, 26)): x, y, _ = cam.project(*P[n]["at"]); dot(im, x, y, 12, c, 1); text(im, (x + (26 if sd == "l" else -26), y + dy), n, 54, c, 1, sd, sh=1.)
+    title(im, (("South America ends", PAPER), ("as far south as", PAPER), ("Edinburgh is north.", GOLD)), 1, 346, 102, 104, 1.); return np.clip(im, 0, 255).astype(np.uint8)
 def frame(t):
     im = scene(t); caption(im, t); brand(im); g = np.random.default_rng(int(t * FPS)).normal(0, 1.5, (H // 2, W // 2, 1)).astype(f); im += cv2.resize(g, (W, H), interpolation=cv2.INTER_LINEAR)[..., None]; return np.clip(im, 0, 255).astype(np.uint8)
 if __name__ == "__main__":
