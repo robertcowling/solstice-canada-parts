@@ -6,6 +6,8 @@ if j[0] == "full":
     for f in j[1:]:
         if i == 0: R(f"../new-year-{f}/{f}.py", "cover", f"{out}/{f}-cover.jpg")
         R(f"../new-year-{f}/{f}.py", "chunk", str(i), "20", f"{out}/{f}{i:02d}.mp4")
+elif j[0] == "one":                                                                                       # one 13 europe usa: redraw one piece, a film to a runner
+    if i < len(j) - 2: f = j[2 + i]; R(f"../new-year-{f}/{f}.py", "chunk", j[1], "20", f"{out}/{f}{int(j[1]):02d}.mp4")
 elif j[0] == "still":
     T = [(q.split(":")[0], t) for q in j[1:] for t in q.split(":")[1].split(",")][i::20]
     for f in ("europe", "usa"):

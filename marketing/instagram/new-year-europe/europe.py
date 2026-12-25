@@ -14,7 +14,7 @@ S.lines = 1e9
 DAN = np.load(KIT + "/data/danube.npy").astype(float)                                                             # Natural Earth, 10 m
 def danube(im, xy, t):                                                                                      # the river itself lights up from its source to the Black Sea as the waltz plays
     al = fade(t, TUNE, z("dan", d=.7), .2, .6); f = ss(t, TUNE, TUNE + 5.2)
-    if al <= 0: return
+    if al < .01: return
     u = np.r_[0, np.cumsum(np.hypot(*np.diff(DAN, axis=0).T))]; k = np.linspace(0, u[-1] * max(f, .004), 700); c = np.stack([np.interp(k, u, DAN[:, i]) for i in (0, 1)], 1); P = [xy(lo, la)[:2] for lo, la in c]; line(im, P, al * .55, 1., (70, 130, 240), 20, 230); e = line(im, P, al, 1., (208, 230, 255), 7)
     L = Lay(); L.d.ellipse((e[0] - 12, e[1] - 12, e[0] + 12, e[1] + 12), fill=(240, 248, 255, 255)); L.put(im, al * (1 - ss(t, TUNE + 5.6, TUNE + 6.2)))
 def closeup(t):
