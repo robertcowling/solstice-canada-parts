@@ -36,7 +36,7 @@ def glow(im, x, y, r, col, a, big=2.6):
 # ---------- the flight: seconds -> lat, lon, distance, height on screen, tilt, bearing
 B = M; T_ST, T_IN, T_SA, T_GU, T_TR, T_WHY, T_PU, T_WK, T_ID, T_SEND = (M[k] for k in ("statue", "india", "sail", "guinea", "true", "why", "pull", "weaker", "idea", "send")); T_REAL = word("this", T_TR)
 KEY = [(0, 1.5, 79.5, 1.16, 900, 54, -4), (M["hook_end"], 3.0, 79, .94, 900, 56, 0), (T_ST + 1.5, LA, LO, .52, 800, 54, 0), (M["statue_end"], LA, LO, .50, 800, 53, 5), (T_IN + 1.3, 5.5, 78.5, .98, 880, 38, 3), (M["india_end"], 5.5, 78.5, .94, 880, 36, 0),
-       (T_SA + 1.4, 1, 82, .95, 900, 52, 8), (T_GU + .2, -2, 96, 1.12, 910, 50, 12), (M["guinea_end"] - 1.2, -4, 132, 1.18, 940, 50, 4), (T_REAL - .2, -1, 116, 1.75, 960, 36, 0), (T_REAL + 1.7, 4, 92, 1.95, 960, 26, 0), (T_WHY, 5, 88, 1.85, 960, 26, 0),
+       (T_SA + 1.4, 1, 82, .95, 900, 52, 8), (T_GU + .2, -2, 96, 1.12, 910, 50, 12), (M["guinea_end"] - .9, -5, 143, 1.24, 930, 48, 0), (T_REAL - .2, -1, 118, 1.75, 960, 36, 0), (T_REAL + 1.7, 4, 92, 1.95, 960, 26, 0), (T_WHY, 5, 88, 1.85, 960, 26, 0),
        (T_PU + .6, -2, 128, 1.55, 930, 40, 0), (T_PU + 2.6, -3, 134, 1.45, 930, 42, 0), (M["pull_end"] - .8, 2, 82, 1.22, 910, 50, 0), (M["weaker_end"] - .4, 3.6, 79, 1.0, 900, 58, 0), (T_ID + 2.6, LA, LO, 1.16, 730, 81, 0), (M["idea_end"], LA, LO, 1.10, 730, 81, 0), (T_SEND + 1.5, 2, 81, 1.35, 940, 50, 0), (END + .6, 2, 82, 1.6, 940, 44, 0)]
 @lru_cache(None)
 def spline():
@@ -121,7 +121,7 @@ def scene(t):
     e = 1 - ez(t, T_ST - .2, T_ST + .2); tag(im, cam, X, 17.5, 77.5, "India", 74, PAPER, e); tag(im, cam, X, 17.5, 77.5, "India", 84, PAPER, win(t, T_IN + .5, T_SA + .1)); tag(im, cam, X, 1.5, 78.5, "the dip", 62, GOLD, win(t, T_IN + .7, T_SA + .1), dy=0)
     p = win(t, T_ST + 1.4, T_IN + .1)
     if p > .01: x, y, _ = cam.at(LA, LO, float(G.up(LA, LO, X, 55.)[0])); text(im, (x - 118, y), "93 m", 62, PAPER, p, "r", sh=1.); x, y, _ = cam.at(LA, LO, 0.); text(im, (x, y - 40), "sea level on a perfectly smooth Earth", 34, GOLD, p, sh=1.)
-    tag(im, cam, X, -5.0, 141.5, "New Guinea", 60, PAPER, win(t, T_GU + 1.2, T_TR + .2), dy=-62); tag(im, cam, X, 18, 77.5, "India", 66, PAPER, win(t, T_REAL + .5, T_GR + .1))
+    tag(im, cam, X, -4.6, 140.5, "New Guinea", 68, PAPER, win(t, T_GU + .9, T_TR + .3), dy=-56); tag(im, cam, X, 18, 77.5, "India", 66, PAPER, win(t, T_REAL + .5, T_GR + .1))
     s1, s2 = word("piles", T_PU), word("sinks", T_PU); tag(im, cam, X, 2.5, 140, "Stronger", 84, PAPER, win(t, word("stronger", T_PU) - .1, word("where", s1) + .5)); tag(im, cam, X, LA - 3, LO, "Weaker", 84, PAPER, win(t, word("weaker", T_PU) - .1, T_WK + 1.6))
     # names on the cut
     c = win(t, T_ID + 2.3, T_SEND + .1, .6, .4); cutface(im, cam, .272, .775, "old sea floor", 44, ICE, c * ez(t, T_SANK + .7, T_SANK + 1.4), "r"); cutface(im, cam, -.27, .70, "hot rock", 48, HOT, c * ez(t, T_PL + .9, T_PL + 1.5), "r"); cutface(im, cam, 0, .475, "Earth's core", 44, (92, 34, 24), 0.)
@@ -133,7 +133,7 @@ def finish(im, t):
     im = np.clip(im, 0, None); hi = np.clip(im - 205, 0, None); im = im + cv2.GaussianBlur(hi, (0, 0), 8) * .28; im = 255 * (1 - np.exp(-im / 255 * 1.45)) / (1 - math.exp(-1.45)); n = np.random.default_rng(int(t * 30) % 7).normal(0, .9, (H, W, 1)); return np.clip(im + n, 0, 255).astype(np.uint8)
 def frame(t): im = scene(t); caption(im, t); text(im, (W / 2, 1566), "warmsector.com", 31, PAPER, .92, sh=.8); text(im, (W / 2, 1610), CRED, 20, PAPER, .62, sh=.8); return finish(im, t)
 def cover():
-    cam = G.Cam(2.0, 79.5, 1.04, 1190, 54, -3, 36.); im, _ = G.earth(cam, X=X10, tm=2.); shade(im, .4); text(im, (W / 2, 396), "The sea has", 128, PAPER, 1., face="Gloock-Regular"); text(im, (W / 2, 530), "a dip in it.", 128, PAPER, 1., face="Gloock-Regular"); text(im, (W / 2, 676), "107 m deep", 146, GOLD, 1., face="Gloock-Regular"); [tag(im, cam, X10, 17.5, 77.5, "India", 92, PAPER, 1.) for _ in (0, 1)]; text(im, (W / 2, 1560), "warmsector.com", 44, PAPER, .95); return finish(im, 0)
+    cam = G.Cam(2.0, 79.5, 1.04, 1190, 54, -3, 36.); im, _ = G.earth(cam, X=X10, tm=2.); shade(im, .4); text(im, (W / 2, 396), "South of India,", 124, PAPER, 1., face="Gloock-Regular"); text(im, (W / 2, 530), "the sea drops", 124, PAPER, 1., face="Gloock-Regular"); text(im, (W / 2, 676), "107 metres", 146, GOLD, 1., face="Gloock-Regular"); [tag(im, cam, X10, 17.5, 77.5, "India", 92, PAPER, 1.) for _ in (0, 1)]; text(im, (W / 2, 1560), "warmsector.com", 44, PAPER, .95); return finish(im, 0)
 if __name__ == "__main__":
     k = sys.argv[1]
     if k == "--stills":
