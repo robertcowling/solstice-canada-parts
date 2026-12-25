@@ -32,6 +32,31 @@
     -46.69,
     -73.85
    ]
+  },
+  "Pichilemu": {
+   "at": [
+    -34.39,
+    -72.0
+   ]
+  },
+  "Concepcion": {
+   "at": [
+    -36.83,
+    -73.05
+   ],
+   "mean_c": 13.7
+  },
+  "Aconcagua": {
+   "at": [
+    -32.65,
+    -70.01
+   ],
+   "m": 6961
   }
+ },
+ "us": {
+  "San Francisco_mean_c": 13.6,
+  "Albuquerque_mm": 203,
+  "Buenos Aires_mm": 1070
  }
 }
