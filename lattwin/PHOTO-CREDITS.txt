@@ -1,0 +1,4 @@
+sf.jpg: "San Francisco Pier 39 sea lions" by Janitors, https://www.flickr.com/photos/65265630@N03/15608124059, CC BY 2.0. Resized, sharpened, cropped.
+vald.jpg: "Valdivia ~ Trippin'" by Pablo Mera, https://www.flickr.com/photos/8090173@N03/2583446688, CC BY 2.0. Resized, sharpened, cropped, contrast raised.
+ice.jpg, la_s.jpg, la_w.jpg, scl_s.jpg, scl_w.jpg: contain modified Copernicus Sentinel data 2019, 2021, 2022 and 2023.
+CC BY 2.0: https://creativecommons.org/licenses/by/2.0/

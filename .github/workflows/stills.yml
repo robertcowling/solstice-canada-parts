@@ -1,0 +1,23 @@
+name: latitude-twin-stills
+on: {push: {branches: [latitude-twin], paths: [look.txt]}}
+permissions: {contents: read}
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs: {t: '${{ steps.s.outputs.t }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - id: s
+        run: echo "t=$(cat look.txt)" >> "$GITHUB_OUTPUT"
+  still:
+    needs: list
+    runs-on: ubuntu-latest
+    strategy: {fail-fast: false, matrix: {t: '${{ fromJSON(needs.list.outputs.t) }}'}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q numpy pillow scipy opencv-python-headless
+      - run: mkdir -p out && python lattwin/film.py --one out/s_${{ matrix.t }}.jpg ${{ matrix.t }}
+      - uses: actions/upload-artifact@v4
+        with: {name: 'still-${{ matrix.t }}', path: 'out/*', retention-days: 3}

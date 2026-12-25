@@ -1,0 +1,37 @@
+{
+ "slide_deg_east": -47.59,
+ "source": "Rain and temperature ERA5 1991-2020 through Open-Meteo; Arica dry spell WMO; glacier NASA Earth Observatory",
+ "places": {
+  "Santiago": {
+   "at": [
+    -33.45,
+    -70.65
+   ]
+  },
+  "Arica": {
+   "at": [
+    -18.48,
+    -70.32
+   ]
+  },
+  "Valdivia": {
+   "at": [
+    -39.81,
+    -73.24
+   ],
+   "rain_mm": 1919
+  },
+  "Buenos Aires": {
+   "at": [
+    -34.6,
+    -58.38
+   ]
+  },
+  "San Rafael": {
+   "at": [
+    -46.69,
+    -73.85
+   ]
+  }
+ }
+}
