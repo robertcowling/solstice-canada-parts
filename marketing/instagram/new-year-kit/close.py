@@ -1,0 +1,29 @@
+"""Two places seen from straight above at night, from real 10 m ground (ESA WorldCover), NASA's city lights and AWS terrain: the twin towns on the Finland and Sweden border, and the two Diomede islands.
+close(t, name, lon0, lat0, wide, lit, edge, CY) -> image, xy(lon, lat). wide: degrees of longitude across the frame. lit, edge: (first side, second side), 0..1"""
+import math, os, numpy as np, cv2
+from PIL import Image
+from scipy.ndimage import gaussian_filter
+import film as N, earthk as E
+H_ = os.path.dirname(os.path.abspath(__file__)); W, H, SS = 1080, 1920, 1.25; A = E.A; f = np.float32
+BOX = dict(tornio=(23.70, 65.60, 24.60, 66.05), diomede=(-169.20, 65.68, -168.85, 65.84)); GOLD = A(243, 199, 128)
+def data(n):
+    b = BOX[n]; c = np.asarray(Image.open(f"{H_}/data/{n}_cover.png")); h, w = c.shape; land = ((c != 0) & (c != 80)).astype(f); land = (cv2.morphologyEx(land, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)) if n == "tornio" else cv2.morphologyEx(land, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))); built = cv2.GaussianBlur((c == 50).astype(f), (0, 0), 1.1); tree = cv2.GaussianBlur((c == 10).astype(f), (0, 0), 1.2)
+    k = np.asarray(Image.open(f"{H_}/data/{n}_black.png").convert("RGB"), f) / 255; k = np.clip(k[..., 0] * .6 + k[..., 1] * .4 - .10, 0, 1) / .9; k = cv2.resize(cv2.GaussianBlur(k, (0, 0), 1.5), (w, h), interpolation=cv2.INTER_CUBIC).clip(0, 1)
+    z = np.load(f"{H_}/data/{n}_z.npz"); e = z["e"].astype(f); Z, x0, y0 = z["o"]; M = 256 * 2 ** int(Z); lon = b[0] + (np.arange(w) + .5) / w * (b[2] - b[0]); lat = b[3] - (np.arange(h) + .5) / h * (b[3] - b[1]); mx = (lon + 180) / 360 * M - x0 * 256 - .5; my = (1 - np.arcsinh(np.tan(np.radians(lat))) / np.pi) / 2 * M - y0 * 256 - .5
+    q = cv2.remap(e, np.tile(mx.astype(f), (h, 1)), np.tile(my.astype(f)[:, None], (1, w)), cv2.INTER_CUBIC); q = cv2.GaussianBlur(np.maximum(q, 0), (0, 0), 4 if n == "tornio" else 16); gy, gx = np.gradient(q); sh = np.clip((gx + gy) * (1.4 if n == "tornio" else .45), -1, 1).astype(f)
+    if n == "tornio": s1 = np.asarray(Image.open(f"{H_}/data/tornio_side.png"), f) / 255
+    else: s1 = np.tile((lon > -168.977).astype(f), (h, 1))                                                  # Little Diomede is on the American side of the date line
+    return dict(land=cv2.GaussianBlur(land, (0, 0), .8), built=built, tree=tree, li=k.astype(f), sh=sh, side=cv2.GaussianBlur(s1, (0, 0), 1.2), coast=cv2.GaussianBlur(cv2.morphologyEx((land > .5).astype(np.uint8), cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8)).astype(f), (0, 0), 1.0))
+def close(t, n, lon0, lat0, wide, lit=(0, 0), edge=(0, 0), CY=1040):
+    D = N.cached("close" + n, lambda: data(n)); b = BOX[n]; hh, wh = D["land"].shape; w, h = int(W * SS), int(H * SS); cs = math.cos(math.radians(lat0)); pp = wide / w; X, Y = np.meshgrid((np.arange(w, dtype=np.float64) + .5 - w / 2) * pp, (CY * SS - np.arange(h, dtype=np.float64) - .5) * pp * cs); lon, lat = lon0 + X, lat0 + Y
+    mx, my = ((lon - b[0]) / (b[2] - b[0]) * wh - .5).astype(f), ((b[3] - lat) / (b[3] - b[1]) * hh - .5).astype(f); q = lambda k: cv2.remap(D[k], mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); land, built, tree, li, sh, side, coast = (q(k) for k in ("land", "built", "tree", "li", "sh", "side", "coast"))
+    s_, m_, f_ = N.cached("noise7", E.noises); nx, ny = ((lon - lon0) / wide * 620).astype(f), (-(lat - lat0) / wide / cs * 620).astype(f); T = lambda k, a, c, z=1.: cv2.remap(k, np.mod(nx * z + a + 512, 1024).astype(f), np.mod(ny * z + c + 512, 1024).astype(f), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+    hg = T(s_, -t * 3, t * 2) * .6 + T(m_, -t * 7, -t * 4) * .42 + T(f_, t * 5, -t * 6) * .2; gy, gx = np.gradient(hg); a, c = -gx * .6, -gy * .6; d = 1 / np.sqrt(a * a + c * c + 1); d1 = np.clip(a * d * .26 - c * d * .22 + d * .94, 0, 1); ice = n == "tornio"        # the river and the bay are frozen at New Year, so no ripples there
+    on = side * lit[0] + (1 - side) * lit[1]; ed = side * edge[0] + (1 - side) * edge[1]; town = np.clip(built * (.16 + .95 * li ** 1.2) + li ** 1.6 * .16, 0, 1.15)
+    dark = A(66, 68, 112) * (1 + .75 * sh)[..., None] - A(24, 22, 26) * tree[..., None]; dark = dark * (1 - .6 * np.minimum(town, 1))[..., None] + town[..., None] * A(240, 172, 96) * .85
+    gold = A(196, 134, 70) * (1 + .75 * sh)[..., None] - A(62, 44, 26) * tree[..., None] + town[..., None] * A(110, 106, 84); ld = dark * (1 - .85 * on[..., None]) + gold * .85 * on[..., None] + ed[..., None] * A(150, 118, 78)
+    sea = np.ones((h, w, 1), f) * (A(34, 40, 82) if ice else A(24, 32, 66)) + (0 if ice else 1) * ((d1 ** 14)[..., None] * A(16, 20, 38) + (d1 ** 60)[..., None] * A(50, 60, 92)) + (sh * 0)[..., None]
+    g = 6; src = (land * (town * .8 + .12))[..., None] * (GOLD * (on * .9)[..., None] + A(220, 156, 96) * (.62 * (1 - on))[..., None]); sm = cv2.resize(src, (w // g, h // g), interpolation=cv2.INTER_AREA); g1, g2 = (cv2.resize(cv2.GaussianBlur(sm, (0, 0), k), (w, h)) for k in (6, 22)); sea = sea + g1 * .34 + g2 * .44 + (0 if ice else 1) * (g1 + g2) * ((d1 ** 46) * .8 + (d1 ** 120) * .9)[..., None]
+    L = land[..., None]; rgb = sea * (1 - L) + ld * L + (coast * .34)[..., None] * (A(150, 150, 200) * (1 - on[..., None]) + (GOLD * .8 + 30) * on[..., None]) + g1 * .14 * L; v = 1 - .30 * np.clip(np.hypot(np.linspace(-1, 1, w, dtype=f)[None], np.linspace(-1, 1, h, dtype=f)[:, None]) - .55, 0, 1); rgb = rgb * v[..., None]
+    kn = 205.; ov = np.maximum(rgb - kn, 0); rgb = np.where(rgb > kn, kn + (255 - kn) * (1 - np.exp(-ov / (255 - kn) * .8)), rgb); im = cv2.resize(rgb.astype(f), (W, H), interpolation=cv2.INTER_AREA) + N.cached("gr7", lambda: (np.random.default_rng(7).standard_normal((H, W)).astype(f) * 1.3)[..., None])
+    return Image.fromarray(np.clip(im, 0, 255).astype(np.uint8)).convert("RGBA"), lambda lo, la: (W / 2 + (lo - lon0) / wide * W, CY - (la - lat0) / wide / cs * W, 1.)
