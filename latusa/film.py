@@ -1,0 +1,198 @@
+"""film.py: "Chicago is level with Rome." America slides across the Atlantic, every city on its own latitude.
+py film.py --one OUT.jpg t | --stills OUT.jpg t t t | --part i n OUT.mp4 | --cover OUT.jpg"""
+import json, math, os, re, subprocess, sys
+from functools import lru_cache
+import cv2, numpy as np
+from PIL import Image, ImageDraw, ImageFont
+import globe as G
+HERE, W, H, FPS, f, A = G.HERE, G.W, G.H, 30, np.float32, G.A
+M = json.load(open(f"{HERE}/data/marks.json")); WORDS = json.load(open(f"{HERE}/data/words.json", encoding="utf-8")); FA = json.load(open(f"{HERE}/data/facts.json")); P = FA["places"]; SL = FA["slide_deg_east"]
+GOLD, PAPER, COLD, WARM = (255, 214, 140), (255, 250, 242), (176, 208, 255), (255, 178, 120); ICE = (14, 38, 84)
+def word(w, after=0.): return next(a for a, b, x in WORDS if x.lower().startswith(w) and a >= after)
+def ez(x, a=0., b=1.): x = min(max((x - a) / (b - a), 0), 1); return x * x * x * (x * (6 * x - 15) + 10)
+def win(t, a, b, i=.3, o=.3): return ez(t, a, a + i) * (1 - ez(t, b - o, b))
+def path(keys, t):
+    """One smooth move through the keys, without stopping at each."""
+    from scipy.interpolate import PchipInterpolator
+    k = np.array(keys, float); return tuple(PchipInterpolator(k[:, 0], k[:, 1:])(min(max(t, k[0, 0]), k[-1, 0])))
+# ---------- words
+@lru_cache(None)
+def font(n, s): return ImageFont.truetype(f"{HERE}/fonts/{n}.ttf", s)
+def text(im, xy, s, size, col=PAPER, a=1., anchor="mm", face="Inter-Bold", sh=.8):
+    if a <= .01: return
+    ft = font(face, size); w, h = int(ft.getlength(s)) + 120, int(size * 1.6) + 90; x, y = xy; ax = {"m": w / 2, "l": 60, "r": w - 60}[anchor[0]]; m = Image.new("L", (w, h), 0); ImageDraw.Draw(m).text((ax, h / 2), s, font=ft, fill=255, anchor=anchor[0] + "m")
+    fx, fy = x - ax, y - h / 2; ix, iy = math.floor(fx), math.floor(fy); m = cv2.warpAffine(np.asarray(m), np.float32([[1, 0, fx - ix], [0, 1, fy - iy]]), (w, h)).astype(f) / 255
+    s1 = np.clip(cv2.GaussianBlur(m, (0, 0), 2.6) * 1.7 + cv2.GaussianBlur(m, (0, 0), 13) * 1.5, 0, 1) * sh; x0, y0, x1, y1 = max(ix, 0), max(iy, 0), min(ix + w, W), min(iy + h, H)
+    if x1 <= x0 or y1 <= y0: return
+    q = np.s_[y0 - iy:y1 - iy, x0 - ix:x1 - ix]; r = im[y0:y1, x0:x1]; dark = col == ICE; k = s1[q][..., None] * a * (.92 if dark else 1); r *= 1 - k; r += k * (A(246, 250, 255) if dark else A(8, 18, 44) * .8); m = m[q][..., None] * a; r *= 1 - m; r += m * A(*col)
+def strokes(im, L, blur=0., gain=1.):
+    """L: (points, alphas, width, colour) in screen pixels, drawn at twice the size, added as light."""
+    lay = np.zeros((H * 2, W * 2, 3), np.uint8)
+    for pts, al, w, c in L:
+        for (x0, y0), (x1, y1), a in zip(pts, pts[1:], al):
+            if a > .01 and -300 < x0 < W + 300 and -300 < x1 < W + 300 and -300 < y0 < H + 300: cv2.line(lay, (int(x0 * 32), int(y0 * 32)), (int(x1 * 32), int(y1 * 32)), tuple(int(v * min(a, 1)) for v in c), max(1, int(round(w * 2))), cv2.LINE_AA, 4)
+    l = cv2.resize(lay, (W, H), interpolation=cv2.INTER_AREA).astype(f) * gain; g = l + (cv2.GaussianBlur(l, (0, 0), blur) * 1.7 if blur else 0); im[:] = im + g * (1 - im / 300).clip(.15, 1)
+def seg(cam, la, a, b, n=120, up=0.):
+    o = []; cur = []
+    for lo in np.linspace(a, b, n):
+        x, y, v = cam.project(la, lo, up)
+        if v: cur.append((x, y))
+        elif cur: o.append(cur); cur = []
+    return o + ([cur] if cur else [])
+def dot(im, x, y, r, col, a):
+    if a <= .01 or not (-r * 7 < x < W + r * 7 and -r * 7 < y < H + r * 7): return
+    Y, X = np.ogrid[max(0, int(y - r * 7)):min(H, int(y + r * 7)), max(0, int(x - r * 7)):min(W, int(x + r * 7))]; d = np.hypot(X + .5 - x, Y + .5 - y); s = im[max(0, int(y - r * 7)):min(H, int(y + r * 7)), max(0, int(x - r * 7)):min(W, int(x + r * 7))]
+    if s.size == 0: return
+    s *= 1 - (np.exp(-(d / (r * 2.1)) ** 2) * .45 * a)[..., None]; s += (np.exp(-(d / (r * 2.4)) ** 2) * .45 * a)[..., None] * A(*col); k = (np.clip(r - d + .5, 0, 1) * a)[..., None]; s *= 1 - k; s += k * A(*col); k = (np.clip(r * .45 - d + .5, 0, 1) * a)[..., None]; s *= 1 - k; s += k * 255
+def place(im, cam, la, lo, name, side, col, a, sub=None, size=44, dx=26, dy=0, r=9):
+    x, y, v = cam.project(la, lo)
+    if not v or a <= .01: return
+    dot(im, x, y, r, col, a); s = 1 if side == "l" else -1; text(im, (x + dx * s, y + dy), name, size, col, a, side, sh=.95)
+    if sub: text(im, (x + dx * s, y + dy + size * 1.02), sub, int(size * .96), col, a, side, sh=.95)
+def near_end(b):
+    """True when the sentence is one or two words from finishing: keep them together."""
+    n = [w for w in WORDS if w[0] >= b - .01][:2]; return any(re.search(r"[.?!]$", w[2]) for w in n)
+def left(b):
+    """Words still to come in this sentence."""
+    n = [w for w in WORDS if w[0] >= b - .01]; return next((i + 1 for i, w in enumerate(n) if re.search(r"[.?!,]$", w[2])), 9)
+def phrases():
+    o, cur = [], []
+    for a, b, w in WORDS:
+        cur.append((a, b, w))
+        if re.search(r"[.?!,]$", w) and (len(cur) > 1 or w[-1] != ",") or len(cur) >= 4 and w.lower() not in ("as", "a", "the", "from", "an", "in", "of", "to") and left(b) >= (2 if len(" ".join(x[2] for x in cur)) > 24 else 3) and (len(cur) >= 5 or len(" ".join(x[2] for x in cur)) > 24): o.append(cur); cur = []
+    if cur: o.append(cur)
+    return [(p[0][0], (o[i + 1][0][0] if i + 1 < len(o) else p[-1][1] + .5), p[-1][1], " ".join(w for _, _, w in p)) for i, p in enumerate(o)]
+PH = phrases(); QUIET = [(0, M["hook_end"] + .2), (word("not") - .1, M["same_end"] + .1), (M["nobody"] - .1, 99)]
+def caption(im, t, y=1470):
+    for a, n, e, s in PH:
+        b = min(n, e + .5)
+        if a - .06 <= t < b - .06 and not any(q0 <= a < q1 for q0, q1 in QUIET):
+            k = ez(t, a - .06, a + .10); text(im, (W / 2, y + 10 * (1 - k)), s, int(min(54, 54 * 880 / font("Inter-Bold", 54).getlength(s))), PAPER, k, sh=1.)
+def brand(im, a=.92): text(im, (W / 2, 1562), "warmsector.com", 31, PAPER, a, sh=.7)
+@lru_cache(None)
+def gusts():
+    r = np.random.default_rng(8); return r.random((170, 5))
+def wind(im, cam, t, lon0, lon1, la0, la1, col, a, stop=None, speed=.30, up=.006):
+    L = []
+    for g in gusts():
+        la = la0 + (la1 - la0) * g[0]; u = (g[1] + t * speed * (.7 + .6 * g[2])) % 1; pts, al = [], []
+        for q in np.linspace(max(0, u - .16), u, 14):
+            lo = lon0 + (lon1 - lon0) * q; l2 = la + .9 * math.sin(q * 5 + g[3] * 6) * (.5 + g[4]); x, y, v = cam.project(l2, lo, up); pts.append((x, y)); k = (q - u + .16) / .16; k = k * math.sin(math.pi * min(max(u, 0), 1)) ** .6 * v
+            if stop: k *= 1 - G.S(lo, stop - 4, stop + (la - 50) * -.55)
+            al.append(k * .8 * (.5 + .5 * g[2]))
+        L.append((pts, al, 1.8 + 1.2 * g[4], col))
+    strokes(im, L, 4, a)
+# ---------- the continent that flips
+@lru_cache(None)
+def outline():
+    a = G.data()["uk_line"].astype(float); b = np.flatnonzero(np.isnan(a[:, 0])); return [p[~np.isnan(p[:, 0])] for p in np.split(a, b) if len(p) > 4]
+def projv(cam, la, lo, up):
+    a, b = np.radians(la), np.radians(lo); p = np.stack([np.cos(a) * np.cos(b), np.cos(a) * np.sin(b), np.sin(a)], 1) * (1 + up)[:, None]; q = p - cam.c; z = q @ cam.F; r2 = (p * p).sum(1); d = -q; d /= np.linalg.norm(d, axis=1)[:, None]; b0 = (p * d).sum(1); s = b0 * b0 - r2 + 1; hid = (b0 < 0) & (s > 0) if up.max() > 1e-6 else ((cam.c - p) * p).sum(1) < .015
+    return W / 2 + cam.f * (q @ cam.R) / z, cam.cy - cam.f * (q @ cam.U) / z, ~hid
+def turn(la, th): return la * math.cos(th), np.abs(np.radians(la)) * math.sin(th) * .42      # a page turning about the equator
+def continent(im, cam, th, s, a=1., fill=.16):
+    """America's glowing outline, th from 0 (at home) to pi (flipped), s degrees east."""
+    if a <= .01: return
+    lay, msk = np.zeros((H, W), np.uint8), np.zeros((H, W), np.uint8); shd = np.zeros((H // 2, W // 2), np.uint8); lift = math.sin(th)
+    for p in outline():
+        la, up = turn(p[:, 0], th); x, y, v = projv(cam, la, p[:, 1] + s, up); ok = np.abs(x) + np.abs(y) < 9000; v &= ok; k = np.round(np.stack([x, y], 1) * 16).astype(np.int32)
+        if v.sum() < 3: continue
+        cv2.fillPoly(msk, [k[v]], 255, cv2.LINE_AA, 4); e = np.flatnonzero(~(v[:-1] & v[1:])); st = 0
+        for j in list(e) + [len(v) - 1]:
+            if j > st: cv2.polylines(lay, [k[st:j + 1]], False, 255, 3, cv2.LINE_AA, 4)
+            st = j + 1
+        if lift > .02:
+            x, y, v = projv(cam, la, p[:, 1] + s, np.zeros(len(la))); q = np.round(np.stack([x, y], 1)[v] * 8).astype(np.int32)
+            if len(q) > 3: cv2.fillPoly(shd, [q], 255, cv2.LINE_AA, 4)
+    if lift > .02: im *= 1 - cv2.resize(cv2.GaussianBlur(shd, (0, 0), 4 + 9 * lift), (W, H)).astype(f)[..., None] / 255 * .42 * min(1, lift * 3) * a
+    l = lay.astype(f) / 255; m = msk.astype(f)[..., None] / 255; g = cv2.GaussianBlur(l, (0, 0), 10); d = cv2.GaussianBlur(l, (0, 0), 5)
+    im *= 1 - np.clip(d * 1.0, 0, .5)[..., None] * a; im *= 1 - m * fill * .5 * a; im += (m * A(255, 190, 100) * fill * (1 + .6 * lift) + g[..., None] * A(255, 168, 78) * 1.25) * a; k = l[..., None] * a; im *= 1 - k; im += k * A(255, 234, 184)
+# ---------- moves
+GO, LAND = word("slide") - .1, word("lands.", M["slid"]) - .05; T_R, T_C = word("nine", M["dec"]), word("minus", M["dec"]); CUT = M["cold"] - .22; END = M["nobody"] + .3
+def glide(t, a, b): x = min(max((t - a) / (b - a), 0), 1); return x * x * (3 - 2 * x) * .6 + ez(x) * .4
+def theta(t): return 0.
+def shift(t): return SL * glide(t, GO, LAND)
+CAM = [(0, 44, -38, 1.86, 1150, 0), (M["hook_end"], 44, -38, 1.76, 1150, 0), (GO + .2, 36, -46, 1.6, 1130, 0), (LAND, 39, 6, 1.12, 1130, 4), (M["slid_end"] + .1, 39, 6, 1.1, 1130, 4), (M["chicago"] + .9, 41.9, 12.5, .52, 1130, 10), (M["chicago_end"] + .1, 41.9, 12.5, .49, 1130, 10), (M["denver"] + .8, 40, -3.6, .50, 1130, 10), (M["denver_end"], 40.1, -3.6, .49, 1130, 10), (M["minn"] + .8, 45.2, 7.4, .42, 1130, 10), (M["minn_end"], 45.2, 7.5, .41, 1130, 10), (M["wash"] + .8, 38.8, 22.6, .42, 1130, 10), (M["wash_end"], 38.8, 22.7, .41, 1130, 10), (M["miami"] + .9, 27.5, 19, .60, 1130, 10), (M["miami_end"], 27.6, 19, .58, 1130, 10),
+       (M["same"] + 1., 38, 6, 1.20, 1090, 2), (M["same_end"], 38, 6, 1.16, 1090, 2), (M["dec"] + 1.2, 36, -38, 1.75, 1190, 0), (M["dec_end"] + .1, 36, -38, 1.68, 1190, 0), (M["rome"] + 1.1, 43.4, 12, .56, 1130, 6), (CUT + .3, 43.6, 11.6, .52, 1130, 6)]
+CAMS = [(CUT - .1, 51, -90, .98, 1110, 2), (END + .3, 49.5, -89, .90, 1110, 2)]
+def hold(keys, t):
+    for a, b in zip(keys, keys[1:]):
+        if t < b[0]: k = max(0, ez(t, a[0], b[0]) * .82 + (t - a[0]) / (b[0] - a[0]) * .18); return tuple(p + (q - p) * k for p, q in zip(a[1:], b[1:]))
+    return keys[-1][1:]
+def title(im, L, a, y=300, size=118, step=114, sh=.9):
+    for i, (s, c) in enumerate(L): text(im, (W / 2, y + i * step), s, size, c, a, face="Gloock-Regular", sh=sh)
+def at(n): la, lo = P[n]["at"]; return la, lo + SL
+def here(im, cam, n, a, side="l", col=PAPER, size=34, dx=18, dy=0):
+    x, y, v = cam.project(*P[n]["at"] if n in P else REAL[n])
+    if v and a > .01: dot(im, x, y, 6, col, a); text(im, (x + (dx if side == "l" else -dx), y + dy), n, size, col, a * .95, side, sh=1.)
+REAL = {"Milan": (45.46, 9.19), "Turin": (45.07, 7.69), "Madrid": (40.42, -3.70), "Barcelona": (41.39, 2.17), "Lisbon": (38.72, -9.14), "Athens": (37.98, 23.73), "Istanbul": (41.01, 28.98), "Tripoli": (32.89, 13.19), "Cairo": (30.04, 31.24), "Naples": (40.85, 14.27), "London": (51.507, -.128), "Paris": (48.857, 2.352), "Zurich": (47.37, 8.54), "Winnipeg": (49.9, -97.14)}
+def lands(im, cam, n, where, a, side="l", dy=0):
+    if a <= .01: return
+    x, y, v = cam.project(*at(n)); Y, X = np.ogrid[:H, :W]; im += (np.exp(-((np.hypot(X - x, Y - y) - 34) / 3.2) ** 2) * 150 * a)[..., None].astype(f) * A(1, .86, .56); dot(im, x, y, 10, GOLD, a); sg = 1 if side == "l" else -1; text(im, (x + sg * 52, y + dy - 24), n, 56, GOLD, a, side, sh=1.); text(im, (x + sg * 52, y + dy + 30), where, 38, PAPER, a, side, sh=1.)
+def parallel(im, cam, la, a, a0=-150, a1=60, w=2.2, c=(244, 190, 112)):
+    if a > .01: strokes(im, [(q, [.95] * len(q), w, c) for q in seg(cam, la, a0, a1, 260)], 5, a)
+def pair(im, cam, a, size=60, sub=None):
+    """Chicago and Rome on their shared line."""
+    parallel(im, cam, 41.89, a, -87.6, 12.5, 3.2)
+    for n, sd, c, dx in (("Chicago", "l", COLD, -30), ("Rome", "r", GOLD, 30)): x, y, _ = cam.project(*P[n]["at"]); dot(im, x, y, 12, c, a); text(im, (x + dx, y - 52), n, size, c, a, sd, sh=1.)
+def deg(v): return f"{round(v)}\u00b0C".replace("-", "\u2212")
+def card(im, y, n, sub, v, a, b, col):
+    text(im, (150, y), n, 74, PAPER, a, "l", face="Gloock-Regular", sh=1.); text(im, (152, y + 62), sub, 34, PAPER, a, "l", sh=1.); text(im, (W - 150, y + 4), deg(v), 116, col, b, "r", sh=1.); text(im, (W - 152, y + 82), f"{round(v * 1.8 + 32)}\u00b0F", 46, col, b, "r", sh=1.)
+TAG = {"Seattle": ("l", -22), "Denver": ("l", 0), "Los Angeles": ("l", 34), "Dallas": ("l", 0), "Minneapolis": ("l", -18), "Chicago": ("l", 8), "New York": ("l", -14), "Washington": ("r", 26), "Miami": ("l", 0)}
+def globe(t, keys, s, a=1.): cam = G.Cam(*(lambda k: (k[0], k[1], k[2], 42, k[3], k[4]))(hold(keys, t))); im = G.earth(t, cam); return cam, im, lambda: continent(im, cam, 0., s, a)
+HOOK = (("Chicago", GOLD), ("is level", PAPER), ("with Rome.", PAPER))
+def heat(im, cam, t, la, lo, r, a):
+    Y, X = np.mgrid[:H, :W].astype(f); x, y, _ = cam.project(la, lo); im += np.exp(-((X - x) / r) ** 2 - ((Y - y) / r) ** 2)[..., None] * A(255, 150, 84) * a * (.24 + .06 * math.sin(t * 3))
+def north(t):
+    s = shift(t); fade = ez(t, M["slid"] - .1, M["slid"] + .6) * (1 - .75 * win(t, M["dec"], M["rome"] + .3, .5, .5)) * (1 - .65 * ez(t, M["rome"], M["rome"] + .8)); cam, im, draw = globe(t, CAM, s, fade); q = 1 - ez(t, M["slid"] + .05, M["slid"] + .5); pair(im, cam, q); 
+    parallel(im, cam, 41.89, win(t, GO - .2, M["chicago_end"] + .3, .4, .5) * .8, -95, 45); draw()
+    title(im, HOOK, 1 - ez(t, M["hook_end"] + .1, M["hook_end"] + .45), y=260, size=126, step=116); title(im, (("Slide America", GOLD), ("across the Atlantic.", PAPER)), win(t, GO, M["slid_end"] + .2, .3), y=280, size=106, step=108)
+    if GO < t < M["chicago"] + .2: x, y, v = cam.project(P["Chicago"]["at"][0], P["Chicago"]["at"][1] + s); a = win(t, GO, M["chicago"] + .2); dot(im, x, y, 10, GOLD, a); text(im, (x + 20, y - 26), "Chicago", 42, GOLD, a, "l", sh=1.)
+    if LAND <= t < LAND + 1.2:
+        g = t - LAND; r = 60 + 520 * g ** .6; Y, X = np.mgrid[:H, :W].astype(f); cx, cy, _ = cam.project(39, 5); im += (np.exp(-((np.hypot(X - cx, (Y - cy) / .92) - r) / (30 + 60 * g)) ** 2) * 80 * (1 - ez(g, 0, 1.15)))[..., None] * A(1, .80, .56)
+    e = lambda n, sd, a, dy=0: here(im, cam, n, a, sd, COLD, 34, dy=dy); k = lambda b, o=.4: win(t, M[b] + .2, M[b + "_end"] + o)
+    a = k("chicago"); lands(im, cam, "Chicago", "right on Rome", a, "l")
+    a = k("denver"); e("Madrid", "l", a, -14); e("Barcelona", "r", a, -10); lands(im, cam, "Denver", "Spain", a, "r")
+    a = k("minn"); e("Milan", "l", a); e("Zurich", "l", a); lands(im, cam, "Minneapolis", "the Alps", a, "r")
+    a = k("wash"); e("Athens", "l", a, 26); e("Istanbul", "r", a, -14); lands(im, cam, "Washington", "Greece", a, "r")
+    a = k("miami"); e("Tripoli", "r", a); e("Cairo", "r", a, 26); lands(im, cam, "Miami", "the Sahara", a, "r")
+    a = win(t, M["same"] + .4, M["dec"] + .15, .4, .3)
+    for n, (sd, dy) in TAG.items():
+        x, y, v = cam.project(*at(n))
+        if v and a > .01: dot(im, x, y, 7, GOLD, a); text(im, (x + (18 if sd == "l" else -18), y + dy), n, 38, GOLD, a, sd, sh=1.)
+    z = word("not", M["same"]) - .1; w = win(t, M["same"] + .1, M["dec"], .3); text(im, (W / 2, 290), "Same weather?", 112, PAPER, w, face="Gloock-Regular", sh=.9); text(im, (W / 2, 402), "Not in December.", 106, GOLD, w * ez(t, z, z + .25), face="Gloock-Regular", sh=.9)
+    a = win(t, M["dec"] + .1, M["rome"] + .1, .3); pair(im, cam, win(t, M["dec"] + .3, M["rome"] + .3, .4, .4), 54); b = a * ez(t, word("chicago", M["dec"]) - .15, word("chicago", M["dec"]) + .1); card(im, 290, "Rome", "December average", P["Rome"]["dec"], a, a * ez(t, T_R - .1, T_R + .15), WARM); card(im, 472, "Chicago", "December average", P["Chicago"]["dec"], b, a * ez(t, T_C - .1, T_C + .15), COLD)
+    a = win(t, M["rome"] + .2, 99, .6)
+    if a > .01:
+        heat(im, cam, t, 40, 11.2, 330, a); T = word("alps") - .2; here(im, cam, "Rome", a, "l", PAPER, 50, 24, -20); c = 1 - ez(t, CUT - .2, CUT + .02); q = ez(t, T, T + .3)
+        ridge = [cam.project(la, lo)[:2] for la, lo in ((43.9, 7.2), (44.8, 6.8), (45.7, 6.9), (46.1, 8.2), (46.6, 9.8), (47.0, 11.5), (47.0, 13.2))]; strokes(im, [(ridge, [.9] * 7, 5, COLD)], 9, q * .9); x, y, _ = cam.project(48.1, 10.2); text(im, (x, y), "The Alps", 56, COLD, q, sh=1.)
+        title(im, (("A warm sea,", WARM), ("and a wall.", COLD)), a * c, y=280)
+    return im
+def cold(t):
+    cam, im, draw = globe(t, CAMS, 0., .5); draw(); L = []
+    for g in gusts():                                         # Arctic air running south and east over the plains
+        u = (g[1] + t * .30 * (.7 + .6 * g[2])) % 1; pts, al = [], []
+        for q in np.linspace(max(0, u - .16), u, 14): x, y, v = cam.project(69 - 29 * q, -118 + 24 * g[0] + 14 * q + 5 * q * q, .006); pts.append((x, y)); al.append((q - u + .16) / .16 * math.sin(math.pi * u) ** .6 * v * .85 * (.5 + .5 * g[2]))
+        L.append((pts, al, 2. + 1.3 * g[4], COLD))
+    strokes(im, L, 4, 1.); here(im, cam, "Chicago", 1., "l", GOLD, 54, 26, 0); x, y, _ = cam.project(60.5, -98); q = ez(t, word("arctic") - .3, word("arctic") + .1); text(im, (x, y), "Arctic air", 64, PAPER, q, sh=1.); a = ez(t, CUT + .22, CUT + .5); title(im, (("Chicago has", PAPER), ("no wall.", COLD)), a, y=280); return im
+def scene(t):
+    for c, p, q in ((CUT, north, cold),):
+        if c - .02 <= t < c + .36: k = ez(t, c, c + .34); return p(t) * (1 - k) + q(t) * k
+    return north(t) if t < CUT else cold(t)
+def cover():
+    cam = G.Cam(44, -38, 1.98, 42, 1150, 0); im = G.earth(3., cam); pair(im, cam, 1, 66); title(im, HOOK, 1, 330, 132, 118, 1.); text(im, (850, 1640), "warmsector.com", 31, PAPER, .92, sh=.7); return np.clip(im, 0, 255).astype(np.uint8)
+def frame(t):
+    im = scene(t); caption(im, t); brand(im); g = np.random.default_rng(int(t * FPS)).normal(0, 1.5, (H // 2, W // 2, 1)).astype(f); im += cv2.resize(g, (W, H), interpolation=cv2.INTER_LINEAR)[..., None]; return np.clip(im, 0, 255).astype(np.uint8)
+if __name__ == "__main__":
+    cv2.setNumThreads(3)
+    if sys.argv[1] == "--one":
+        Image.fromarray(frame(float(sys.argv[3]))).save(sys.argv[2], quality=93)
+    if sys.argv[1] == "--cover": Image.fromarray(cover()).save(sys.argv[2], quality=94)
+    if sys.argv[1] == "--stills":
+        o = [cv2.resize(frame(float(t)), (540, 960), interpolation=cv2.INTER_AREA) for t in sys.argv[3:]]; Image.fromarray(np.hstack(o)).save(sys.argv[2], quality=92)
+    if sys.argv[1] == "--part":
+        import imageio_ffmpeg
+        i, n = int(sys.argv[2]), int(sys.argv[3]); N = round(END * FPS); a, b = N * i // n, N * (i + 1) // n
+        p = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "14", "-pix_fmt", "yuv420p", sys.argv[4]], stdin=subprocess.PIPE)
+        for k in range(a, b): p.stdin.write(frame(k / FPS).tobytes()); print(k, flush=True)
+        p.stdin.close(); assert p.wait() == 0
