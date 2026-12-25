@@ -60,7 +60,7 @@ def phrases():
         if re.search(r"[.?,]$", w) and (len(cur) > 1 or w[-1] != ",") or len(cur) >= 5 and len(cur) + 0 and not near_end(b): o.append(cur); cur = []
     if cur: o.append(cur)
     return [(p[0][0], (o[i + 1][0][0] if i + 1 < len(o) else p[-1][1] + .5), p[-1][1], " ".join(w for _, _, w in p)) for i, p in enumerate(o)]
-PH = phrases(); QUIET = [(0, M["hook_end"] + .2), (M["send"] - .1, M["send_end"] + .3), (M["url"] - .2, 99)]
+PH = phrases(); QUIET = [(0, M["hook_end"] + .2), (M["url"] - .2, 99)]
 def caption(im, t, y=1470):
     for a, n, e, s in PH:
         b = min(n, e + .5)
@@ -118,8 +118,8 @@ def shotB(t):
         if 0 < h < .9: ring(im, x, y, 12 + 130 * h ** .7, 5, 150 * (1 - h / .9) ** 1.5, (.8, .9, 1))
         dy = {"Vancouver": -10, "Montreal": -12, "Toronto": 12}[c]; text(im, (x - 48, y + dy), FR.get(c, c), 46, COLD, o, "r", sh=1.)
         if h > -.25: place(im, cam, *P[e], e, "l", GOLD, ez(h, -.25, .1), size=46, dx=48, dy=dy + (16 if e == "Paris" else 0))
-    for i, (c, e, t0, t1) in enumerate(FLY): a = win(t, t0_name(c) if i else M["vancouver"] - .1, (t0_name(FLY[i + 1][0]) if i < 2 else M["send"] - .1) + .1, .25, .2); b = a * ez(t, t1 - .3, t1); text(im, (W / 2, 300), FR.get(c, c), 100, PAPER, a, face="Gloock-Regular", sh=.9); text(im, (W / 2, 412), f"level with {e}.", 100, GOLD, b, face="Gloock-Regular", sh=.9)
-    title(im, (("Go on, send this", PAPER), ("to a Canadian.", GOLD)), win(t, M["send"] - .05, T_C + .3, .25), size=112); return im
+    for i, (c, e, t0, t1) in enumerate(FLY): a = win(t, t0_name(c) if i else M["vancouver"] - .1, (t0_name(FLY[i + 1][0]) if i < 2 else M["why"] + .2) + .1, .25, .2); b = a * ez(t, t1 - .3, t1); text(im, (W / 2, 300), FR.get(c, c), 100, PAPER, a, face="Gloock-Regular", sh=.9); text(im, (W / 2, 412), f"level with {e}.", 100, GOLD, b, face="Gloock-Regular", sh=.9)
+    return im
 @lru_cache(None)
 def gusts():
     r = np.random.default_rng(8); return r.random((170, 5))
