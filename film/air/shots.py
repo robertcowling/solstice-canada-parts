@@ -6,7 +6,7 @@ def ez(x, a=0., b=1.): x = min(max((x - a) / (b - a), 0), 1); return x * x * x *
 mix = lambda a, b, k: tuple(x + (y - x) * k for x, y in zip(a, b))
 SUN = (112, 19)
 PLACES = {"everest": dict(at=(27.93, 87.00), sun=SUN, levels=[(.32, 12, 13, 1700), (1.1, 10, 11, 1300), (4.2, 8, 9, 1100)], gain=1.0, sat=.92),
-          "plains": dict(at=(26.74, 86.76), sun=SUN, levels=[(.15, 12, 14, 900), (.5, 11, 12, 1100), (1.5, 10, 10, 1200), (4.2, 8, 9, 1000)], gain=1.45, sat=1.10),
+          "plains": dict(at=(26.74, 86.76), sun=SUN, levels=[(.15, 12, 14, 900), (.5, 11, 12, 1100), (1.5, 10, 10, 1200), (4.2, 8, 9, 1000)], gain=1.75, sat=1.12),
           "namtso": dict(at=(30.53, 90.72), sun=SUN, levels=[(.19, 12, 14, 1400), (.55, 11, 12, 1100), (1.5, 9, 10, 1000), (4.2, 8, 9, 900)], gain=1.1, sat=.92),
           "makalu": dict(at=(27.88, 87.02), sun=SUN, levels=[(.17, 13, 14, 1700), (.5, 11, 12, 1100), (1.4, 10, 10, 1100), (4.2, 8, 9, 900)], gain=.95, sat=.85)}
 A0, A1 = M["closed"] - .25, M["down"] - .08; B1 = M["ground"] - .10; C1 = word("and", M["ground"] + 1.5) - .1; D0, D1 = M["rough"] - .1, word("few", M["rough"]) - .45
