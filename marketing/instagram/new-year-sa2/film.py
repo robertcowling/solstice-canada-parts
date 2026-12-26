@@ -36,7 +36,7 @@ def glide(keys, s, log=False):
 CAM = [(0, -62.5, -22.5, 830, 1085), (DRAIN - .1, -61.5, -22.5, 850, 1085), (a("first", 0, .9), -35.5, -7.5, 3000, 1040), (z("first"), -36.0, -8.5, 2650, 1040), (a("rio", 1), -40.5, -14.0, 1650, 1040), (z("rio"), -41.0, -14.5, 1600, 1040),
        (a("big", 1), -55.5, -25.0, 1010, 1040), (z("big"), -57.0, -25.5, 1030, 1040), (a("wave", 0, 1.0), -43.2, -24.4, 3150, 1010), (z("wave", d=.1), -43.3, -24.5, 3300, 1010), (a("tip", 1, -.1), -66.5, -56.0, 1650, 1010), (z("tip"), -68.0, -56.6, 1720, 1010),
        (a("ama", 1), -61.5, -5.5, 1700, 1040), (z("ama"), -62.5, -5.0, 1600, 1040), (a("west", 0, .9), -73.6, 3.2, 2150, 1010), (z("west", d=-.2), -73.9, 3.4, 2250, 1010), (a("four", 0, .8), -69.0, -5.5, 1300, 1040), (z("four", 0), -68.0, -6.5, 1270, 1040),
-       (a("four", 1, .8), -55.0, -13.0, 1080, 1060), (z("four"), -56.0, -13.0, 1080, 1060), (a("gal", 1, .1), -86.5, -2.0, 1900, 1040), (z("gal", d=.3), -87.0, -2.2, 1840, 1040), (a("ask", 0, .9), -62.0, -22.5, 830, 1085), (DUR, -61.0, -22.5, 850, 1085)]
+       (a("four", 1, .8), -55.0, -13.0, 1080, 1060), (z("four"), -56.0, -13.0, 1080, 1060), (a("gal", 1, .1), -86.5, -2.0, 1900, 1040), (z("gal", d=.8), -87.0, -2.2, 1840, 1040), (a("ask", 0, .9), -62.0, -22.5, 830, 1085), (DUR, -61.0, -22.5, 850, 1085)]
 lon_, lat_, rad_, cy_ = (glide([(k[0], k[i]) for k in CAM], .5, i == 3) for i in (1, 2, 3, 4))
 class Lay:
     def __init__(s): s.im = Image.new("RGBA", (W, H), (0, 0, 0, 0)); s.d = ImageDraw.Draw(s.im)
@@ -53,9 +53,9 @@ LAB = [("Fernando de Noronha", -3.85, -32.42, T[1], z("first", d=1.1), "b", 0, G
        ("Rio de Janeiro", -22.9, -43.2, T[2], z("big", d=.35), "a", 6, G_(2), 2), ("Buenos Aires", -34.6, -58.4, fr(T[2] + .5), z("big", d=.35), "r", 30, "midnight", 2), ("Santiago", -33.45, -70.67, fr(T[2] + 1.0), z("big", d=.35), "l", 10, "midnight", 2),
        ("Rio de Janeiro", -22.9, -43.2, a("wave", 0, .5), z("wave", d=.45), "a", 26, "seven waves, seven wishes", 1),
        ("Ushuaia, Argentina", -54.8, -68.3, a("tip", 0, 1.1), z("tip", d=.5), "a", 0, "midnight, and still twilight", 2), ("Antarctica", -67.3, -66.5, a("tip", 1, .9), z("tip", d=.5), "a", 0, "still daylight", 1),
-       ("Manaus, Brazil", -3.1, -60.02, fr(T[3] + .15), z("ama", d=.3), "b", 0, G_(3), 3), ("The Amazon rainforest", -8.3, -64.2, a("ama", 1, .3), z("ama", d=.35), "b", 0, "hardly a light", 3),
-       ("Bogotá", 4.7, -74.07, T[4], z("west", d=.35), "a", 104, G_(4), 4), ("Quito", -.2, -78.5, a("four", 0, .3), a("four", 1, .35), "l", 0, "midnight", 4), ("Lima", -12.05, -77.04, a("four", 0, .3), a("four", 1, .35), "l", 0, "midnight", 4), ("Rio Branco, Brazil", -9.97, -67.8, fr(a("four", 0, .6)), a("four", 1, .35), "r", 30, G_(4), 4),
-       ("Galápagos Islands, Ecuador", -.75, -91.1, T[5], z("gal", d=.95), "b", 70, G_(5), 5)]
+       ("Manaus, Brazil", -3.1, -60.02, fr(T[3] + .15), z("ama", d=.75), "b", 0, G_(3), 3), ("The Amazon rainforest", -8.3, -64.2, a("ama", 1, 0), z("ama", d=.75), "b", 0, "hardly a light", 3),
+       ("Bogotá", 4.7, -74.07, T[4], z("west", d=.35), "a", 136, G_(4), 4), ("Quito", -.2, -78.5, a("four", 0, .3), a("four", 1, .35), "l", 0, "midnight", 4), ("Lima", -12.05, -77.04, a("four", 0, .3), a("four", 1, .35), "l", 0, "midnight", 4), ("Rio Branco, Brazil", -9.97, -67.8, fr(a("four", 0, .6)), a("four", 1, .35), "r", 30, G_(4), 4),
+       ("Galápagos Islands, Ecuador", -.75, -91.1, T[5], z("gal", d=1.3), "b", 70, G_(5), 5)]
 #        the bells and blooms: name, time (a whole frame), lat, lon, zone, size of bloom, fireworks (dx, dy, seed, radius, how many)
 CITY = [("Noronha", T[1], -3.85, -32.42, 1, 0, None), ("Rio", T[2], -22.9, -43.2, 2, 1.0, (140, 70, 9, 88, 5)), ("Buenos Aires", fr(T[2] + .5), -34.6, -58.4, 2, .85, (125, 195, 12, 62, 3)), ("Santiago", fr(T[2] + 1.0), -33.45, -70.67, 2, .85, None),
         ("Manaus", fr(T[3] + .15), -3.1, -60.02, 3, .8, (0, -16, 10, 58, 2)), ("Bogota", T[4], 4.7, -74.07, 4, .9, (-190, 70, 12, 62, 3)), ("Rio Branco", fr(a("four", 0, .6)), -9.97, -67.8, 4, .7, None), ("Galapagos", T[5], -.6, -90.9, 5, 0, None)]
