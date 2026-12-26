@@ -190,7 +190,7 @@ def stink(t, a):
 STOPS = [("milan", "Milan", "Dunedin", word("that's") - .1), ("alps", "Dolomites", "Aoraki", word("new", M["alps"]) - .1), ("etna", "Etna", "Rotorua", word("rotorua") - .12)]
 def walk(t):
     k = []
-    for (m, i, n, tc), z in zip(STOPS, (.255, .30, .265)): p, q = at(i), at(n); la, lo = (p[0] + q[0]) / 2, (p[1] + q[1]) / 2; k += [(M[m] + {"milan": -.5, "alps": .35, "etna": .85}[m], la, lo, z), (M[m + "_end"] - (.75 if m == "alps" else .05), la + .08, lo, z - .014)]
+    for (m, i, n, tc), z in zip(STOPS, (.255, .30, .265)): p, q = at(i), at(n); la, lo = (p[0] + q[0]) / 2, (p[1] + q[1]) / 2; k += [(M[m] + {"milan": -.5, "alps": .35, "etna": .85}[m], la, lo, z), (M[m + "_end"] - (.50 if m == "alps" else .05), la + .08, lo, z - .014)]
     la, lo, z = hold(k, t); cam = G.Cam(la, lo, z, 42, 1215, 6); im = earth(t, cam); line(im, cam, shape("it"), IC, .85); continent(im, cam, math.pi, SL); scrim(im, 310, 250, .62)
     for i, (m, a_, b_, tc) in enumerate(STOPS):
         a0 = M[m] - .12; b0 = (M[STOPS[i + 1][0]] if i < 2 else CUTS[2] + .3) - .06; a, b = win(t, a0, b0, .3, .24), win(t, tc, b0, .3, .24)
@@ -207,7 +207,7 @@ def walk(t):
             g = word("smells"); card(im, ("etna", 640, 1330, 1240), L, CY, CW, CHH, COLD, "Italy", a, P0, u); card(im, ("rotorua", 780, 520, 1000), R, CY, CW, CHH, GOLD, "New Zealand", b, P1, u, stink(t, ez(t, g - .3, g + .3)))
             title(im, (("Etna", COLD),), a * (1 - ez(t, tc, tc + .25)), 290); title(im, (("48 km from Etna.", PAPER),), b * (1 - ez(t, g - .2, g + .05)), 290); title(im, (("\u201cSulphur City\u201d", GOLD),), b * ez(t, g - .2, g + .05), 280, 124); text(im, (W / 2, 392), "Rotorua's own nickname", 40, PAPER, b * ez(t, g + .1, g + .35), sh=1.)
         if abs(P0[0] - P1[0]) + abs(P0[1] - P1[1]) < 60: P0, P1 = (P0[0] - 6, P0[1]), (P1[0] + 6, P1[1])
-        nm = {"Dolomites": "The Alps"}.get(a_, a_); s0, s1 = ("l", "r") if i == 1 else ("r", "l"); pin(im, P0, nm, s0, COLD, a, -14 if i == 2 else 0); pin(im, P1, b_, s1, GOLD, b, 14 if i == 2 else 0)
+        nm = {"Dolomites": "The Alps"}.get(a_, a_); s0, s1 = ("l", "r") if i == 1 else ("r", "l"); pin(im, P0, nm, s0, COLD, a * ez(P0[1], 995, 1045), -14 if i == 2 else 0); pin(im, P1, b_, s1, GOLD, b, 14 if i == 2 else 0)
     return im
 # ---------- both halves of a split screen: Italy, and New Zealand mirrored to match
 def half(t, south, la, lo, z, cy, more=None):
