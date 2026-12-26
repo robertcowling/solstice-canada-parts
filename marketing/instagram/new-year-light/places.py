@@ -1,0 +1,10 @@
+"""Places on the New Year lap: name, lat, lon, IANA zone, voiced. Midnight in GMT is worked out from the tz database."""
+import datetime as dt, zoneinfo
+P = [("Auckland", -36.85, 174.76, "Pacific/Auckland", 0), ("New Zealand", -41.3, 174.8, "Pacific/Auckland", 1), ("Fiji", -18.1, 178.4, "Pacific/Fiji", 0), ("Sydney", -33.87, 151.2, "Australia/Sydney", 1), ("Canberra", -35.28, 149.13, "Australia/Canberra", 1), ("Brisbane", -27.5, 153.0, "Australia/Brisbane", 0),
+     ("Tokyo", 35.7, 139.7, "Asia/Tokyo", 1), ("Perth", -31.95, 115.9, "Australia/Perth", 0), ("Beijing", 39.9, 116.4, "Asia/Shanghai", 0), ("Singapore", 1.35, 103.8, "Asia/Singapore", 1), ("Bangkok", 13.75, 100.5, "Asia/Bangkok", 0), ("Delhi", 28.6, 77.2, "Asia/Kolkata", 1), ("Karachi", 24.9, 67.0, "Asia/Karachi", 0),
+     ("Dubai", 25.2, 55.3, "Asia/Dubai", 1), ("Moscow", 55.75, 37.6, "Europe/Moscow", 0), ("Nairobi", -1.3, 36.8, "Africa/Nairobi", 1), ("Cairo", 30.0, 31.2, "Africa/Cairo", 0), ("Cape Town", -33.9, 18.4, "Africa/Johannesburg", 1), ("Lagos", 6.5, 3.4, "Africa/Lagos", 0), ("Paris", 48.85, 2.35, "Europe/Paris", 1), ("London", 51.5, -.13, "Europe/London", 1), ("Reykjavik", 64.1, -21.9, "Atlantic/Reykjavik", 0),
+     ("Rio", -22.9, -43.2, "America/Sao_Paulo", 1), ("Buenos Aires", -34.6, -58.4, "America/Argentina/Buenos_Aires", 0), ("Newfoundland", 47.6, -52.7, "America/St_Johns", 0), ("New York", 40.7, -74.0, "America/New_York", 1), ("Lima", -12.05, -77.0, "America/Lima", 0), ("Chicago", 41.9, -87.6, "America/Chicago", 0), ("Mexico City", 19.4, -99.1, "America/Mexico_City", 0),
+     ("Denver", 39.7, -105.0, "America/Denver", 0), ("Los Angeles", 34.05, -118.2, "America/Los_Angeles", 1), ("Anchorage", 61.2, -149.9, "America/Anchorage", 0), ("Hawaii", 21.3, -157.9, "Pacific/Honolulu", 1), ("American Samoa", -14.28, -170.7, "Pacific/Pago_Pago", 1)]
+def gmt(z): return 24 - dt.datetime(2027, 1, 1, tzinfo=zoneinfo.ZoneInfo(z)).utcoffset().total_seconds() / 3600
+if __name__ == "__main__":
+    for n, a, b, z, v in P: h = gmt(z); print(f"{n:15} {int(h)%24:02d}:{int(h%1*60):02d} GMT {'31 Dec' if h < 24 else '1 Jan'}")
