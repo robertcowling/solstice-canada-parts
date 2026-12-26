@@ -143,14 +143,14 @@ def waves(im, xy, t):                                                           
     r = np.random.default_rng(77); m = 150; lo, la = -43.2 + r.normal(0, .55, m), -22.86 + np.abs(r.normal(0, .16, m)); P = np.array([xy(p, q)[:2] for p, q in zip(lo, la)]); b = (.15 + .85 * np.sin(t * r.uniform(2, 5, m) + r.uniform(0, 6.28, m)) ** 4) * al; dots = np.zeros((H, W, 3), np.float32)
     for ox, oy, w in ((0, 0, 1.), (1, 0, .6), (-1, 0, .6), (0, 1, .6), (0, -1, .6)): fire.splat(dots, P[:, 0] + ox, P[:, 1] + oy, b[:, None] * w * np.array((255, 252, 244)))
     return screen(im, g + dots * 1.4 + cv2.GaussianBlur(dots, (0, 0), 4) * 7)
-INSET = [("island", a("first", 0, 1.15), z("first", d=1.25), -3.85, -32.42, "AI picture, by day"),
-         ("easter", fr(EASTER + .15), a("gal", 0, -.2), -27.12, -109.36, "Real photo, brought to life by AI"), ("galapagos", fr(T[5] + .55), a("ask", 0, -.35), -.6, -90.9, "Real photo, brought to life by AI")]    # clip, from, to, where it opens from, honest label
+INSET = [("island", a("first", 0, 1.15), z("first", d=1.25), -3.85, -32.42),
+         ("easter", fr(EASTER + .15), a("gal", 0, -.2), -27.12, -109.36), ("galapagos", fr(T[5] + .55), a("ask", 0, -.35), -.6, -90.9)]    # clip, from, to, where it opens from; no words on the picture (Rob), the caption says how they were made
 def inset(im, xy, t):                                                                                       # a clip opens out of the place it shows, then folds back
-    for n, p, q, la, lo, note in INSET:
+    for n, p, q, la, lo in INSET:
         u = ss(t, p, p + .6); al = min(ss(t, p, p + .25), 1 - ss(t, q - .35, q))
         if al < .004: continue
         k = min(max((t - p) / (q - p), 0), 1) * 95; i = int(k); g = [cached((n, j), lambda j=j: cv2.imread(f"{HERE}/data/inset/{n}_{j:02d}.jpg")[..., ::-1].astype(np.float32)) for j in (i, min(i + 1, 95))]; [_drop((n, j)) for j in range(max(i - 6, 0), i)]
-        v = Image.fromarray((g[0] * (1 - (k - i)) + g[1] * (k - i)).astype(np.uint8)).convert("RGBA"); d = ImageDraw.Draw(v); d.text((28, 512), note, font=F(IB, 31), fill=(255, 250, 240, 255), anchor="ls", stroke_width=2, stroke_fill=(20, 14, 26, 130))
+        v = Image.fromarray((g[0] * (1 - (k - i)) + g[1] * (k - i)).astype(np.uint8)).convert("RGBA")
         m = cached("im", lambda: _round(960, 540, 30)); v.putalpha(m); b = cached("ib", lambda: Image.composite(Image.new("RGBA", (960, 540), PAPER + (255,)), Image.new("RGBA", (960, 540), (0, 0, 0, 0)), Image.fromarray(np.clip(np.asarray(m, np.int16) - np.asarray(_round(960, 540, 30, 4), np.int16), 0, 255).astype(np.uint8)))); v.alpha_composite(b)
         x, y, _ = xy(lo, la); z_ = .06 + .94 * u; w, h = int(960 * z_), int(540 * z_); cx, cy = x + (540 - x) * u, y + (1160 - y) * u; o = Image.new("RGBA", (W, H), (0, 0, 0, 0)); o.paste(v.resize((w, h), Image.LANCZOS) if u < 1 else v, (int(round(cx - w / 2)), int(round(cy - h / 2))))
         sh = Image.new("RGBA", (W, H), (9, 6, 18, 0)); sh.putalpha(o.getchannel("A").filter(ImageFilter.GaussianBlur(22)).point(lambda c: int(c * .6 * al))); im.alpha_composite(sh); o.putalpha(o.getchannel("A").point(lambda c: int(c * al))); im.alpha_composite(o)
