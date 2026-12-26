@@ -16,7 +16,7 @@ def ts():
             P += [(2.2 + k * 12.2 + i + .5, 1.3 + j + .5) for i, b in enumerate(r) if b == "1"]
     P = cv2.perspectiveTransform(f([P]), hm)[0]; b = cv2.imread(f"{D}/ts_ball.png", -1).astype(f); return z["ball"], P, b[..., 2::-1], b[..., 3] / 255
 R_ = np.random.default_rng(27); SPK = R_.uniform(-1, 1, (420, 2)); SPK = SPK[np.hypot(*SPK.T) < .96]; SPP = R_.random((len(SPK), 3))
-CONF = np.random.default_rng(5).random((1500, 9)); CC = f([(255, 214, 120), (255, 92, 122), (96, 178, 255), (255, 244, 226), (182, 118, 255), (110, 232, 196)])
+CONF = np.random.default_rng(5).random((1500, 9)); CC = f([(255, 214, 130), (255, 244, 226), (246, 178, 104), (255, 226, 170), (236, 150, 160), (255, 206, 118)])
 def confetti(im, t, t0, a=1., dens=1.):
     s = t - t0
     if s < 0 or a < .01: return im
@@ -32,16 +32,16 @@ def confetti(im, t, t0, a=1., dens=1.):
         if blur: L = cv2.GaussianBlur(L, (0, 0), blur)
         k = L[..., 3:] / 255 * a * (.8 if blur else 1); im = im * (1 - k) + L[..., :3] * a * (.8 if blur else 1) if not blur else im * (1 - k) + L[..., :3] * a * .8
     return im
-def pal(u):                                                                                                 # rose, violet, blue, gold, round and round
-    C = f([(255, 74, 128), (170, 90, 255), (60, 130, 255), (110, 220, 255), (255, 196, 92), (255, 74, 128)]); u = (u % 1) * 5; i = np.clip(u.astype(int), 0, 4); k = (u - i)[..., None]; return C[i] * (1 - k) + C[i + 1] * k
+def pal(u):                                                                                                 # champagne, cream, amber, rose: the film's own golds
+    C = f([(255, 206, 126), (255, 240, 214), (255, 168, 120), (255, 224, 164), (232, 150, 170), (255, 206, 126)]); u = (u % 1) * 5; i = np.clip(u.astype(int), 0, 4); k = (u - i)[..., None]; return C[i] * (1 - k) + C[i + 1] * k
 def square(t, cam, bally, night=1., lit=0., gold=0., conf=None, dens=1.):
     """cam (x, y, zoom) in plate pixels; bally the ball's height; lit 0..1 the 2027; gold 0..1 the midnight wash"""
     (bx, by0, m, r), P, B, BA = ts(); x, y, z = cam; M = f([[z, 0, W / 2 - x * z], [0, z, H / 2 - y * z]]); inter = cv2.INTER_AREA if z < .7 else cv2.INTER_LINEAR; p = img("ts_plate.jpg"); im = cv2.warpAffine(p, M, (W, H), flags=inter, borderMode=cv2.BORDER_REFLECT); Y, X = grid(); g = im.mean(-1, keepdims=True); sx, sy = bx * z + M[0, 2], bally * z + M[1, 2]; R = r * z
     scr = np.clip(((Y - M[1, 2]) / z - (3052 - (X - M[0, 2]) / z * .0845)) / 6, 0, 1)[..., None]              # the great screen under the sign
     if night > 0:
-        d = np.hypot(X - sx, Y - sy); c = pal(f(t * .13)[None])[0]; n = (g * .13 + im * .10) * f([.62, .70, 1.16]) + f([10, 8, 20]); sky = np.clip((im[..., 2:] - 176) / 26, 0, 1) * np.clip((im[..., :1] - 120) / 30, 0, 1); n = n * (1 - sky) + f([22, 14, 40]) * sky
-        glow = np.exp(-(d / (R * 1.9)) ** 2)[..., None] * .95 + np.exp(-d / (R * 2.6))[..., None] * .35; n += g / 255 * glow * c * .85; n += g / 255 * f([255, 176, 84]) * gold * (.55 + .06 * math.sin(t * 9))
-        u = ((X - M[0, 2]) / z / 1500 + (Y - M[1, 2]) / z / 900 - t * .22); led = pal(u) * (.42 + .20 * gold); dots = .72 + .28 * np.cos((X - M[0, 2]) / z * .52) * np.cos((Y - M[1, 2]) / z * .52); n = n * (1 - scr) + led * dots[..., None] * scr; im = im * (1 - night) + n * night
+        d = np.hypot(X - sx, Y - sy); c = pal(f(t * .13)[None])[0]; n = (g * .17 + im * .06) * f([.98, .74, 1.12]) + f([12, 8, 22]); sky = np.clip((im[..., 2:] - 176) / 26, 0, 1) * np.clip((im[..., :1] - 120) / 30, 0, 1); n = n * (1 - sky) + f([22, 14, 40]) * sky
+        glow = np.exp(-(d / (R * 1.9)) ** 2)[..., None] * .95 + np.exp(-d / (R * 2.6))[..., None] * .35; n += g / 255 * glow * c * .85; n += g / 255 * f([255, 186, 110]) * gold * .5
+        u = ((X - M[0, 2]) / z / 1500 + (Y - M[1, 2]) / z / 900 - t * .22); led = pal(u) * (.13 + .12 * gold) + f([20, 12, 30]); dots = .72 + .28 * np.cos((X - M[0, 2]) / z * .52) * np.cos((Y - M[1, 2]) / z * .52); n = n * (1 - scr) + led * dots[..., None] * scr; im = im * (1 - night) + n * night
     else:
         u = (X - M[0, 2]) / z / 1500 + (Y - M[1, 2]) / z / 900 - t * .22; dots = .82 + .18 * np.cos((X - M[0, 2]) / z * .52) * np.cos((Y - M[1, 2]) / z * .52); im = im * (1 - scr) + (pal(u) * .42 + f([128, 122, 138])) * dots[..., None] * scr
     Z = z; mm = int(m); A = f([[Z, 0, sx - mm * Z], [0, Z, sy - mm * Z]]); b = cv2.warpAffine(B, A, (W, H), flags=inter); ba = cv2.warpAffine(BA, A, (W, H), flags=inter)[..., None]
@@ -78,4 +78,4 @@ def rockets(im, shells, y0=None, k=.5):
     q = np.asarray(fire.fireworks(Image.fromarray(np.clip(im, 0, 255).astype(np.uint8)).convert("RGBA"), shells).convert("RGB")).astype(f)
     if y0 is not None:
         g = np.clip(q - im, 0, None); y0 = int(y0); m = H - y0; r = cv2.GaussianBlur(cv2.resize(g[:y0][::-1], (W, int(y0 * .72))), (0, 0), sigmaX=5, sigmaY=16); n = min(m, r.shape[0]); a = np.zeros_like(im); a[y0:y0 + n] = r[:n]; Y, X = grid(); q[y0:] = im[y0:] + a[y0:] * k * (.8 + .3 * np.sin(Y[y0:, :, None] * .31 + 5 * np.sin(X[y0:, :, None] * .037 + Y[y0:, :, None] * .05)))
-    e = float(np.clip(q - im, 0, None).mean()); return np.clip(q + im * min(e / 30, .5) * f([1.0, .8, .62]), 0, 255)
+    e = float(np.clip(q - im, 0, None).mean()); return np.clip(q + im * min(e / 40, .3) * f([1.0, .8, .62]), 0, 255)
