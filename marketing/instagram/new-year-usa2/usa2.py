@@ -5,9 +5,9 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys
 import script, shots as P; from kit import *; pil = lambda q: Image.fromarray(np.clip(q, 0, 255).astype(np.uint8)).convert("RGBA"); ease = lambda t, *k: float(PchipInterpolator(*np.array(k, float).T)(min(max(t, k[0][0]), k[-1][0])))
 K = script.marks(); a = lambda n, i=0, d=0.: K[n][i][0] + d; z = lambda n, i=-1, d=0.: K[n][i][1] + d
 C1 = a("gua", 1, -.1); C2 = z("go", d=.55); GUA = a("gua", 1, .5); PIC = a("pic", 1, .5); PUE = a("pue", 0, .9); NYC = z("nyc", d=1.05); TUNE = NYC + .3; TI, TO = a("nyc", 0, .75), z("aul", d=.35); CHI, IDA, LAX = a("wes", 0, .15), a("wes", 1, .7), a("wes", 2, .5); IN, OUT = a("ala", 0, .7), z("ala", d=.4); ALA = a("ala", 0, .15); HAW = a("haw", 0, .4); SAM = a("sam", 0, 1.2)
-clock = [(0, -4.2), (1.6, 5.0), (z("hook", 1), 13.8), (a("gua", 0, .7), 14.0), (GUA, 14.002), (a("go", 0, .4), 14.02), (C2 + .8, 23.2), (PIC, 24.0), (z("pic"), 24.03), (PUE, 28.0), (z("pue"), 28.05), (a("nyc", 1), 28.8), (NYC - .1, 28.98), (NYC, 29.0), (z("aul"), 29.05), (CHI, 30.0), (CHI + 1.0, 30.03), (IDA, 31.0), (z("wes", 1), 31.05), (LAX, 32.0), (z("wes"), 32.03), (ALA, 33.0), (z("ala"), 33.03), (HAW, 34.0), (z("haw"), 34.05), (SAM, 35.0), (K["dur"], 35.02)]
+clock = [(0, -1.3), (.7, -.35), (1.7, 4.5), (z("hook", 1), 13.8), (a("gua", 0, .7), 14.0), (GUA, 14.002), (a("go", 0, .4), 14.02), (C2 + .8, 23.2), (PIC, 24.0), (z("pic"), 24.03), (PUE, 28.0), (z("pue"), 28.05), (a("nyc", 1), 28.8), (NYC - .1, 28.98), (NYC, 29.0), (z("aul"), 29.05), (CHI, 30.0), (CHI + 1.0, 30.03), (IDA, 31.0), (z("wes", 1), 31.05), (LAX, 32.0), (z("wes"), 32.03), (ALA, 33.0), (z("ala"), 33.03), (HAW, 34.0), (z("haw"), 34.05), (SAM, 35.0), (K["dur"], 35.02)]
 _p = PchipInterpolator(*np.array(clock).T); _x = np.arange(0, K["dur"], 1 / 60); _h = _p(_x); reach = lambda h: float(_x[min(int(np.searchsorted(_h, h - 1e-3)), len(_x) - 1)]) if h > 14 and h <= 35 else (C1 - .4 if h < 14 else GUA) if h <= 14 else 999.
-S = Film("usa", script, clock, [[(0, -97, 39, 1010, 1120), (z("hook"), -97.5, 39, 1030, 1120), (C1 + .5, -96, 38.5, 1060, 1100)], [(C1 - .5, 146, 15, 760, 1050), (z("gua"), 143, 15, 830, 1050), (a("go", 0, .3), 141, 16, 800, 1050), (C2 + .5, 92, 24, 640, 1050)],
+S = Film("usa", script, clock, [[(0, -96.5, 38.6, 1270, 1150), (z("hook"), -96.5, 38.6, 1300, 1150), (C1 + .5, -96, 38.5, 1310, 1140)], [(C1 - .5, 146, 15, 760, 1050), (z("gua"), 143, 15, 830, 1050), (a("go", 0, .3), 141, 16, 800, 1050), (C2 + .5, 92, 24, 640, 1050)],
         [(C2 - .5, -52, 32, 640, 1050), (a("pic", 0, .9), -78, 35.6, 2100, 1010), (z("pic"), -78, 35.5, 2350, 1010), (a("pue", 0, 1.1), -67.5, 21.5, 1700, 1010), (z("pue"), -67.2, 21.0, 1800, 1010), (a("nyc", 0, 1.1), -74.5, 41.0, 2150, 1080), (TUNE, -74.4, 41.2, 2350, 1080), (TO - .4, -76, 40.8, 1750, 1070), (a("wes", 0, .6), -89, 40.6, 1350, 1040), (z("wes", 0), -90, 40.6, 1350, 1040), (a("wes", 1, 1.1), -108, 41.8, 1350, 1040), (z("wes", 1), -110, 41.6, 1350, 1040), (a("wes", 2, 1.0), -113, 37.0, 1350, 1040), (z("wes"), -114, 37.0, 1350, 1040),
          (IN + .8, -150, 60, 1000, 1040), (OUT, -160, 40, 760, 1050), (a("haw", 0, 1.0), -157.5, 22.5, 1000, 1050), (z("haw"), -158, 21, 1000, 1050), (a("sam", 0, 1.3), -170, -11, 900, 1050), (z("sam"), -170, -11.5, 960, 1050), (a("ask", 0, 1.8), -122, 27, 700, 1120), (K["dur"], -118, 29, 720, 1120)]], reach, cuts=[C1, C2])
 S.lines = 1e9
@@ -38,8 +38,13 @@ def head(im, t):
     L = Lay(); L.text((540, 268), "Now playing in Times Square", IB, 40, STONE); L.text((540, 376), "Auld Lang", GL, 140); L.text((540, 508), "Syne", GL, 140, GOLD); L.put(im, fade(t, NYC + 1.1, a("wes", 0, -.05), .35, .3), 13)
     L = Lay(); L.text((540, 1668), "Animated from a photograph", IB, 26, STONE); L.put(im, .8 * fade(t, TI + .3, TO, .3, .3)); L = Lay(); L.text((540, 1668), "Real satellite picture, coloured", IB, 26, STONE); L.put(im, .8 * fade(t, IN + .5, OUT, .3, .3))
     L = Lay(); L.text((540, 318), "Which midnight", GL, 116); L.text((540, 440), "is yours?", GL, 116, GOLD); L.put(im, fade(t, a("ask", 0, .3), S.END + .1, .35, .35), 13)
+Z48 = np.load(P.D + "/usa48.npz")
+def usa(im, xy, al):                                                                                        # the country before anything else: its neighbours stand back, its own edge is lit
+    if al < .01: return im
+    q = [np.array([xy(*p)[:2] for p in g.tolist()], np.float32) for g in np.split(Z48["p"], np.cumsum(Z48["n"])[:-1])]; q = [np.round(g * 16).astype(np.int32) for g in q]; m, c = np.zeros((H, W), np.uint8), np.zeros((H, W), np.uint8); cv2.fillPoly(m, q, 255, cv2.LINE_AA, 4); cv2.polylines(c, q, True, 255, 3, cv2.LINE_AA, 4)
+    m = cv2.GaussianBlur(m.astype(np.float32) / 255, (0, 0), 1.2)[..., None]; g = cv2.GaussianBlur(c.astype(np.float32) / 255, (0, 0), 9)[..., None]; c = c.astype(np.float32)[..., None] / 255; a = np.asarray(im.convert("RGB"), np.float32); o = a * (m * 1.16 + (1 - m) * .66) + m * np.array([9, 7, 6], np.float32); o = o + g * .9 * np.array(GOLD, np.float32) * (1 - m * .5); o = o * (1 - c * .85) + np.array((255, 226, 172), np.float32) * c * .85; return pil(a * (1 - al) + o * al)
 def world(t):
-    im, xy, R, cy = S.world(t); im = shade(im, max(ss(R, 600, 900), .95), ss(t, C1 - .3, C1 + .2))
+    im, xy, R, cy = S.world(t); im = shade(im, max(ss(R, 600, 900), .95), ss(t, C1 - .3, C1 + .2)); im = usa(im, xy, 1 - ss(t, C1 - .45, C1 - .02))
     for lo, la, p, q, k in ((144.78, 13.45, GUA, C2 - .3, .8), (-78.07, 35.2, PIC, z("pic", d=.5), .8), (-66.3, 18.25, PUE, z("pue", d=.5), .7), (-157.9, 21.3, HAW, a("sam", 0, 1.0), .7), (-170.7, -14.28, SAM, z("sam", d=.5), .9)): im = beacon(im, xy, lo, la, t - p, fade(t, p, q, .25, .5), k) if p < t < q else im
     for n, la, lo, p, q, sd, sub, lf in LAB: label(im, xy, t, n, la, lo, p, q, sd, sub, lf)
     return im
@@ -52,5 +57,5 @@ def frame(t):
     if im is None: im = world(t)
     head(im, t); caps(im, t, S); return finish(im, t, S)
 def cover():
-    S.lit(0); im, xy = E.earth(3., -97, 39, 1040, 13.9, 1180, None); im = shade(im, 1); hook(im, 1, 40); L = Lay(); L.text((540, 1500), "warmsector.com", IB, 40, STONE); L.put(im, 1); return im.convert("RGB")
+    S.lit(0); im, xy = E.earth(3., -96.5, 38.6, 1270, 13.75, 1180, None); im = usa(shade(im, 1), xy, 1); hook(im, 1, 40); L = Lay(); L.text((540, 1500), "warmsector.com", IB, 40, STONE); L.put(im, 1); return im.convert("RGB")
 if __name__ == "__main__": main(S, frame, cover, sys.argv)
