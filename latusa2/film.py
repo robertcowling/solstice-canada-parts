@@ -177,7 +177,7 @@ def world(t):
     q = win(t, P1E, M["rome_end"] + .35, .3, .3); pair(im, cam, q, 54); card(im, 270, "Chicago", "20 January 1985", P["Chicago"]["low"], q, q, COLD); b = q * ez(t, M["rome"] - .05, M["rome"] + .2); card(im, 440, "Rome", "the same day", P["Rome"]["same"], b, q * ez(t, T_R - .1, T_R + .12), WARM)
     # nothing in its way
     q = win(t, M["open"], 1e9, .4, .3) * (t < DIS)
-    if q > .01: date(im, t, q, 236); z = word("when", M["open"]) - .1; title(im, (("Open plains", PAPER),), q * (1 - ez(t, z - .15, z + .05)), y=350, size=116); title(im, (("No wall.", GOLD),), q * ez(t, z, z + .25), y=350, size=124); here(im, cam, "Chicago", q, "l", GOLD, 56, 28, 0); z = word("open", M["open"]) + .2; x, y, v = cam.project(65, -103); k = win(t, z, DIS - .5, .35, .4) * v; text(im, (x, y - 34), "Arctic air", 62, ICE, k, sh=0); text(im, (x, y + 34), "\u221245\u00b0C  \u221249\u00b0F", 48, ICE, k, sh=0); path(im, cam, t, FALL, word("when", M["open"]) - .1, M["open_end"] - .1, q)
+    if q > .01: date(im, t, q, 236); z = word("when", M["open"]) - .1; title(im, (("Open plains", PAPER),), q * (1 - ez(t, z - .15, z + .05)), y=350, size=116); title(im, (("No wall.", GOLD),), q * ez(t, z, z + .25), y=350, size=124); here(im, cam, "Chicago", q, "l", GOLD, 56, 28, 0); z = word("open", M["open"]) + .2; x, y, v = cam.project(65, -103); k = win(t, z, DIS - .5, .35, .4) * v; text(im, (x, y - 34), "Arctic air", 62, ICE, k, sh=0); text(im, (x, y + 34), "down to \u221240\u00b0C, \u221240\u00b0F", 44, ICE, k, sh=0); path(im, cam, t, FALL, word("when", M["open"]) - .1, M["open_end"] - .1, q)
     # the wall, and the way round
     q = win(t, M["guard"] + .1, P2 + .4, .5, .1)
     if q > .01:
