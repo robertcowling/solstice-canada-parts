@@ -251,7 +251,7 @@ def summer(t):
     for i, ch in enumerate(s):                                  # the wind takes the name, last letter first
         q = max(0, g - .05 * (len(s) - 1 - i)); X = x - 24 - ft.getlength(s) + ft.getlength(s[:i]) + ft.getlength(ch) / 2 + 1500 * q ** 2 + 3 * math.sin(t * 30 + i) * ez(t, w0 + .5, wd); text(im, (X, y + 48 - 150 * q * (1 + .4 * math.sin(i * 2.1)) + 24 * math.sin(q * 14 + i)), ch, 44, GOLD, 1 if X < W + 40 else 0, sh=1.)
     title(im, (("The summers", PAPER), ("don't match.", GOLD)), ez(t, CUTS[3] + .1, CUTS[3] + .35), 280, 108)
-    for X, m, v, w_, c_, k in ((270, "July average", "25\u00b0C", "wind 8 km/h", WARM, ez(t, r0 + .1, r0 + .4)), (810, "January average", "17\u00b0C", "wind 20 km/h", COLD, ez(t, w0 + .1, w0 + .4))): text(im, (X, 1218), m, 38, PAPER, k, sh=1.); text(im, (X, 1300), v, 92, c_, k, face="Gloock-Regular", sh=1.); text(im, (X, 1386), w_, 38, PAPER, k, sh=1.)
+    for X, m, v, w_, c_, k in ((270, "July average", "25\u00b0C", "wind 8 km/h", WARM, ez(t, r0 + .1, r0 + .4)), (810, "January average", "17\u00b0C", "wind 21 km/h", COLD, ez(t, w0 + .1, w0 + .4))): text(im, (X, 1218), m, 38, PAPER, k, sh=1.); text(im, (X, 1300), v, 92, c_, k, face="Gloock-Regular", sh=1.); text(im, (X, 1386), w_, 38, PAPER, k, sh=1.)
     return im
 # ---------- Stromboli to Wellington
 def arc(a, b, n=160):
