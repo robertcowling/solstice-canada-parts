@@ -78,16 +78,16 @@ def at_day(i, day):
     """Field i (0 temperature, a day's running mean; 1, 2 wind) at a day of January 1985."""
     a = era()[i]; k = min(max((day - 5) * 8, 0), len(a) - 1.001); n = int(k); return a[n] * (1 - k + n) + a[n + 1] * (k - n)
 def sample(g, la, lo): return cv2.remap(g, ((lo + 150) * 2).astype(f)[None], ((82 - la) * 2).astype(f)[None], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)[0]
-def streams(im, cam, t, box, a, n=420, life=1.5, col=(214, 236, 255), rate=.95, seed=4):
-    """The wind of those days: each streak is carried by the real wind, and shows only in air below freezing."""
-    if a <= .01: return
-    r = np.random.default_rng(seed); ph = r.random(n); X = r.random((n, 9, 2)); u = t / life + ph + 1; g = (u.astype(int)) % 9; age = (u % 1) * life; la = box[2] + (box[3] - box[2]) * X[np.arange(n), g, 0]; lo = box[0] + (box[1] - box[0]) * X[np.arange(n), g, 1]; dt = .05; K = int(life / dt); d = day(t); U, V, T = at_day(1, d), at_day(2, d), at_day(0, d); P_ = [(la, lo)]
-    for _ in range(K): du, dv = sample(U, la, lo), sample(V, la, lo); la = la + dv * .72 * rate * dt; lo = lo + du * .72 * rate * dt / np.cos(np.radians(np.clip(la, -80, 80))); P_.append((la, lo))
-    Y, Xo = np.array([p[0] for p in P_]), np.array([p[1] for p in P_]); tm = sample(T, Y[K // 2], Xo[K // 2]); cold = np.clip((1. - tm) / 5, 0, 1); L = []
-    for i in range(n):
-        if cold[i] < .05: continue
-        e = age[i] / dt; q = np.linspace(max(0, e - 9), e, 9); p = [cam.project(float(np.interp(v, range(K + 1), Y[:, i])), float(np.interp(v, range(K + 1), Xo[:, i])), .004) for v in q]; w = math.sin(math.pi * u[i] % math.pi) ** .7 * cold[i] * a; L.append(([z[:2] for z in p], [w * (j / 8) * z[2] for j, z in enumerate(p)], 2.2 + 1.3 * ph[i], col))
-    strokes(im, L, 4, .9)
+@lru_cache(None)
+def grain():
+    n = np.random.default_rng(8).standard_normal((513, 1601)).astype(f); n = cv2.GaussianBlur(n, (0, 0), 2.2) * 3 + cv2.GaussianBlur(n, (0, 0), 7) * 9; Y, X = np.mgrid[:513, :1601].astype(f); return n / n.std(), X, Y, np.cos(np.radians(82 - Y / 8)).astype(f)
+def mist(t, d):
+    """Frost drawn out along the real wind of that day and carried by it, on an eighth of a degree."""
+    n, X, Y, cs = grain(); U, V = (cv2.resize(at_day(i, d).astype(f), (1601, 513), interpolation=cv2.INTER_LINEAR) for i in (1, 2)); U = U / cs; w = np.sqrt(U * U + V * V) + 1.5; ux, uy = U / w, -V / w; o = 0; life = 1.8
+    for j in (0, 1):
+        u = (t / life + j / 2) % 1; s = (u - .5) * life * 2.6; x, y = X - U * s, Y + V * s
+        o = o + (1 - abs(2 * u - 1)) * sum(math.exp(-(k / 4.) ** 2) * cv2.remap(n, x + ux * k * 3.2, y + uy * k * 3.2, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT) for k in range(-6, 7)) / 7.
+    return np.clip(o / max(o.std(), 1e-6), -2.2, 2.2)
 # ---------- the continent that flips
 @lru_cache(None)
 def outline():
@@ -122,12 +122,15 @@ RUN = (word("when", M["open"]) - 1.9, M["open_end"] + .15); RN2 = (M["round"] + 
 def day(t):
     """The day of January 1985 on the map."""
     if t < M["open"]: return 20.5
-    if t < DIS: return 15.5 + 5. * min(max((t - M["open"] - .3) / (RUN[1] - M["open"] - .3), 0), 1)
+    if t < DIS: return float(np.interp(t, [M["open"] + .3, word("when", M["open"]) - .1, M["open_end"] + .1], [15.2, 18.6, 20.6]))
     return 5.5 + 5.7 * min(max((t - RN2[0]) / (RN2[1] - RN2[0]), 0), 1)
+def cut(t):
+    """Only air colder than this is drawn: the Arctic's own air over America, plain hard frost over Europe."""
+    return -17. if t < DIS or t > P2 + .35 else -5.
 def airy(t):
     """How strongly the air is drawn."""
     a = ez(t, BACK + .5, HOME + .5) * (t < DIS); return a + ez(t, M["guard"] + .35, M["guard"] + 1.1) * (1 - ez(t, P2 + .3, P2 + .4))
-CAM = [(0, 44, -38, 1.86, 1150, 0), (M["hook_end"], 44, -38, 1.76, 1150, 0), (GO + .2, 37, -46, 1.6, 1130, 0), (LAND, 40, 8, .95, 1130, 4), (M["slid_end"] + .1, 41.4, 11, .74, 1130, 8), (HOME, 46, -82, 1.10, 1130, 2), (P1 + .3, 45.5, -84, .92, 1130, 2), (P1 + .4, 44, -40, 1.74, 1210, 0), (M["rome_end"] + .1, 43, -34, 1.62, 1210, 0), (M["open"] + 1.2, 55, -96, 1.10, 1130, 0), (DIS - .001, 50, -93, .84, 1130, 2), (DIS, 45., 11., .72, 1130, 6), (M["guard_end"], 44.6, 10., .57, 1130, 6), (P2 + .3, 44.2, 9.6, .50, 1130, 6), (P2 + .4, 44, -38, 1.90, 1200, 0), (END + .3, 44, -38, 1.80, 1200, 0)]
+CAM = [(0, 44, -38, 1.86, 1150, 0), (M["hook_end"], 44, -38, 1.76, 1150, 0), (GO + .2, 37, -46, 1.6, 1130, 0), (LAND, 40, 8, .95, 1130, 4), (M["slid_end"] + .1, 41.4, 11, .74, 1130, 8), (HOME, 46, -82, 1.10, 1130, 2), (P1 + .3, 45.5, -84, .92, 1130, 2), (P1 + .4, 44, -40, 1.74, 1210, 0), (M["rome_end"] + .1, 43, -34, 1.62, 1210, 0), (M["open"] + 1.2, 53.5, -96, 1.04, 1130, 0), (word("when", M["open"]) - .2, 52, -95, .99, 1130, 0), (DIS - .001, 48, -92, .90, 1120, 2), (DIS, 45., 11., .72, 1130, 6), (M["guard_end"], 44.6, 10., .57, 1130, 6), (P2 + .3, 44.2, 9.6, .50, 1130, 6), (P2 + .4, 44, -38, 1.90, 1200, 0), (END + .3, 44, -38, 1.80, 1200, 0)]
 def hold(keys, t):
     for a, b in zip(keys, keys[1:]):
         if t < b[0]: k = max(0, ez(t, a[0], b[0]) * .82 + (t - a[0]) / (b[0] - a[0]) * .18); return tuple(p + (q - p) * k for p, q in zip(a[1:], b[1:]))
@@ -148,15 +151,16 @@ def degf(v): return f"{round(v * 1.8 + 32)}\u00b0F".replace("-", "\u2212")
 def card(im, y, n, sub, v, a, b, col):
     text(im, (90, y), n, 70, PAPER, a, "l", face="Gloock-Regular", sh=1.); text(im, (92, y + 58), sub, 34, PAPER, a, "l", sh=1.); text(im, (W - 268, y + 10), deg(v), 96, col, b, "r", sh=1.); text(im, (W - 80, y + 16), degf(v), 60, col, b, "r", sh=1.)
 def date(im, t, a, y=250): text(im, (W / 2, y), f"{int(day(t))} January 1985", 60, PAPER, a, sh=1.)
-def globe(t, s, a): cam = G.Cam(*(lambda k: (k[0], k[1], k[2], 42, k[3], k[4]))(hold(CAM, t))); w = airy(t); im = G.earth(t, cam, air=(at_day(0, day(t)), w) if w > .01 else None); a > .01 and continent(im, cam, 0., s, a); return cam, im
+def globe(t, s, a): cam = G.Cam(*(lambda k: (k[0], k[1], k[2], 42, k[3], k[4]))(hold(CAM, t))); w = airy(t); im = G.earth(t, cam, air=(at_day(0, day(t)), w, cut(t), mist(t, day(t))) if w > .01 else None); a > .01 and continent(im, cam, 0., s, a); return cam, im
 HOOK = (("Chicago", GOLD), ("is level", PAPER), ("with Rome.", PAPER))
 def heat(im, cam, t, la, lo, r, a):
     Y, X = np.mgrid[:H, :W].astype(f); x, y, _ = cam.project(la, lo); im += np.exp(-((X - x) / r) ** 2 - ((Y - y) / r) ** 2)[..., None] * A(255, 150, 84) * a * (.24 + .06 * math.sin(t * 3))
 ROUTE = [(50.0, 17.6), (48.3, 17.2), (46.6, 16.6), (45.2, 15.3), (43.7, 13.7), (42.7, 12.9), (42.05, 12.55)]
-def route(im, cam, t, q):
-    """The way the air reached Rome, 6 to 8 January 1985: its path back from the city through the real 10 m winds, smoothed."""
+FALL = [(58, -101), (56, -98.5), (51, -98), (47, -95), (44.4, -91.2), (42.9, -89.)]
+def path(im, cam, t, R_, t0, t1, q):
+    """The way the air came: a path back from the city through the real January 1985 winds, smoothed."""
     from scipy.interpolate import PchipInterpolator
-    u = np.linspace(0, 1, len(ROUTE)); c = [PchipInterpolator(u, [p[k] for p in ROUTE]) for k in (0, 1)]; k = glide(t, word("month", M["round"]) + .35, M["round_end"] - .15)
+    u = np.linspace(0, 1, len(R_)); c = [PchipInterpolator(u, [p[k] for p in R_]) for k in (0, 1)]; k = glide(t, t0, t1)
     if k < .01: return
     P_ = [cam.project(float(c[0](v)), float(c[1](v)), .004)[:2] for v in np.linspace(0, k, 60)]; m = np.zeros((H, W), np.uint8); cv2.polylines(m, [np.round(np.array(P_) * 16).astype(np.int32)], False, 255, 30, cv2.LINE_AA, 4); im *= 1 - cv2.GaussianBlur(m, (0, 0), 16).astype(f)[..., None] / 255 * .75 * q; strokes(im, [(P_, [(.35 + .65 * i / 59) * q for i in range(60)], 15, (232, 244, 255))], 12, 1.); (x0, y0), (x, y) = P_[-6], P_[-1]; d = math.atan2(y - y0, x - x0); strokes(im, [([(x + 50 * math.cos(d + s), y + 50 * math.sin(d + s)), (x, y)], [q], 14, (240, 248, 255)) for s in (2.5, -2.5)], 8, 1.)
 def world(t):
@@ -173,30 +177,41 @@ def world(t):
     q = win(t, P1E, M["rome_end"] + .35, .3, .3); pair(im, cam, q, 54); card(im, 270, "Chicago", "20 January 1985", P["Chicago"]["low"], q, q, COLD); b = q * ez(t, M["rome"] - .05, M["rome"] + .2); card(im, 440, "Rome", "the same day", P["Rome"]["same"], b, q * ez(t, T_R - .1, T_R + .12), WARM)
     # nothing in its way
     q = win(t, M["open"], 1e9, .4, .3) * (t < DIS)
-    if q > .01: streams(im, cam, t, (-135, -72, 38, 74), ez(t, M["open"] + .3, M["open"] + .9) , 520); date(im, t, q, 236); z = word("when", M["open"]) - .1; title(im, (("Open plains", PAPER),), q * (1 - ez(t, z - .15, z + .05)), y=350, size=116); title(im, (("No wall.", GOLD),), q * ez(t, z, z + .25), y=350, size=124); here(im, cam, "Chicago", q, "l", GOLD, 56, 28, 0); z = word("arctic") - .3; x, y, v = cam.project(66, -100); text(im, (x, max(y, 520)), "Arctic", 60, PAPER, win(t, z, z + 1.8, .3, .4) * v, sh=1.)
+    if q > .01: date(im, t, q, 236); z = word("when", M["open"]) - .1; title(im, (("Open plains", PAPER),), q * (1 - ez(t, z - .15, z + .05)), y=350, size=116); title(im, (("No wall.", GOLD),), q * ez(t, z, z + .25), y=350, size=124); here(im, cam, "Chicago", q, "l", GOLD, 56, 28, 0); z = word("open", M["open"]) + .2; x, y, v = cam.project(65, -103); k = win(t, z, DIS - .5, .35, .4) * v; text(im, (x, y - 34), "Arctic air", 62, ICE, k, sh=0); text(im, (x, y + 34), "\u221245\u00b0C  \u221249\u00b0F", 48, ICE, k, sh=0); path(im, cam, t, FALL, word("when", M["open"]) - .1, M["open_end"] - .1, q)
     # the wall, and the way round
     q = win(t, M["guard"] + .1, P2 + .4, .5, .1)
     if q > .01:
         z, e = word("alps") - .25, M["round"] - .05; c = 1 - ez(t, e, e + .3); heat(im, cam, t, 40, 11.2, 330, q * (1 - .8 * ez(t, RN2[0], RN2[1]))); k = ez(t, z, z + .3) * q; ridge = [cam.project(la, lo)[:2] for la, lo in ((43.9, 7.2), (44.8, 6.8), (45.7, 6.9), (46.1, 8.2), (46.6, 9.8), (47.0, 11.5), (47.0, 13.2))]; strokes(im, [(ridge, [.9] * 7, 6, (255, 226, 170))], 9, k * (.9 - .3 * (1 - c)))
-        streams(im, cam, t, (-12, 34, 40, 58), ez(t, M["guard"] + .8, M["guard"] + 1.4), 460, seed=9); x, y, _ = cam.project(47.9, 10.4); text(im, (x, y), "The Alps", 58, PAPER, k, sh=1.); here(im, cam, "Rome", q, "r", GOLD, 56, 28, 14); title(im, (("A warm sea,", WARM), ("and a wall.", PAPER)), q * c, y=280); date(im, t, q * (1 - c), 236); title(im, (("Round the end", PAPER), ("of the Alps", GOLD)), q * (1 - c), y=334, size=100, step=98); route(im, cam, t, q)
+        x, y, _ = cam.project(47.9, 10.4); text(im, (x, y), "The Alps", 58, PAPER, k, sh=1.); here(im, cam, "Rome", q, "r", GOLD, 56, 28, 14); title(im, (("A warm sea,", WARM), ("and a wall.", PAPER)), q * c, y=280); date(im, t, q * (1 - c), 236); title(im, (("Round the end", PAPER), ("of the Alps", GOLD)), q * (1 - c), y=334, size=100, step=98); path(im, cam, t, ROUTE, word("month", M["round"]) + .35, M["round_end"] - .15, q)
     # nine days
     q = ez(t, P2E + .05, P2E + .35); pair(im, cam, q, 54); title(im, (("Nine days apart.", GOLD),), q, y=250, size=122); b = q * ez(t, M["nine"] - .1, M["nine"] + .15); card(im, 400, "Rome", "11 January 1985", P["Rome"]["low"], b, b, COLD); b = q * ez(t, word("chicago", M["nine"]) - .15, word("chicago", M["nine"]) + .1); card(im, 560, "Chicago", "20 January 1985", P["Chicago"]["low"], b, b, COLD); return im
 # ---------- photographs
 @lru_cache(None)
 def photo(n): return cv2.imread(f"{HERE}/data/{n}.jpg")[..., ::-1].astype(f)
-def pic(n, cx, cy, w):
-    """A window w source pixels wide around (cx, cy)."""
-    p = photo(n); k = w / W; b = max(1, k); X = np.float32([[k, 0, cx - k * (W - 1) / 2], [0, k, cy - k * (H - 1) / 2]]); im = cv2.warpAffine(cv2.GaussianBlur(p, (0, 0), .42 * b) if b > 1.15 else p, X, (W, H), flags=cv2.INTER_CUBIC | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REFLECT); g = im.mean(-1, keepdims=True); im = (g * .25 + im * .75 - 24) * A(1.16, 1.12, 1.24) + A(8, 5, 18); Y = np.linspace(0, 1, H, dtype=f)[:, None, None]; return im * (1 - .55 * np.clip((.40 - Y) / .40, 0, 1) - .45 * np.clip((Y - .68) / .32, 0, 1))
+@lru_cache(2)
+def clip(n):
+    c = cv2.VideoCapture(f"{HERE}/data/{n}.mp4"); o = []
+    while True:
+        ok, x = c.read()
+        if not ok: return o
+        o.append(x[..., ::-1])
+def moving(n, u):
+    """The clip at u, 0 to 1 along it: stretched to the length of the shot, with the frames between filled in along the motion (done once by slow.sh)."""
+    F = clip(n); k = min(max(u, 0), 1) * (len(F) - 1); im = F[int(round(k))]
+    if n == "rome":                                           # Omni's flakes are grey specks against the sky: fill them in, the white ones are drawn over it
+        h, w = im.shape[:2]; c = cv2.GaussianBlur(cv2.morphologyEx(im, cv2.MORPH_CLOSE, np.ones((61, 61), np.uint8)), (0, 0), 16); m = np.zeros((h, w), f); m[:int(h * .53), :int(w * .79)] = 1; m[:int(h * .10)] = 1; m = cv2.GaussianBlur(m, (0, 0), 12)[..., None]; im = np.clip(im * (1 - m) + c * m, 0, 255).astype(np.uint8)
+    im = cv2.resize(im, (W, H), interpolation=cv2.INTER_CUBIC).astype(f); im += (im - cv2.GaussianBlur(im, (0, 0), 1.6)) * .5; g = im.mean(-1, keepdims=True); im = (g * .2 + im * .8 - 14) * A(1.14, 1.12, 1.22) + A(8, 5, 18); Y = np.linspace(0, 1, H, dtype=f)[:, None, None]; return im * (1 - .50 * np.clip((.40 - Y) / .40, 0, 1) - .45 * np.clip((Y - .68) / .32, 0, 1))
 @lru_cache(None)
 def flakes(): return np.random.default_rng(12).random((260, 5))
 def snowfall(im, t, a):
     lay = np.zeros((H, W), np.uint8)
     for x, y, z, p, q in flakes(): v = .10 + .16 * z; yy = (y + t * v) % 1.08 * H - 40; xx = x * W + 26 * math.sin(t * (.6 + p) + q * 7); cv2.circle(lay, (int(xx * 16), int(yy * 16)), int((1.6 + 3.6 * z * z) * 16), int(110 + 120 * p), -1, cv2.LINE_AA, 4)
     k = cv2.GaussianBlur(lay, (0, 0), 1.3).astype(f)[..., None] / 255 * a * .8; im *= 1 - k; im += k * A(238, 240, 252)
-def still(t, n, a, T, name, day_, v, sub, note, box):
-    u = (t - a) / 6; im = pic(n, box[0] + box[3] * u, box[1] + box[4] * u, box[2] * (1 - .06 * u)); k = ez(t, a + .1, a + .4); z = ez(t, T - .1, T + .15); text(im, (W / 2, 250), name, 124, PAPER, k, face="Gloock-Regular", sh=1.); text(im, (W / 2, 346), day_, 48, PAPER, k, sh=1.); wa, wb = font("Inter-Bold", 150).getlength(deg(v)), font("Inter-Bold", 100).getlength(degf(v)); x = W / 2 - (wa + 54 + wb) / 2; text(im, (x, 478), deg(v), 150, COLD, z, "l", sh=1.); text(im, (x + wa + 54, 490), degf(v), 100, COLD, z, "l", sh=1.); text(im, (W / 2, 596), sub, 38, PAPER, ez(t, T + .5, T + .8), sh=1.); text(im, (W / 2, 1625), note, 28, PAPER, k * .85, sh=.9); return im
-def chicago(t): return still(t, "chi", P1, T_C, "Chicago", "20 January 1985", P["Chicago"]["low"], "The coldest on record there", "Photo: another Arctic spell, January 2014", (683, 1080, 1150, 30, -20))
-def rome(t): im = still(t, "roma", P2, T_S, "Rome", "11 January 1985", P["Rome"]["low"], "Ciampino airport, records since 1951", "Photo: a later snow, February 2012", (840, 1080, 1210, 60, 0)); snowfall(im, t, .9); return im
+def still(t, n, a, b, T, name, day_, v, sub, note):
+    if not os.path.exists(f"{HERE}/data/{n}.mp4"): return np.zeros((H, W, 3), f)          # the runners do not have the clips: these frames are drawn on the PC (--clips)
+    im = moving(n, (t - a) / (b + .35 - a)); n == "rome" and snowfall(im, t, 1.); k = ez(t, a + .1, a + .4); z = ez(t, T - .1, T + .15); text(im, (W / 2, 250), name, 124, PAPER, k, face="Gloock-Regular", sh=1.); text(im, (W / 2, 346), day_, 48, PAPER, k, sh=1.); wa, wb = font("Inter-Bold", 150).getlength(deg(v)), font("Inter-Bold", 100).getlength(degf(v)); x = W / 2 - (wa + 54 + wb) / 2; text(im, (x, 478), deg(v), 150, COLD, z, "l", sh=1.); text(im, (x + wa + 54, 490), degf(v), 100, COLD, z, "l", sh=1.); text(im, (W / 2, 596), sub, 38, PAPER, ez(t, T + .5, T + .8), sh=1.); text(im, (W / 2, 1625), note, 28, PAPER, k * .85, sh=.9); return im
+def chicago(t): return still(t, "chicago", P1, P1E, T_C, "Chicago", "20 January 1985", P["Chicago"]["low"], "The coldest on record there", "AI animation of a real photo, January 2014")
+def rome(t): return still(t, "rome", P2, P2E, T_S, "Rome", "11 January 1985", P["Rome"]["low"], "Ciampino airport, records since 1951", "AI animation of a real photo, February 2012")
 @lru_cache(1)
 def last(): return world(DIS - .01)
 def scene(t):
@@ -205,8 +220,9 @@ def scene(t):
         if a <= t < b + .35:
             k = ez(t, a, a + .35) * (1 - ez(t, b, b + .35)); return q(t) if k > .995 else world(t) * (1 - k) + q(t) * k
     return world(t)
+SPANS = [(int(a * FPS) - 1, int((b + .35) * FPS) + 2) for a, b in ((P1, P1E), (P2, P2E))]
 def cover():
-    cam = G.Cam(44, -38, 1.98, 42, 1150, 0); im = G.earth(3., cam, air=(at_day(0, 20.5), 1.)); pair(im, cam, 1, 66); title(im, HOOK, 1, 316, 126, 128, 1.); text(im, (850, 1640), "warmsector.com", 31, PAPER, .92, sh=.7); return np.clip(im, 0, 255).astype(np.uint8)
+    cam = G.Cam(44, -38, 1.98, 42, 1150, 0); im = G.earth(3., cam, air=(at_day(0, 20.5), 1., -17., mist(3., 20.5))); pair(im, cam, 1, 66); title(im, HOOK, 1, 316, 126, 128, 1.); text(im, (850, 1640), "warmsector.com", 31, PAPER, .92, sh=.7); return np.clip(im, 0, 255).astype(np.uint8)
 def frame(t):
     im = scene(t); caption(im, t); brand(im); g = np.random.default_rng(int(t * FPS)).normal(0, 1.5, (H // 2, W // 2, 1)).astype(f); im += cv2.resize(g, (W, H), interpolation=cv2.INTER_LINEAR)[..., None]; return np.clip(im, 0, 255).astype(np.uint8)
 if __name__ == "__main__":
@@ -216,9 +232,10 @@ if __name__ == "__main__":
     if sys.argv[1] == "--cover": Image.fromarray(cover()).save(sys.argv[2], quality=94)
     if sys.argv[1] == "--stills":
         o = [cv2.resize(frame(float(t)), (540, 960), interpolation=cv2.INTER_AREA) for t in sys.argv[3:]]; Image.fromarray(np.hstack(o)).save(sys.argv[2], quality=92)
-    if sys.argv[1] == "--part":
+    if sys.argv[1] in ("--part", "--clips"):
         import imageio_ffmpeg
         i, n = int(sys.argv[2]), int(sys.argv[3]); N = round(END * FPS); a, b = N * i // n, N * (i + 1) // n
+        if sys.argv[1] == "--clips": a, b = SPANS[i]
         p = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "14", "-pix_fmt", "yuv420p", sys.argv[4]], stdin=subprocess.PIPE)
         for k in range(a, b): p.stdin.write(frame(k / FPS).tobytes()); print(k, flush=True)
         p.stdin.close(); assert p.wait() == 0

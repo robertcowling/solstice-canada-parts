@@ -20,11 +20,13 @@
  "nine": 44.99,
  "nine_end": 47.35,
  "nobody": 48.3,
- "nobody_end": 50.04,
- "yours": 50.34,
- "yours_end": 51.82,
- "url": 52.12,
- "url_end": 53.2,
- "end": 53.2,
- "duration": 56.2
+ "nobody_end": 48.3,
+ "yours": 48.9,
+ "yours_end": 49.89,
+ "special": 50.2,
+ "special_end": 53.27,
+ "url": 53.6,
+ "url_end": 55.12,
+ "end": 55.12,
+ "duration": 58.12
 }
