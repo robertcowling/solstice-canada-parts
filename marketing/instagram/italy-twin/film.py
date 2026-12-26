@@ -190,7 +190,7 @@ def stink(t, a):
 STOPS = [("milan", "Milan", "Dunedin", word("that's") - .1), ("alps", "Dolomites", "Aoraki", word("new", M["alps"]) - .1), ("etna", "Etna", "Rotorua", word("rotorua") - .12)]
 def walk(t):
     k = []
-    for (m, i, n, tc), z in zip(STOPS, (.255, .30, .265)): p, q = at(i), at(n); la, lo = (p[0] + q[0]) / 2, (p[1] + q[1]) / 2; k += [(M[m] + (.35 if m != "milan" else -.5), la, lo, z), (M[m + "_end"] - .05, la + .08, lo, z - .014)]
+    for (m, i, n, tc), z in zip(STOPS, (.255, .30, .265)): p, q = at(i), at(n); la, lo = (p[0] + q[0]) / 2, (p[1] + q[1]) / 2; k += [(M[m] + {"milan": -.5, "alps": .35, "etna": .85}[m], la, lo, z), (M[m + "_end"] - (.75 if m == "alps" else .05), la + .08, lo, z - .014)]
     la, lo, z = hold(k, t); cam = G.Cam(la, lo, z, 42, 1215, 6); im = earth(t, cam); line(im, cam, shape("it"), IC, .85); continent(im, cam, math.pi, SL); scrim(im, 310, 250, .62)
     for i, (m, a_, b_, tc) in enumerate(STOPS):
         a0 = M[m] - .12; b0 = (M[STOPS[i + 1][0]] if i < 2 else CUTS[2] + .3) - .06; a, b = win(t, a0, b0, .3, .24), win(t, tc, b0, .3, .24)
@@ -249,7 +249,7 @@ def summer(t):
     z = .42 - .02 * ez(t, CUTS[3], CUTS[4]); c, a = half(t, 0, 41.6, 12.9, z, 960, more); _, b = half(t, 1, 41.6, 12.9, z, 960, more); im = split(a, b); scrim(im, 320, 250, .62); scrim(im, 1330, 170, .55)
     x, y, _ = c.project(*IT["Rome"]); pin(im, (x - 270, y), "Rome", "r", COLD, 1); x, y, _ = c.project(*at("Wellington")); x += 270; dot(im, x, y, 11, GOLD, 1); ft = font("Inter-Bold", 44); s = "Wellington"; g = max(0, t - wd)
     for i, ch in enumerate(s):                                  # the wind takes the name, last letter first
-        q = max(0, g - .05 * (len(s) - 1 - i)); X = x - 24 - ft.getlength(s) + ft.getlength(s[:i]) + ft.getlength(ch) / 2 + 1500 * q ** 2 + 3 * math.sin(t * 30 + i) * ez(t, w0 + .5, wd); text(im, (X, y + 48 - 150 * q * (1 + .4 * math.sin(i * 2.1)) + 24 * math.sin(q * 14 + i)), ch, 44, GOLD, 1 if X < W + 40 else 0, sh=1.)
+        q = max(0, g - .05 * (len(s) - 1 - i)); X = x - 24 - ft.getlength(s) + ft.getlength(s[:i]) + ft.getlength(ch) / 2 + 1500 * q ** 2 + 3 * math.sin(t * 30 + i) * ez(t, w0 + .5, wd); text(im, (X, y + 48 - 150 * q * (1 + .4 * math.sin(i * 2.1)) + 24 * (math.sin(q * 14 + i) - math.sin(i))), ch, 44, GOLD, 1 if X < W + 40 else 0, sh=1.)
     title(im, (("The summers", PAPER), ("don't match.", GOLD)), ez(t, CUTS[3] + .1, CUTS[3] + .35), 280, 108)
     for X, m, v, w_, c_, k in ((270, "July average", "25\u00b0C", "wind 8 km/h", WARM, ez(t, r0 + .1, r0 + .4)), (810, "January average", "17\u00b0C", "wind 21 km/h", COLD, ez(t, w0 + .1, w0 + .4))): text(im, (X, 1218), m, 38, PAPER, k, sh=1.); text(im, (X, 1300), v, 92, c_, k, face="Gloock-Regular", sh=1.); text(im, (X, 1386), w_, 38, PAPER, k, sh=1.)
     return im
