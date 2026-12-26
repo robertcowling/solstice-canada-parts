@@ -34,7 +34,7 @@ def glide(keys, s, log=False):
     x, y = np.array([(-4, keys[0][1])] + sorted(keys) + [(DUR + 4, keys[-1][1])], float).T; y = np.log(y) if log else y; w = gaussian_filter1d(PchipInterpolator(x, y)(_g), s * 30, mode="nearest"); return lambda t: float(np.exp(np.interp(t, _g, w)) if log else np.interp(t, _g, w))
 #        time                   lon    lat     R    centre y
 CAM = [(0, -62.5, -22.5, 830, 1085), (DRAIN - .1, -61.5, -22.5, 850, 1085), (a("first", 0, .9), -34.6, -7.5, 3000, 895), (z("first", d=.6), -34.9, -7.9, 2800, 895), (a("rio", 1), -40.5, -14.0, 1650, 1040), (z("rio"), -41.0, -14.5, 1600, 1040),
-       (a("big", 1), -55.5, -25.0, 1010, 1040), (z("big"), -57.0, -25.5, 1030, 1040), (a("wave", 0, 1.0), -43.6, -24.4, 2700, 805), (z("wave", d=.1), -43.7, -24.5, 2850, 805),
+       (a("big", 1), -55.5, -25.0, 1010, 1040), (z("big"), -57.0, -25.5, 1030, 1040), (a("wave", 0, 1.0), -43.2, -24.4, 3150, 1010), (z("wave", d=.1), -43.3, -24.5, 3300, 1010),
        (a("ama", 1), -61.5, -5.5, 1700, 1040), (z("ama"), -62.5, -5.0, 1600, 1040), (a("west", 0, .9), -73.6, 3.2, 2150, 1010), (z("west", d=-.2), -73.9, 3.4, 2250, 1010), (a("four", 0, .8), -69.0, -5.5, 1300, 1040), (z("four", 0), -68.0, -6.5, 1270, 1040),
        (a("four", 1, .8), -55.0, -13.0, 1080, 1060), (z("four"), -56.0, -13.0, 1080, 1060), (a("isl", 0, 1.5), -90.0, -30.0, 1230, 1040), (z("isl"), -90.6, -29.6, 1260, 1040), (a("gal", 1, .1), -86.5, -2.0, 1900, 1040), (z("gal", d=.8), -87.0, -2.2, 1840, 1040), (a("ask", 0, .9), -62.0, -22.5, 830, 1085), (DUR, -61.0, -22.5, 850, 1085)]
 lon_, lat_, rad_, cy_ = (glide([(k[0], k[i]) for k in CAM], .5, i == 3) for i in (1, 2, 3, 4))
@@ -51,7 +51,7 @@ G_ = lambda k: f"midnight ({k + 1:02d}:00 GMT)"
 #          name                    lat     lon     from             to                 side: r l a b, lift, second line, colour
 LAB = [("Fernando de Noronha", -3.85, -32.42, T[1], z("first", d=1.1), "b", 0, G_(1), 1), ("Rio de Janeiro", -22.9, -43.2, a("rio", 1, -.5), z("rio", d=.9), "l", 0, "still 11pm (02:00 GMT)", 2),
        ("Rio de Janeiro", -22.9, -43.2, T[2], z("big", d=.35), "a", 6, G_(2), 2), ("Buenos Aires", -34.6, -58.4, fr(T[2] + .5), z("big", d=.35), "r", 30, "midnight", 2), ("Santiago", -33.45, -70.67, fr(T[2] + 1.0), z("big", d=.35), "l", 10, "midnight", 2),
-       ("Rio de Janeiro", -22.9, -43.2, a("wave", 0, .5), z("wave", d=.45), "a", 4, "seven waves, seven wishes", 2),
+       ("Rio de Janeiro", -22.9, -43.2, a("wave", 0, .5), z("wave", d=.45), "a", 26, "seven waves, seven wishes", 1),
        ("Manaus, Brazil", -3.1, -60.02, fr(T[3] + .15), z("ama", d=.75), "b", 0, G_(3), 3), ("The Amazon rainforest", -8.3, -64.2, a("ama", 1, 0), z("ama", d=.75), "b", 0, "hardly a light", 3),
        ("Bogotá", 4.7, -74.07, T[4], z("west", d=.35), "a", 136, G_(4), 4), ("Quito", -.2, -78.5, a("four", 0, .3), a("four", 1, .35), "l", 0, "midnight", 4), ("Lima", -12.05, -77.04, a("four", 0, .3), a("four", 1, .35), "l", 0, "midnight", 4), ("Rio Branco, Brazil", -9.97, -67.8, fr(a("four", 0, .6)), a("four", 1, .35), "r", 30, G_(4), 4),
        ("Easter Island, Chile", -27.12, -109.36, EASTER, z("isl", d=.6), "b", 24, G_(4), 4), ("Santiago, Chile", -33.45, -70.67, a("isl", 1, -.1), z("isl", d=.6), "b", 0, "already 2am (05:00 GMT)", 2),
@@ -130,7 +130,20 @@ def bloom(im, xy, t):                                                           
         g += dots * 1.5 + cv2.GaussianBlur(dots, (0, 0), 3) * 5
     return screen(im, g) if hit else im
 def screen(im, g): q = np.asarray(im.convert("RGB"), np.float32); m = g.max(-1, keepdims=True) + 1e-3; g = g * (238 * (1 - np.exp(-m / 238)) / m); return Image.fromarray((255 - (255 - q) * (255 - g) / 255).astype(np.uint8)).convert("RGBA")
-INSET = [("island", a("first", 0, 1.15), z("first", d=1.25), -3.85, -32.42, "AI picture, by day"), ("waves", a("wave", 0, .25), z("wave", d=.55), -22.98, -43.2, "AI picture")]    # clip, from, to, where it opens from, honest label
+def waves(im, xy, t):                                                                                       # seven waves roll in to Rio, one at a time, and the shore glitters white
+    al = fade(t, a("wave", 0, .3), z("wave", d=.5), .4, .4)
+    if al <= 0: return im
+    Y, X = cached("yx", lambda: np.mgrid[0:H, 0:W].astype(np.float32)); x, y, _ = xy(-43.2, -22.98); S = rad_(t) / 3300; d = np.hypot((X - x), (Y - y) * 1.06); th = np.arctan2(Y - y, X - x); sea = np.clip(1 - 1.6 * cv2.GaussianBlur(cached("landmask", None), (0, 0), 1.5), 0, 1); g = np.zeros((H, W, 3), np.float32)
+    span = np.exp(-(np.abs(th - 1.45) / 1.02) ** 4); t0 = a("wave", 1, -.15); gap = (z("wave", d=-.35) - t0) / 7
+    for i in range(7):
+        s = t - t0 - i * gap
+        if s < 0: continue
+        u = 1 - math.exp(-s / .55); r_ = (74 + (6 - i) * 47 + 80 * (1 - u)) * S + 3 * np.sin(th * 7 + i * 2 + t * 1.1); e = min(s / .22, 1) * (.85 + .8 * math.exp(-s / .6)); q = d - r_
+        g += (np.array((255, 240, 214), np.float32) * (e * al))[None, None] * ((np.exp(-(q / 3.6) ** 2) + .42 * np.exp(-np.clip(q, 0, None) / 13) * (q > 0) + .16 * np.exp(-(q / 20) ** 2)) * span * sea * (.8 + .2 * np.sin(th * 31 + t * 3 + i)))[..., None]
+    r = np.random.default_rng(77); m = 150; lo, la = -43.2 + r.normal(0, .55, m), -22.86 + np.abs(r.normal(0, .16, m)); P = np.array([xy(p, q)[:2] for p, q in zip(lo, la)]); b = (.15 + .85 * np.sin(t * r.uniform(2, 5, m) + r.uniform(0, 6.28, m)) ** 4) * al; dots = np.zeros((H, W, 3), np.float32)
+    for ox, oy, w in ((0, 0, 1.), (1, 0, .6), (-1, 0, .6), (0, 1, .6), (0, -1, .6)): fire.splat(dots, P[:, 0] + ox, P[:, 1] + oy, b[:, None] * w * np.array((255, 252, 244)))
+    return screen(im, g + dots * 1.4 + cv2.GaussianBlur(dots, (0, 0), 4) * 7)
+INSET = [("island", a("first", 0, 1.15), z("first", d=1.25), -3.85, -32.42, "AI picture, by day")]    # clip, from, to, where it opens from, honest label
 def inset(im, xy, t):                                                                                       # a clip opens out of the place it shows, then folds back
     for n, p, q, la, lo, note in INSET:
         u = ss(t, p, p + .6); al = min(ss(t, p, p + .25), 1 - ss(t, q - .35, q))
@@ -159,7 +172,7 @@ def globe(t):
     im, xy = E.earth(t, lon_(t), lat_(t), rad_(t), sunclock(t), cy_(t), on(t)); sh = []
     for n, t0, la, lo, k, sz, fw in CITY:
         if fw and -1 < t - t0 < 6: x, y, d = xy(lo, la); sh += fire.show(x + fw[0], y + fw[1], t, t0 + .1, fw[2], fw[3], fw[4], .42, .8) if d > .2 else []
-    im = bloom(im, xy, t)
+    im = bloom(waves(im, xy, t), xy, t)
     im = beacon(im, xy, t)
     if sh: im = fire.fireworks(im, sh, (540, cy_(t), rad_(t)))
     y = np.arange(H, dtype=np.float32); s = (np.maximum(np.clip((640 - y) / 420, 0, 1) * .72, np.clip((y - 1430) / 260, 0, 1) * .66) * ss(rad_(t), 760, 1100))[:, None, None]; q = np.asarray(im.convert("RGB"), np.float32); im = Image.fromarray((q * (1 - s) + np.array(E.BG, np.float32) * s).astype(np.uint8)).convert("RGBA")
