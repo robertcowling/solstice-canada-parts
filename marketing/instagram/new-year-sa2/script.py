@@ -3,14 +3,15 @@ import json, os
 HERE = os.path.dirname(os.path.abspath(__file__))
 LINES = [("hook", ["South America gets New Year", "five times."]),
          ("first", ["It starts here, on a tiny Brazilian island,", "far out in the Atlantic."]), ("rio", ["It's already 2027.", "But in Rio, it's still eleven o'clock."]),
-         ("big", ["An hour later, the big one.", "Rio, Buenos Aires and Santiago,", "all at the same moment,", "from one ocean to the other."]),
+         ("big", ["An hour later, the big one.", "Rio, Buenos Aires and Santiago,", "all at the same moment."]),
+         ("wave", ["In Rio, people in white", "jump seven waves,", "with a wish for each one."]),
          ("tip", ["And at the southern tip,", "the sky still isn't properly dark.", "It's midsummer there."]),
-         ("ama", ["Then midnight slips into", "the heart of the Amazon.", "Hundreds of miles of rainforest,", "with hardly a light."]),
-         ("west", ["Next, Bogotá, Quito and Lima.", "And the far west of Brazil."]), ("four", ["That's four midnights", "for Brazil alone."]),
-         ("gal", ["And the very last?", "The Galápagos Islands.", "Four hours after the first."]),
-         ("ask", ["So, which one is yours?", "Send this to someone counting down", "in a different one."]),
+         ("ama", ["Then midnight slips into", "the heart of the Amazon,", "with hardly a light."]),
+         ("west", ["Next, Bogotá.", "Some people run round the block", "with an empty suitcase,", "hoping for a year of travel."]),
+         ("four", ["Then the far west of Brazil.", "That's four midnights", "for Brazil alone."]),
+         ("gal", ["And the very last?", "The Galápagos Islands."]), ("ask", ["So, which one is yours?"]),
          ("print", ["Every sunrise and sunset of your year,", "on one print.", "From Warm Sector."])]
-GAP = dict(hook=1.1, first=.35, rio=.9, big=1.0, tip=.9, ama=.9, west=.35, four=.9, gal=.9, ask=.9, print=0)
+GAP = dict(hook=1.1, first=.35, rio=.9, big=.9, wave=1.0, tip=.9, ama=.9, west=.7, four=.9, gal=1.2, ask=2.6, print=0)
 def marks():
     p = os.path.join(HERE, "voice/marks.json")
     if os.path.exists(p): return json.load(open(p, encoding="utf-8"))
