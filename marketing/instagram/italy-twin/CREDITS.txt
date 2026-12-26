@@ -1,0 +1,13 @@
+Photographs, all from Wikimedia Commons, resized and cropped:
+florence.jpg  "Florence Duomo from Michelangelo hill", Petar Milosevic, CC BY-SA 4.0
+sheep.jpg     "EMC Sheep", Experience Mid Canterbury, CC BY 4.0
+sheep2.jpg    "Sheep in Port Hills, Canterbury, New Zealand 06", Michal Klajban, CC BY-SA 4.0
+alps.jpg      "The Dolomites from Seceda", BobTanGo, CC BY 4.0
+cook.jpg      "Aoraki Mount Cook. NZ", Bernard Spragg, CC0
+etna.jpg      "Etna Volcano Paroxysmal Eruption October 26 2013", gnuckx, CC BY 2.0
+rotorua.jpg   "Whakarewarewa, Rotorua", lumoplank, CC0
+stromboli.jpg "Stromboli village", Francois Chabrerie, CC BY 2.0
+welly.jpg     "Wellington city harbour", Aidan (asgw), CC BY 2.0
+pizza.jpg     "Pizza Spaghetti Bolognese", Anagoria, CC BY 3.0
+pav.jpg       "Pavlova cake - Down under dessert", William Brawley, CC BY 2.0 (salami added)
+Maps: NASA Blue Marble and Black Marble (GIBS), Terrain Tiles (Mapzen / AWS), Natural Earth. Plate boundaries: Bird (2003), PB2002, digitised by H. Ahlenius, ODC-By.

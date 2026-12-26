@@ -1,0 +1,15 @@
+name: italy-twin
+on: {push: {branches: [italy-twin], paths: [go.txt]}}
+permissions: {contents: read}
+jobs:
+  plates:
+    runs-on: ubuntu-latest
+    strategy: {fail-fast: false, matrix: {i: ['00','01','02','03','04','05','06','07','08','09','10','11','12','13','14','15','16','17','18','19']}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q numpy pillow scipy opencv-python-headless imageio-ffmpeg
+      - run: mkdir -p out && python marketing/instagram/italy-twin/film.py --part ${{ matrix.i }} 20 "$PWD/out/part_${{ matrix.i }}.mp4"
+      - uses: actions/upload-artifact@v4
+        with: {name: 'part-${{ matrix.i }}', path: 'out/*', retention-days: 3}
