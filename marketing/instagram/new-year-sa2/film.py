@@ -36,7 +36,7 @@ def glide(keys, s, log=False):
 CAM = [(0, -62.5, -22.5, 830, 1085), (DRAIN - .1, -61.5, -22.5, 850, 1085), (a("first", 0, .9), -34.6, -7.5, 3000, 895), (z("first", d=.6), -34.9, -7.9, 2800, 895), (a("rio", 1), -40.5, -14.0, 1650, 1040), (z("rio"), -41.0, -14.5, 1600, 1040),
        (a("big", 1), -55.5, -25.0, 1010, 1040), (z("big"), -57.0, -25.5, 1030, 1040), (a("wave", 0, 1.0), -43.2, -24.4, 3150, 1010), (z("wave", d=.1), -43.3, -24.5, 3300, 1010),
        (a("ama", 1), -61.5, -5.5, 1700, 1040), (z("ama"), -62.5, -5.0, 1600, 1040), (a("west", 0, .9), -73.6, 3.2, 2150, 1010), (z("west", d=-.2), -73.9, 3.4, 2250, 1010), (a("four", 0, .8), -69.0, -5.5, 1300, 1040), (z("four", 0), -68.0, -6.5, 1270, 1040),
-       (a("four", 1, .8), -55.0, -13.0, 1080, 1060), (z("four"), -56.0, -13.0, 1080, 1060), (a("isl", 0, 1.5), -90.0, -30.0, 1230, 1040), (z("isl"), -90.6, -29.6, 1260, 1040), (a("gal", 1, .1), -86.5, -2.0, 1900, 1040), (z("gal", d=.8), -87.0, -2.2, 1840, 1040), (a("ask", 0, .9), -62.0, -22.5, 830, 1085), (DUR, -61.0, -22.5, 850, 1085)]
+       (a("four", 1, .8), -55.0, -13.0, 1080, 1060), (z("four"), -56.0, -13.0, 1080, 1060), (a("isl", 0, 1.5), -90.0, -30.0, 1230, 725), (z("isl", d=.5), -90.4, -29.8, 1245, 725), (a("gal", 1, .1), -86.5, -2.0, 1900, 745), (z("gal", d=.8), -87.0, -2.2, 1840, 745), (a("ask", 0, .9), -62.0, -22.5, 830, 1085), (DUR, -61.0, -22.5, 850, 1085)]
 lon_, lat_, rad_, cy_ = (glide([(k[0], k[i]) for k in CAM], .5, i == 3) for i in (1, 2, 3, 4))
 class Lay:
     def __init__(s): s.im = Image.new("RGBA", (W, H), (0, 0, 0, 0)); s.d = ImageDraw.Draw(s.im)
@@ -54,8 +54,8 @@ LAB = [("Fernando de Noronha", -3.85, -32.42, T[1], z("first", d=1.1), "b", 0, G
        ("Rio de Janeiro", -22.9, -43.2, a("wave", 0, .5), z("wave", d=.45), "a", 26, "seven waves, seven wishes", 1),
        ("Manaus, Brazil", -3.1, -60.02, fr(T[3] + .15), z("ama", d=.75), "b", 0, G_(3), 3), ("The Amazon rainforest", -8.3, -64.2, a("ama", 1, 0), z("ama", d=.75), "b", 0, "hardly a light", 3),
        ("Bogotá", 4.7, -74.07, T[4], z("west", d=.35), "a", 136, G_(4), 4), ("Quito", -.2, -78.5, a("four", 0, .3), a("four", 1, .35), "l", 0, "midnight", 4), ("Lima", -12.05, -77.04, a("four", 0, .3), a("four", 1, .35), "l", 0, "midnight", 4), ("Rio Branco, Brazil", -9.97, -67.8, fr(a("four", 0, .6)), a("four", 1, .35), "r", 30, G_(4), 4),
-       ("Easter Island, Chile", -27.12, -109.36, EASTER, z("isl", d=.6), "b", 24, G_(4), 4), ("Santiago, Chile", -33.45, -70.67, a("isl", 1, -.1), z("isl", d=.6), "b", 0, "already 2am (05:00 GMT)", 2),
-       ("Galápagos Islands, Ecuador", -.75, -91.1, T[5], z("gal", d=1.3), "b", 70, G_(5), 5)]
+       ("Easter Island, Chile", -27.12, -109.36, EASTER, z("isl", d=.5), "b", 24, G_(4), 4), ("Santiago, Chile", -33.45, -70.67, a("isl", 1, -.1), z("isl", d=.5), "a", 0, "already 2am (05:00 GMT)", 2),
+       ("Galápagos Islands, Ecuador", -.75, -91.1, T[5], z("gal", d=1.3), "b", 30, G_(5), 5)]
 #        the bells and blooms: name, time (a whole frame), lat, lon, zone, size of bloom, fireworks (dx, dy, seed, radius, how many)
 CITY = [("Noronha", T[1], -3.85, -32.42, 1, 0, None), ("Rio", T[2], -22.9, -43.2, 2, 1.0, (140, 70, 9, 88, 5)), ("Buenos Aires", fr(T[2] + .5), -34.6, -58.4, 2, .85, (125, 195, 12, 62, 3)), ("Santiago", fr(T[2] + 1.0), -33.45, -70.67, 2, .85, None),
         ("Manaus", fr(T[3] + .15), -3.1, -60.02, 3, .8, (0, -16, 10, 58, 2)), ("Bogota", T[4], 4.7, -74.07, 4, .9, (-190, 70, 12, 62, 3)), ("Rio Branco", fr(a("four", 0, .6)), -9.97, -67.8, 4, .7, None), ("Easter", EASTER, -27.12, -109.36, 4, 0, None), ("Galapagos", T[5], -.6, -90.9, 5, 0, None)]
@@ -81,7 +81,7 @@ def times(im, xy, t):                                                           
     for i, (la, lo) in enumerate([(.6, -35.2), (-13.5, -46.0), (-4.6, -60.6), (-9.8, -75.6), (-5.0, -88.6)]):
         s = t - a("ask", 0, .35) - i * .22
         if s > 0 and al > 0: x, y, _ = xy(lo, la); L = Lay(); x = min(max(x, 92), W - 92); L.text((x, y), f"{i + 2:02d}:00", IB, 46, light(BAND[i + 1], .62)); L.put(im, al * min(1, s / .2), 10, 2.6)
-NOW = [(0, "Fernando de Noronha", 2, 1), (a("rio", 1, -.35), "Rio de Janeiro", 3, 2), (z("wave", d=.35), "Manaus", 4, 3), (z("ama", d=.2), "Bogotá", 5, 4), (a("four", 0, -.1), "Rio Branco", 5, 4), (a("isl", 0, 1.0), "Easter Island", 5, 4), (z("isl", d=.25), "the Galápagos", 6, 5)]     # whose clock, hours behind GMT, colour
+NOW = [(0, "Fernando de Noronha", 2, 1), (a("rio", 1, -.35), "Rio de Janeiro", 3, 2), (z("wave", d=.35), "Manaus", 4, 3), (z("ama", d=.2), "Bogotá", 5, 4), (a("four", 0, -.1), "Rio Branco", 5, 4), (a("isl", 0, 1.0), "Easter Island", 5, 4), (z("isl", d=.7), "the Galápagos", 6, 5)]     # whose clock, hours behind GMT, colour
 def head(im, t):
     L = Lay(); L.text((540, 214), "warmsector.com", IB, 32, STONE); L.put(im, 1 - ss(t, END - .3, END))
     hook(im, 1 - ss(t, DRAIN - .1, DRAIN + .3))
@@ -143,7 +143,8 @@ def waves(im, xy, t):                                                           
     r = np.random.default_rng(77); m = 150; lo, la = -43.2 + r.normal(0, .55, m), -22.86 + np.abs(r.normal(0, .16, m)); P = np.array([xy(p, q)[:2] for p, q in zip(lo, la)]); b = (.15 + .85 * np.sin(t * r.uniform(2, 5, m) + r.uniform(0, 6.28, m)) ** 4) * al; dots = np.zeros((H, W, 3), np.float32)
     for ox, oy, w in ((0, 0, 1.), (1, 0, .6), (-1, 0, .6), (0, 1, .6), (0, -1, .6)): fire.splat(dots, P[:, 0] + ox, P[:, 1] + oy, b[:, None] * w * np.array((255, 252, 244)))
     return screen(im, g + dots * 1.4 + cv2.GaussianBlur(dots, (0, 0), 4) * 7)
-INSET = [("island", a("first", 0, 1.15), z("first", d=1.25), -3.85, -32.42, "AI picture, by day")]    # clip, from, to, where it opens from, honest label
+INSET = [("island", a("first", 0, 1.15), z("first", d=1.25), -3.85, -32.42, "AI picture, by day"),
+         ("easter", fr(EASTER + .15), a("gal", 0, -.2), -27.12, -109.36, "Real photo, brought to life by AI"), ("galapagos", fr(T[5] + .55), a("ask", 0, -.35), -.6, -90.9, "Real photo, brought to life by AI")]    # clip, from, to, where it opens from, honest label
 def inset(im, xy, t):                                                                                       # a clip opens out of the place it shows, then folds back
     for n, p, q, la, lo, note in INSET:
         u = ss(t, p, p + .6); al = min(ss(t, p, p + .25), 1 - ss(t, q - .35, q))
