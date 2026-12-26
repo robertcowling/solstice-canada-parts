@@ -18,15 +18,15 @@ def morning(t):
     q = a("hook", 1, .15); return pil(P.square(t, (1092, 2085 - 6 * t, .715 + .010 * t + .10 * math.exp(-t / .22)), 1912, 0., 0., 0., q, .75))
 def drop(t):
     y = ease(t, (T1, 880), (MID - 10.2, 900), (MID - 6, 1330), (MID - 3, 1760), (MID - .25, 2262), (MID, 2292), (MID + .12, 2286), (MID + .3, 2292)); u = ss(t, MID - 10, MID - .4); k = ss(t, MID - .3, MID + .9); w = max(t - MID, 0); x = 1188 - 70 * u; cy = y + ease(t, (T1, 0), (MID - 3, -30), (MID, -60), (MID + 6, -110)); zz = ease(t, (T1, .84), (MID - 4, 1.0), (MID - .1, .90), (MID + .8, .745), (T2, .70)) + .035 * math.exp(-w / .28) * (t >= MID)
-    im = P.square(t, (x, cy, zz), y, 1., max(ss(t, MID - .02, MID + .10), .0), k * (.62 + .38 * math.exp(-w / 2.5)), MID - .02 if t >= MID else None, 1.)
+    im = P.square(t, (x, cy, zz), y, 1., max(ss(t, MID - .02, MID + .10), .0), k * (.62 + .38 * math.exp(-w / 2.5)), MID - 1.5 if t >= MID else None, 1.)
     if t >= MID: im = P.rockets(im, [], None); im = im + 235 * math.exp(-w / .16)
     return pil(im)
 def count(im, t):                                                                                           # ten to one, each second a beat
     u = MID - t
     if not 0 < u <= 10: return
     n = math.ceil(u - 1e-6); s = n - u; L = Lay(); k = 1 + .30 * math.exp(-s / .10); L.text((540, 470), str(n), GL, int((250 if n > 3 else 300) * k), GOLD if n > 3 else PAPER); L.put(im, min(s / .05, 1) * (1 - ss(s, .84, 1.)), 16, 2.6)
-def guam(t): g, xy = P.push("guam", t - G1, 1.0, 1.10, 8, .5, .6); g = P.ripple(g, xy(0, .70)[1], t, 3.); return pil(P.rockets(g, fire.show(430, 800, t, G1 - .35, 4, 235, 8, .42) + fire.show(660, 700, t, G1 + 3.0, 12, 220, 6, .45), xy(0, .66)[1]))
-def samoa(t): g, xy = P.push("samoa", t - S1, 1.02, 1.12, 7, .55, .30); return pil(P.rockets(g, fire.show(470, 800, t, S1 - .3, 9, 215, 8, .42), None))
+def guam(t): g, xy = P.push("guam", t - G1, 1.0, 1.10, 8, .5, .6); g = P.ripple(g, xy(0, .70)[1], t, 3.); return pil(P.rockets(g, fire.show(430, 905, t, G1 - .35, 4, 215, 8, .42) + fire.show(660, 860, t, G1 + 3.0, 12, 200, 6, .45), xy(0, .66)[1]))
+def samoa(t): g, xy = P.push("samoa", t - S1, 1.02, 1.12, 7, .55, .30); return pil(P.rockets(g, fire.show(500, 960, t, S1 - .3, 9, 205, 8, .42), None))
 DB = np.load(P.D + "/diomede.npz")["b"]
 def above(t):
     u = (t - IN) / (OUT - IN); p = P.img("diomede.jpg"); h, w = p.shape[:2]; q = .585 + .10 * u; cx, cy = 985 + 40 * u, 1790 + 10 * u; M = np.float32([[q, 0, W / 2 - cx * q], [0, q, 1010 - cy * q]]); im = pil(cv2.warpAffine(p, M, (W, H), flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REFLECT)); xy = lambda lo, la: ((lo - DB[0]) / (DB[2] - DB[0]) * w * q + M[0, 2], (DB[3] - la) / (DB[3] - DB[1]) * h * q + M[1, 2], 1.)
@@ -55,7 +55,20 @@ def world(t):
     im, xy, R, cy = S.world(t); im = shade(im, max(ss(R, 600, 900), .95), ss(t, C1 - .3, C1 + .2))
     for lo, la, p, q, k in ((-74.0, 40.71, H1 + .1, C1, .8), (144.78, 13.45, GUA, C2 - .3, .8), (-78.07, 35.2, PIC, z("pic", d=.5), .8), (-66.3, 18.25, PUE, z("pue", d=.5), .7), (-157.9, 21.3, HAW, a("sam", 0, 1.0), .7), (-170.7, -14.28, SAM, z("sam", d=.5), .9)): im = beacon(im, xy, lo, la, t - p, fade(t, p, q, .25, .5), k) if p < t < q else im
     for n, la, lo, p, q, sd, sub, lf in LAB: label(im, xy, t, n, la, lo, p, q, sd, sub, lf)
-    return im
+    return drops(im, t, xy)
+def neon(im, x, y, s, kind, al, t, sw=0.):
+    """a pickle or a potato in neon tube, hung on a wire"""
+    if al < .01: return im
+    u = np.linspace(0, 2 * np.pi, 120); PK = kind == "pickle"; col = (128, 255, 120) if PK else (255, 190, 104)
+    if PK: px = 34 * np.sign(np.cos(u)) * np.abs(np.cos(u)) ** .8 + 3.2 * np.sin(u * 11); py = 100 * np.sin(u); px = px + 15 * (py / 100) ** 2 - 6; D = [(-10, -52), (12, -30), (-14, -6), (8, 14), (-8, 40), (16, 58), (4, -72)]
+    else: R_ = 1 + .05 * np.cos(2 * u + .5) + .045 * np.sin(3 * u + .4) + .02 * np.sin(5 * u); px = 104 * R_ * np.cos(u); py = 62 * R_ * np.sin(u) + .12 * px; D = [(-40, -14), (-8, 18), (30, -20), (46, 14), (-20, -34)]
+    c, q = math.cos(sw), math.sin(sw); T = lambda P: np.stack([x + s * (P[:, 0] * c - P[:, 1] * q), y + s * (P[:, 0] * q + P[:, 1] * c)], 1); O = np.zeros((H, W), np.uint8); I = np.zeros((H, W), np.uint8); P_ = T(np.stack([px, py], 1)); cv2.fillPoly(I, [np.round(P_).astype(np.int32)], 255); cv2.polylines(O, [np.round(P_ * 16).astype(np.int32)], True, 255, int(7 * s), cv2.LINE_AA, 4)
+    for d in T(np.array(D, float)): cv2.ellipse(O, (int(d[0]), int(d[1])), (int(7 * s), int(3 * s)), 20, 0, 360, 255, -1, cv2.LINE_AA)
+    top = P_[np.argmin(P_[:, 1])]; w = np.zeros((H, W), np.uint8); cv2.line(w, (int(x), 500), (int(top[0]), int(top[1])), 255, 3, cv2.LINE_AA); fl = .94 + .06 * math.sin(t * 23); o = O.astype(np.float32) / 255; sm = cv2.resize(o, (W // 4, H // 4), interpolation=cv2.INTER_AREA); g = cv2.resize(cv2.GaussianBlur(sm, (0, 0), 3) * 1.1 + cv2.GaussianBlur(sm, (0, 0), 14) * 1.6, (W, H)); a_ = np.asarray(im.convert("RGB"), np.float32); wy = np.clip((np.arange(H) - 500) / 160, 0, 1)[:, None].astype(np.float32)
+    k = (I.astype(np.float32) / 255 * .62 * al)[..., None]; a_ = a_ * (1 - k) + np.array(col, np.float32) * .10 * k; C = np.array(col, np.float32); a_ += (w.astype(np.float32) / 255 * .45 * wy * al)[..., None] * C * .8 + g[..., None] * C * .8 * al * fl; o = (o * al)[..., None]; a_ = a_ * (1 - o) + (C * .45 + 255 * .55) * o; return pil(a_)
+def drops(im, t, xy):
+    p0, p1 = a("pic", 0, .9), a("pic", 2, .55); im = neon(im, xy(-78.07, 35.2)[0], xy(-78.07, 35.2)[1] + ease(t, (p0, -600), (p1, -172), (p1 + .12, -180), (p1 + .3, -172)), 1.35, "pickle", fade(t, a("pic", 1, -.1), a("pue", 0, -.05), .3, .3), t, .10 * math.sin(t * 2.2) * (1 - ss(t, p1 - .2, p1 + .5)))
+    p1 = z("wes", 1, -.05); px, py = xy(-116.69, 43.66)[:2]; return neon(im, px, py + ease(t, (IDA - .3, -440), (p1, -120), (p1 + .12, -128), (p1 + .3, -120)), 1.25, "potato", fade(t, IDA, a("wes", 2, .15), .25, .3), t, .08 * math.sin(t * 2.2))
 def night(im): return shade(im, .85, .6)
 SHOT = [(-9, H1, .22, lambda t: shade(morning(t), 1., .35)), (H1, G1, .36, world), (G1, G2, .36, lambda t: night(guam(t))), (G2, T1, .30, world), (T1, T2, .40, lambda t: shade(drop(t), .75, .25)), (T2, IN, .40, world), (IN, A1, .36, above), (A1, A2, .36, across), (A2, OUT, .40, above), (OUT, S1, .36, world), (S1, S2, .40, lambda t: night(samoa(t))), (S2, 1e9, .4, world)]      # start, end, length of the dissolve out
 def picture(t):
