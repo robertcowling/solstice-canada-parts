@@ -114,7 +114,7 @@ def continent(im, cam, th, s, a=1., fill=.16):
     l = lay.astype(f) / 255; m = msk.astype(f)[..., None] / 255; g = cv2.GaussianBlur(l, (0, 0), 10); d = cv2.GaussianBlur(l, (0, 0), 5)
     im *= 1 - np.clip(d * 1.0, 0, .5)[..., None] * a; im *= 1 - m * fill * .5 * a; im += (m * A(255, 190, 100) * fill * (1 + .6 * lift) + g[..., None] * A(255, 168, 78) * 1.25) * a; k = l[..., None] * a; im *= 1 - k; im += k * A(255, 234, 184)
 # ---------- moves
-GO, LAND = word("slide") - .1, word("right", M["slid"]) - .15; BACK = M["ask"] + .1; HOME = M["ask_end"] + .35; END = M["nobody"] + .3
+GO, LAND = word("slide") - .1, word("right", M["slid"]) - .15; BACK = M["ask"] + .1; HOME = M["ask_end"] + .35; END = M["nobody"] + .3; DIS = M["guard"] - .4     # DIS: Chicago dissolves to Rome
 P1, P1E = word("wakes") - .1, M["rome"] - .25; P2, P2E = M["snow"] - .2, M["nine"] - .3; T_C, T_R, T_S = word("minus"), word("ten", M["rome"]), word("minus", M["snow"])
 def glide(t, a, b): x = min(max((t - a) / (b - a), 0), 1); return x * x * (3 - 2 * x) * .6 + ez(x) * .4
 def shift(t): return SL * glide(t, GO, LAND) * (1 - glide(t, BACK, HOME))
@@ -122,12 +122,12 @@ RUN = (word("when", M["open"]) - 1.9, M["open_end"] + .15); RN2 = (M["round"] + 
 def day(t):
     """The day of January 1985 on the map."""
     if t < M["open"]: return 20.5
-    if t < M["guard"] - .1: return 15.5 + 5. * min(max((t - M["open"] - .3) / (RUN[1] - M["open"] - .3), 0), 1)
+    if t < DIS: return 15.5 + 5. * min(max((t - M["open"] - .3) / (RUN[1] - M["open"] - .3), 0), 1)
     return 5.5 + 5.7 * min(max((t - RN2[0]) / (RN2[1] - RN2[0]), 0), 1)
 def airy(t):
     """How strongly the air is drawn."""
-    a = ez(t, BACK + .5, HOME + .5) * (1 - ez(t, M["open_end"] + .1, M["guard"] + .25)); return a + ez(t, M["guard"] + .35, M["guard"] + 1.1) * (1 - ez(t, P2 + .3, P2 + .4))
-CAM = [(0, 44, -38, 1.86, 1150, 0), (M["hook_end"], 44, -38, 1.76, 1150, 0), (GO + .2, 37, -46, 1.6, 1130, 0), (LAND, 40, 8, .95, 1130, 4), (M["slid_end"] + .1, 41.4, 11, .74, 1130, 8), (HOME, 46, -82, 1.10, 1130, 2), (P1 + .3, 45.5, -84, .92, 1130, 2), (P1 + .4, 44, -40, 1.74, 1210, 0), (M["rome_end"] + .1, 43, -34, 1.62, 1210, 0), (M["open"] + 1.2, 55, -96, 1.10, 1130, 0), (M["open_end"] + .1, 50, -93, .84, 1130, 2), (M["guard"] + 1.1, 44.6, 10.5, .62, 1130, 6), (M["guard_end"], 44.6, 10., .57, 1130, 6), (P2 + .3, 44.2, 9.6, .50, 1130, 6), (P2 + .4, 44, -38, 1.90, 1200, 0), (END + .3, 44, -38, 1.80, 1200, 0)]
+    a = ez(t, BACK + .5, HOME + .5) * (t < DIS); return a + ez(t, M["guard"] + .35, M["guard"] + 1.1) * (1 - ez(t, P2 + .3, P2 + .4))
+CAM = [(0, 44, -38, 1.86, 1150, 0), (M["hook_end"], 44, -38, 1.76, 1150, 0), (GO + .2, 37, -46, 1.6, 1130, 0), (LAND, 40, 8, .95, 1130, 4), (M["slid_end"] + .1, 41.4, 11, .74, 1130, 8), (HOME, 46, -82, 1.10, 1130, 2), (P1 + .3, 45.5, -84, .92, 1130, 2), (P1 + .4, 44, -40, 1.74, 1210, 0), (M["rome_end"] + .1, 43, -34, 1.62, 1210, 0), (M["open"] + 1.2, 55, -96, 1.10, 1130, 0), (DIS - .001, 50, -93, .84, 1130, 2), (DIS, 45., 11., .72, 1130, 6), (M["guard_end"], 44.6, 10., .57, 1130, 6), (P2 + .3, 44.2, 9.6, .50, 1130, 6), (P2 + .4, 44, -38, 1.90, 1200, 0), (END + .3, 44, -38, 1.80, 1200, 0)]
 def hold(keys, t):
     for a, b in zip(keys, keys[1:]):
         if t < b[0]: k = max(0, ez(t, a[0], b[0]) * .82 + (t - a[0]) / (b[0] - a[0]) * .18); return tuple(p + (q - p) * k for p, q in zip(a[1:], b[1:]))
@@ -163,22 +163,22 @@ def world(t):
     s = shift(t); fade = ez(t, GO - .1, GO + .3) * (1 - .55 * ez(t, HOME, HOME + .6)) * (1 - ez(t, P1, P1 + .3)); cam, im = globe(t, s, fade); a = airy(t)
     # the hook, the slide
     pair(im, cam, 1 - ez(t, GO - .1, GO + .4)); parallel(im, cam, 41.89, win(t, GO - .2, HOME, .4, .5) * .8, -95, 45)
-    title(im, HOOK, 1 - ez(t, M["hook_end"] + .1, M["hook_end"] + .4), y=260, size=126, step=116); title(im, (("Slide America", GOLD), ("across the Atlantic.", PAPER)), win(t, GO, LAND + .05, .3, .25), y=280, size=106, step=108); title(im, (("Right on top.", GOLD),), win(t, LAND + .05, BACK + .1, .25, .25), y=320, size=126)
+    title(im, HOOK, 1 - ez(t, M["hook_end"] + .1, M["hook_end"] + .4), y=246, size=122, step=126); title(im, (("Slide America", GOLD), ("across the Atlantic.", PAPER)), win(t, GO, LAND + .05, .3, .25), y=280, size=106, step=108); title(im, (("Right on top.", GOLD),), win(t, LAND + .05, BACK + .1, .25, .25), y=320, size=126)
     if GO < t < HOME + .3:
         x, y, v = cam.project(P["Chicago"]["at"][0], P["Chicago"]["at"][1] + s); q = win(t, GO, HOME + .3, .3, .2); r = ez(t, LAND - .1, LAND + .3) * (1 - ez(t, BACK, BACK + .4)); dot(im, x, y, 11, GOLD, q); text(im, (x - 28, y - 26), "Chicago", 50, GOLD, q, "r", sh=1.); here(im, cam, "Rome", r, "l", PAPER, 50, 30, 26)
         if LAND <= t < LAND + 1.2: g = t - LAND; Y, X = np.mgrid[:H, :W].astype(f); im += (np.exp(-((np.hypot(X - x, Y - y) - 40 - 420 * g ** .6) / (24 + 50 * g)) ** 2) * 80 * (1 - ez(g, 0, 1.15)))[..., None] * A(1, .80, .56)
-    title(im, (("So why does", PAPER), ("Chicago freeze?", COLD)), win(t, M["ask"], M["chi"] - .02, .25, .25), y=280, size=118)
+    title(im, (("So why does", PAPER), ("Chicago freeze?", GOLD)), win(t, M["ask"], M["chi"] - .02, .25, .25), y=280, size=118)
     # the day
     q = win(t, M["chi"], P1 + .3, .25); title(im, (("20 January", PAPER), ("1985", PAPER)), q, y=280, size=122); here(im, cam, "Chicago", q, "l", GOLD, 58, 28, 0)
     q = win(t, P1E, M["rome_end"] + .35, .3, .3); pair(im, cam, q, 54); card(im, 270, "Chicago", "20 January 1985", P["Chicago"]["low"], q, q, COLD); b = q * ez(t, M["rome"] - .05, M["rome"] + .2); card(im, 440, "Rome", "the same day", P["Rome"]["same"], b, q * ez(t, T_R - .1, T_R + .12), WARM)
     # nothing in its way
-    q = win(t, M["open"], M["guard"] - .05, .4, .3)
-    if q > .01: streams(im, cam, t, (-135, -72, 38, 74), ez(t, M["open"] + .3, M["open"] + .9) * (1 - ez(t, M["open_end"] + .1, M["guard"])), 520); date(im, t, q, 236); z = word("when", M["open"]) - .1; title(im, (("Open plains", PAPER),), q * (1 - ez(t, z - .15, z + .05)), y=350, size=116); title(im, (("No wall.", COLD),), q * ez(t, z, z + .25), y=350, size=124); here(im, cam, "Chicago", q, "l", GOLD, 56, 28, 0); z = word("arctic") - .3; x, y, v = cam.project(66, -100); text(im, (x, max(y, 520)), "Arctic", 60, PAPER, win(t, z, z + 1.8, .3, .4) * v, sh=1.)
+    q = win(t, M["open"], 1e9, .4, .3) * (t < DIS)
+    if q > .01: streams(im, cam, t, (-135, -72, 38, 74), ez(t, M["open"] + .3, M["open"] + .9) , 520); date(im, t, q, 236); z = word("when", M["open"]) - .1; title(im, (("Open plains", PAPER),), q * (1 - ez(t, z - .15, z + .05)), y=350, size=116); title(im, (("No wall.", GOLD),), q * ez(t, z, z + .25), y=350, size=124); here(im, cam, "Chicago", q, "l", GOLD, 56, 28, 0); z = word("arctic") - .3; x, y, v = cam.project(66, -100); text(im, (x, max(y, 520)), "Arctic", 60, PAPER, win(t, z, z + 1.8, .3, .4) * v, sh=1.)
     # the wall, and the way round
     q = win(t, M["guard"] + .1, P2 + .4, .5, .1)
     if q > .01:
         z, e = word("alps") - .25, M["round"] - .05; c = 1 - ez(t, e, e + .3); heat(im, cam, t, 40, 11.2, 330, q * (1 - .8 * ez(t, RN2[0], RN2[1]))); k = ez(t, z, z + .3) * q; ridge = [cam.project(la, lo)[:2] for la, lo in ((43.9, 7.2), (44.8, 6.8), (45.7, 6.9), (46.1, 8.2), (46.6, 9.8), (47.0, 11.5), (47.0, 13.2))]; strokes(im, [(ridge, [.9] * 7, 6, (255, 226, 170))], 9, k * (.9 - .3 * (1 - c)))
-        streams(im, cam, t, (-12, 34, 40, 58), ez(t, M["guard"] + .8, M["guard"] + 1.4), 460, seed=9); x, y, _ = cam.project(47.9, 10.4); text(im, (x, y), "The Alps", 58, PAPER, k, sh=1.); here(im, cam, "Rome", q, "r", GOLD, 56, 28, 14); title(im, (("A warm sea,", WARM), ("and a wall.", PAPER)), q * c, y=280); date(im, t, q * (1 - c), 236); title(im, (("Round the end", COLD), ("of the Alps", COLD)), q * (1 - c), y=334, size=100, step=98); route(im, cam, t, q)
+        streams(im, cam, t, (-12, 34, 40, 58), ez(t, M["guard"] + .8, M["guard"] + 1.4), 460, seed=9); x, y, _ = cam.project(47.9, 10.4); text(im, (x, y), "The Alps", 58, PAPER, k, sh=1.); here(im, cam, "Rome", q, "r", GOLD, 56, 28, 14); title(im, (("A warm sea,", WARM), ("and a wall.", PAPER)), q * c, y=280); date(im, t, q * (1 - c), 236); title(im, (("Round the end", PAPER), ("of the Alps", GOLD)), q * (1 - c), y=334, size=100, step=98); route(im, cam, t, q)
     # nine days
     q = ez(t, P2E + .05, P2E + .35); pair(im, cam, q, 54); title(im, (("Nine days apart.", GOLD),), q, y=250, size=122); b = q * ez(t, M["nine"] - .1, M["nine"] + .15); card(im, 400, "Rome", "11 January 1985", P["Rome"]["low"], b, b, COLD); b = q * ez(t, word("chicago", M["nine"]) - .15, word("chicago", M["nine"]) + .1); card(im, 560, "Chicago", "20 January 1985", P["Chicago"]["low"], b, b, COLD); return im
 # ---------- photographs
@@ -197,13 +197,16 @@ def still(t, n, a, T, name, day_, v, sub, note, box):
     u = (t - a) / 6; im = pic(n, box[0] + box[3] * u, box[1] + box[4] * u, box[2] * (1 - .06 * u)); k = ez(t, a + .1, a + .4); z = ez(t, T - .1, T + .15); text(im, (W / 2, 250), name, 124, PAPER, k, face="Gloock-Regular", sh=1.); text(im, (W / 2, 346), day_, 48, PAPER, k, sh=1.); wa, wb = font("Inter-Bold", 150).getlength(deg(v)), font("Inter-Bold", 100).getlength(degf(v)); x = W / 2 - (wa + 54 + wb) / 2; text(im, (x, 478), deg(v), 150, COLD, z, "l", sh=1.); text(im, (x + wa + 54, 490), degf(v), 100, COLD, z, "l", sh=1.); text(im, (W / 2, 596), sub, 38, PAPER, ez(t, T + .5, T + .8), sh=1.); text(im, (W / 2, 1625), note, 28, PAPER, k * .85, sh=.9); return im
 def chicago(t): return still(t, "chi", P1, T_C, "Chicago", "20 January 1985", P["Chicago"]["low"], "The coldest on record there", "Photo: another Arctic spell, January 2014", (683, 1080, 1150, 30, -20))
 def rome(t): im = still(t, "roma", P2, T_S, "Rome", "11 January 1985", P["Rome"]["low"], "Ciampino airport, records since 1951", "Photo: a later snow, February 2012", (840, 1080, 1210, 60, 0)); snowfall(im, t, .9); return im
+@lru_cache(1)
+def last(): return world(DIS - .01)
 def scene(t):
+    if DIS <= t < DIS + .55: k = ez(t, DIS, DIS + .55); return last() * (1 - k) + world(t) * k
     for a, b, q in ((P1, P1E, chicago), (P2, P2E, rome)):
         if a <= t < b + .35:
             k = ez(t, a, a + .35) * (1 - ez(t, b, b + .35)); return q(t) if k > .995 else world(t) * (1 - k) + q(t) * k
     return world(t)
 def cover():
-    cam = G.Cam(44, -38, 1.98, 42, 1150, 0); im = G.earth(3., cam, air=(at_day(0, 20.5), 1.)); pair(im, cam, 1, 66); title(im, HOOK, 1, 330, 132, 118, 1.); text(im, (850, 1640), "warmsector.com", 31, PAPER, .92, sh=.7); return np.clip(im, 0, 255).astype(np.uint8)
+    cam = G.Cam(44, -38, 1.98, 42, 1150, 0); im = G.earth(3., cam, air=(at_day(0, 20.5), 1.)); pair(im, cam, 1, 66); title(im, HOOK, 1, 316, 126, 128, 1.); text(im, (850, 1640), "warmsector.com", 31, PAPER, .92, sh=.7); return np.clip(im, 0, 255).astype(np.uint8)
 def frame(t):
     im = scene(t); caption(im, t); brand(im); g = np.random.default_rng(int(t * FPS)).normal(0, 1.5, (H // 2, W // 2, 1)).astype(f); im += cv2.resize(g, (W, H), interpolation=cv2.INTER_LINEAR)[..., None]; return np.clip(im, 0, 255).astype(np.uint8)
 if __name__ == "__main__":
