@@ -38,7 +38,7 @@ def head(im, t):
     L = Lay(); L.text((540, 268), "Now playing in Times Square", IB, 40, STONE); L.text((540, 376), "Auld Lang", GL, 140); L.text((540, 508), "Syne", GL, 140, GOLD); L.put(im, fade(t, NYC + 1.1, a("wes", 0, -.05), .35, .3), 13)
     L = Lay(); L.text((540, 1668), "Animated from a photograph", IB, 26, STONE); L.put(im, .8 * fade(t, TI + .3, TO, .3, .3)); L = Lay(); L.text((540, 1668), "Real satellite picture, coloured", IB, 26, STONE); L.put(im, .8 * fade(t, IN + .5, OUT, .3, .3))
     L = Lay(); L.text((540, 318), "Which midnight", GL, 116); L.text((540, 440), "is yours?", GL, 116, GOLD); L.put(im, fade(t, a("ask", 0, .3), S.END + .1, .35, .35), 13)
-Z48 = np.load(P.D + "/usa48.npz")
+Z48 = dict(np.load(P.D + "/usa48.npz"))                                                                    # read now, not after the pool forks
 def usa(im, xy, al):                                                                                        # the country before anything else: its neighbours stand back, its own edge is lit
     if al < .01: return im
     q = [np.array([xy(*p)[:2] for p in g.tolist()], np.float32) for g in np.split(Z48["p"], np.cumsum(Z48["n"])[:-1])]; q = [np.round(g * 16).astype(np.int32) for g in q]; m, c = np.zeros((H, W), np.uint8), np.zeros((H, W), np.uint8); cv2.fillPoly(m, q, 255, cv2.LINE_AA, 4); cv2.polylines(c, q, True, 255, 3, cv2.LINE_AA, 4)
