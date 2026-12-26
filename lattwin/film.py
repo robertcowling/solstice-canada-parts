@@ -109,7 +109,7 @@ def continent(im, cam, th, s, a=1., fill=.16):
     im *= 1 - np.clip(d * 1.0, 0, .5)[..., None] * a; im *= 1 - m * fill * .5 * a; im += (m * A(255, 190, 100) * fill * (1 + .6 * lift) + g[..., None] * A(255, 168, 78) * 1.25) * a; k = l[..., None] * a; im *= 1 - k; im += k * A(255, 234, 184)
 # ---------- moves
 C1 = M["flip"] - .16; FLIP = word("flip") - .1; OVER = word("equator") + .42; GO, LAND = word("slide") - .12, word("lands", M["flip"]) - .05
-CUTS = [M[k] - .2 for k in ("flip", "same", "lions", "redwood", "ice")] + [word("glacier") - .14, M["why"] - .2, M["close"] - .24]; UPS, UPE = word("upside") - .15, M["hook_end"] - .02; END = M["nobody"] + .3
+CUTS = [M["flip"] - .2, M["same"] - .2, M["surf"] - .22, M["why"] - .2, M["close"] - .24]; UPS, UPE = word("upside") - .15, M["hook_end"] - .02; END = M["nobody"] + .3
 def glide(t, a, b): x = min(max((t - a) / (b - a), 0), 1); return x * x * (3 - 2 * x) * .6 + ez(x) * .4
 def theta(t): return math.pi * glide(t, FLIP, OVER)
 def shift(t): return SL * glide(t, GO, LAND)
@@ -123,7 +123,7 @@ def at(n): la, lo = P[n]["at"]; return -la, lo + SL
 def here(im, cam, n, a, side="l", col=PAPER, size=34, dx=18, dy=0):
     x, y, v = cam.project(*P[n]["at"] if n in P else REAL[n])
     if v and a > .01: dot(im, x, y, 6, col, a); text(im, (x + (dx if side == "l" else -dx), y + dy), n, size, col, a * .95, side, sh=1.)
-REAL = {"Redwoods": (41.21, -124.0), "Los Angeles": (34.05, -118.24), "San Francisco": (37.77, -122.42), "Seattle": (47.61, -122.33), "Portland": (45.52, -122.68), "Denver": (39.74, -104.99), "Mount Rainier": (46.85, -121.76), "San Diego": (32.72, -117.16), "Santa Barbara": (34.42, -119.70), "Albuquerque": (35.08, -106.65), "Phoenix": (33.45, -112.07), "Vancouver": (49.28, -123.12)}
+REAL = {"the redwoods": (41.21, -124.0), "Los Angeles": (34.05, -118.24), "San Francisco": (37.77, -122.42), "Seattle": (47.61, -122.33), "Portland": (45.52, -122.68), "Denver": (39.74, -104.99), "Mount Rainier": (46.85, -121.76), "San Diego": (32.72, -117.16), "Santa Barbara": (34.42, -119.70), "Albuquerque": (35.08, -106.65), "Phoenix": (33.45, -112.07), "Vancouver": (49.28, -123.12)}
 def lands(im, cam, n, where, a, side="l", dy=0):
     if a <= .01: return
     x, y, v = cam.project(*at(n)); Y, X = np.ogrid[:H, :W]; im += (np.exp(-((np.hypot(X - x, Y - y) - 34) / 3.2) ** 2) * 150 * a)[..., None].astype(f) * A(1, .86, .56); dot(im, x, y, 10, GOLD, a); sg = 1 if side == "l" else -1; text(im, (x + sg * 52, y + dy - 24), n, 56, GOLD, a, side, sh=1.); text(im, (x + sg * 52, y + dy + 30), where, 38, PAPER, a, side, sh=1.)
@@ -139,12 +139,9 @@ def rainfall(im, t, a):
     im += cv2.GaussianBlur(lay, (0, 0), .8).astype(f)[..., None] / 255 * A(190, 210, 255) * a * .75
 SUN_N, SUN_S = G.SUN, np.array([.45, -.40, -.45])
 def globe(t, keys, th, s, a=1.): cam = G.Cam(*(lambda k: (k[0], k[1], k[2], 42, k[3], k[4]))(hold(keys, t))); im = G.earth(t, cam); return cam, im, lambda: continent(im, cam, th, s, a)
-CAM = {"flip": [(C1, -4, -80, 2.0, 1130, 0), (OVER, 6, -84, 1.80, 1130, 0), (LAND, 24, -112, 1.28, 1130, 0), (M["flip_end"], 25, -113, 1.20, 1130, 0), (M["la"] + .75, 35.6, -117.6, .46, 1130, 6), (M["la_end"] + .5, 35.6, -117.6, .43, 1130, 6)],
-       "north": [(M["ice"] - .3, 40.4, -122.6, .36, 1130, 6), (M["ice"] + 1.45, 46.2, -121.9, .33, 1130, 6), (word("glacier") + .3, 46.8, -121.7, .24, 1130, 8)],
-       "why": [(M["why"] - .3, 1, -113, 2.16, 985, 0), (END + .4, 1, -104, 2.0, 985, 0)]}
-SOUTH = {"why"}
+CAM = {"flip": [(C1, -4, -80, 2.0, 1130, 0), (OVER, 6, -84, 1.80, 1130, 0), (LAND, 24, -112, 1.28, 1130, 0), (M["flip_end"], 25, -113, 1.20, 1130, 0), (M["la"] + .75, 35.6, -117.6, .46, 1130, 6), (M["la_end"] + .5, 35.6, -117.6, .43, 1130, 6)]}
 def view(t, k, th=0., s=0.):
-    G.SUN = SUN_S if k in SOUTH and k != "why" else np.array([.25, -.25, .02]) if k == "why" else SUN_N; o = globe(t, CAM[k], th, s); G.SUN = SUN_N; return o
+    G.SUN = SUN_N; return globe(t, CAM[k], th, s)
 # ---------- photographs
 @lru_cache(None)
 def photo(n): return cv2.imread(f"{HERE}/data/{n}.jpg")[..., ::-1].astype(f)
@@ -198,58 +195,101 @@ def same(t):
     for i, n in enumerate(("la", "scl")): p = pic(n + "_s", 1150, 1025, z, W, h); im[i * h:(i + 1) * h] = p * (1 - w) + pic(n + "_w", 1150, 1025, z, W, h) * w if w > 0 else p
     scrim(im, 960, 230, .80); scrim(im, 0, 150, .3); k = ez(t, a, a + .3); x = ez(t, word("snowy") - .3, word("snowy")); title(im, (("Same dry summers.", WARM),), k * (1 - x), y=960, size=104); title(im, (("Same snowy mountains.", COLD),), x, y=960, size=88)
     text(im, (W / 2, 846), "Los Angeles", 50, PAPER, k, sh=1.); text(im, (W / 2, 1074), "Santiago", 50, PAPER, k, sh=1.); text(im, (W / 2, 786), "July rain: 2 mm", 34, PAPER, k * (1 - x), sh=1.); text(im, (W / 2, 1130), "January rain: 3 mm", 34, PAPER, k * (1 - x), sh=1.); text(im, (W / 2, 786), "February", 34, PAPER, x, sh=1.); text(im, (W / 2, 1130), "July", 34, PAPER, x, sh=1.); return im
-def lions(t):
-    a = CUTS[2]; h = H // 2; im = np.zeros((H, W, 3), f); z = 1 - .012 * (t - a); w = ez(t, word("valdivia") - .35, word("valdivia") + .3)
-    for i, n in enumerate(("sf", "vald")): p = photo(n); H0, W0 = p.shape[:2]; k = min(W0, H0 * W / h) * .98; im[i * h:(i + 1) * h] = pic(n, W0 / 2, H0 / 2, k * z, W, h) * (1 if i == 0 else .10 + .90 * w)
-    scrim(im, 960, 150, .72); k = ez(t, a, a + .3); text(im, (W / 2, 906), "San Francisco", 60, COLD, k, face="Gloock-Regular", sh=1.); text(im, (W / 2, 1016), "Valdivia, Chile", 60, GOLD, k * w, face="Gloock-Regular", sh=1.); return im
+# ---------- up the coast: every comparison stays pinned to the map
+P["Alerce"] = {"at": [-40.2, -73.5]}
+STOPS = [  # mark, California's place, its photo, Chile's place, its photo, when Chile is named, heading, line under it
+    ("surf", "Santa Barbara", ("surf_ca", 490, 480, 860), "Pichilemu", ("surf_cl", 640, 420, 760), word("pichilemu") - .3, "Same surf coast.", "Pichilemu is Chile's surf capital"),
+    ("bay", "San Francisco", ("fog_sf", 800, 470, 860), "Concepcion", ("conc", 560, 560, 900), word("concep") - .3, "Same mild year.", "56.5\u00b0F and 56.7\u00b0F on average (13.6 and 13.7\u00b0C)"),
+    ("lions", "San Francisco", ("sf", 960, 560, 1250), "Valdivia", ("vald", 1080, 720, 1200), word("valdivia") - .3, "Both have sea lions.", "San Francisco's pier, Valdivia's fish market"),
+    ("redwood", "the redwoods", ("redwood", 985, 1500, 1150), "Alerce", ("alerce", 1030, 1500, 1150), word("chile", M["redwood"]) - .3, "Same family of giants.", "Redwood and alerce. One alerce had 3,622 rings.")]
+SHOW = {"Concepcion": "Concepci\u00f3n", "Alerce": "Alerces", "the redwoods": "Redwoods"}
+def spot(n): return at(n) if n in P else REAL[n]
+def mid(s): a, b = spot(s[1]), spot(s[3]); return (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+def walk_cam(t):
+    k = []
+    for s, z in zip(STOPS, (.25, .25, .27, .27)): a = M[s[0]]; m = mid(s); k += [(a + (.35 if s[0] != "surf" else -.5), m[0], m[1], z), (M[s[0] + "_end"] - .1, m[0] + .10, m[1], z - .012)]
+    k += [(word("seattle") - .1, 46.95, -121.75, .27), (M["ice_end"] + .5, 46.85, -121.7, .235)]; la, lo, z = hold(k, t); return G.Cam(la, lo, z, 42, 1215, 6)
+CX, CY, CW, CHH = (285, 795), 720, 490, 470
+@lru_cache(None)
+def round_mask(w, h, r=26): m = Image.new("L", (w * 4, h * 4), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, w * 4 - 1, h * 4 - 1), r * 4, fill=255); return np.asarray(m.resize((w, h), Image.LANCZOS)).astype(f) / 255
+def card(im, src, cx, cy, w, h, col, tag, a, xy, live=0.):
+    """A photograph held above the map by a fine line to its own dot."""
+    if a <= .01: return
+    cy = cy + 22 * (1 - a); top = int(round(cy - h / 2)); lft = int(round(cx - w / 2)); x, y = xy
+    strokes(im, [([(cx, top + h), (cx, top + h + 26), (x, y - 16)], [a, a], 3, col)], 4, .9)
+    m = round_mask(w, h); sh = np.zeros((H, W), f); sh[top:top + h, lft:lft + w] = m; sh = cv2.GaussianBlur(sh, (0, 0), 20); im *= 1 - sh[..., None] * .55 * a
+    e = round_mask(w + 8, h + 8, 30)[..., None] * a; r = im[top - 4:top + h + 4, lft - 4:lft + w + 4]; r *= 1 - e; r += e * A(*col)
+    p = pic(src[0], src[1], src[2], src[3] * (1 - .035 * live), w, h); g = np.linspace(0, 1, h, dtype=f)[:, None, None]; p = np.clip(p * (1 - .55 * np.clip((g - .74) / .26, 0, 1)), 0, 255); k = m[..., None] * a; r = im[top:top + h, lft:lft + w]; r *= 1 - k; r += k * p
+    text(im, (cx, top + h - 40), tag, 38, col, a, sh=1.)
+def pin(im, xy, name, side, col, a, dy=0):
+    if a <= .01: return
+    x, y = xy; dot(im, x, y, 11, col, a); text(im, (x + (28 if side == "l" else -28), y + dy), name, 46, col, a, side, sh=1.)
+def walk(t):
+    G.SUN = SUN_N; cam = walk_cam(t); im = G.earth(t, cam); continent(im, cam, math.pi, SL); scrim(im, 300, 270, .62)
+    la = win(t, CUTS[2], M["bay"] - .1, .2, .4); x, y, _ = cam.project(*REAL["Los Angeles"]); dot(im, x, y, 7, PAPER, la); text(im, (x + 20, y + 36), "Los Angeles", 34, PAPER, la, "l", sh=1.)
+    for i, (k, us, ps, cl, pc, tc, h1, h2) in enumerate(STOPS):
+        a0 = M[k] - .12; b0 = (M[STOPS[i + 1][0]] if i < 3 else M["ice"]) - .06; a = win(t, a0, b0, .3, .24); b = win(t, tc, b0, .3, .24)
+        if a <= .01: continue
+        (x0, y0, _), (x1, y1, _) = cam.project(*spot(us)), cam.project(*spot(cl)); u = (t - a0) / (b0 - a0)
+        card(im, ps, CX[0], CY, CW, CHH, COLD, "California", a, (x0, y0), u); card(im, pc, CX[1], CY, CW, CHH, GOLD, "Chile", b, (x1, y1), u)
+        if abs(x0 - x1) + abs(y0 - y1) < 30: x0 -= 13; x1 += 13
+        pin(im, (x0, y0), SHOW.get(us, us), "r", COLD, a); pin(im, (x1, y1), SHOW.get(cl, cl), "l", GOLD, b)
+        title(im, ((h1, PAPER),), b, 290, 100); text(im, (W / 2, 392), h2, 38, GOLD, ez(t, tc + .45, tc + .75) * b, sh=1.)
+    q = ez(t, M["ice"] + .5, M["ice"] + .9); x, y, _ = cam.project(*REAL["Seattle"]); pin(im, (x, y), "Seattle", "r", COLD, q); g = word("glacier") - .16; z = ez(t, g, g + .35); x, y, _ = cam.project(*at("San Rafael")); r = win(t, word("short") - .1, g + .1, .3, .2)
+    if r > .01: ring(im, x, y, t, r)
+    u = (t - g) / (M["why"] - g); card(im, ("ice", 1180 - 90 * u, 1900, 1500), W / 2, 740, 1000, 510, GOLD, "Seen from space", z, (x, y), u * 2); pin(im, (x, y), "San Rafael, Chile", "l", GOLD, z)
+    title(im, (("Just short of Seattle...", PAPER),), win(t, M["ice"] + .1, g + .05, .3, .2), 290, 92); title(im, (("A glacier.", PAPER),), z, 280, 124); text(im, (W / 2, 392), "The closest to the equator that reaches the sea", 38, GOLD, ez(t, g + .5, g + .8), sh=1.); return im
 def ring(im, x, y, t, q, r=32):
     Y, X = np.ogrid[:H, :W]; im += (np.exp(-((np.hypot(X - x, Y - y) - r - 8 * math.sin(t * 6)) / 3.6) ** 2) * 150 * q)[..., None].astype(f) * A(1, .86, .56)
-def trees(t):
-    """Two giants side by side, looking slowly up both trunks: California's lit first, Chile's as she names it."""
-    a = CUTS[3]; b = CUTS[4]; u = ez((t - a) / (b - a), -.25, 1.2); w = ez(t, word("chile", a) - .3, word("chile", a) + .3); im = np.zeros((H, W, 3), f)
-    for i, (n, cx, w0) in enumerate((("redwood", 985, 640), ("alerce", 1030, 760))): p = photo(n); wd = w0 * (1 + .03 * u); hh = wd * H / (W // 2); y = p.shape[0] - hh / 2 - (p.shape[0] - hh) * u; im[:, i * W // 2:(i + 1) * W // 2] = pic(n, cx, y, wd, W // 2, H) * (1 if i == 0 else .08 + .92 * w)
-    im *= 1 - np.exp(-((np.arange(W, dtype=f) - W / 2) / 5) ** 2)[None, :, None] * .9; scrim(im, 320, 260, .66); scrim(im, 1300, 170, .62); scrim(im, 1500, 120, .45); k = ez(t, a, a + .3); g, y = word("chile", a) - .1, word("three", a) - .15
-    for x, n, c, q in ((270, ("Redwood", "California"), COLD, k), (810, ("Alerce", "Chile"), GOLD, k * w)): text(im, (x, 1270), n[0], 76, c, q, face="Gloock-Regular", sh=1.); text(im, (x, 1338), n[1], 38, PAPER, q, sh=1.)
-    title(im, (("California's", COLD), ("redwoods?", PAPER)), k * (1 - ez(t, g - .1, g + .1)), 280, 116, 114); title(im, (("Chile has", GOLD), ("giants too.", PAPER)), win(t, g, y + .1, .25, .2), 280, 116, 114); text(im, (W / 2, 484), "From the same family of trees", 42, PAPER, win(t, g + .5, y + .1, .3, .2), sh=1.); title(im, (("3,622 years", GOLD),), ez(t, y, y + .3), 300, 140); text(im, (W / 2, 416), "Tree rings counted in one alerce", 40, PAPER, ez(t, y + .15, y + .45), sh=1.); return im
-def north(t):
-    """Up the coast, from the redwoods to Seattle, in one move."""
-    cam, im, draw = view(t, "north", math.pi, SL); draw(); scrim(im, 330, 250, .55); d = CUTS[4]; q = ez(t, d, d + .3); here(im, cam, "Redwoods", q, "l", PAPER, 40, 22, 0); here(im, cam, "San Francisco", q, "r", COLD, 42, 22, 0); q = ez(t, d + .5, d + .8); here(im, cam, "Seattle", q, "r", COLD, 54, 26, 0); k = word("short") - .1; x, y, v = cam.project(*at("San Rafael")); z = ez(t, k - .1, k + .2)
-    if z > .01 and v: ring(im, x, y, t, z); dot(im, x, y, 11, GOLD, z)
-    title(im, (("Just short of Seattle...", PAPER),), ez(t, d + .15, d + .4), 300, 92); return im
-def glacier(t):
-    a = CUTS[5]; b = CUTS[6] + .36; u = (t - a) / (b - a); e = u * u * (3 - 2 * u) * .5 + u * .5; im = pic("ice", 1330 - 330 * e, 1960 - 60 * e, 1180 + 560 * e); scrim(im, 330, 260, .62); scrim(im, 1500, 130, .4); k = ez(t, a, a + .25); q = word("running"); title(im, (("A glacier.", PAPER),), k * (1 - ez(t, q - .2, q)), 300, 140); title(im, (("The closest to the equator", PAPER), ("that reaches the sea.", COLD)), ez(t, q - .1, q + .2), 270, 82, 92); text(im, (W / 2, 446 if t > q - .1 else 420), "San Rafael, Chile. Seen from space.", 36, PAPER, k, sh=1.); text(im, (W / 2, 496), "Fed by Southern Ocean storms, falling as snow.", 36, COLD, ez(t, q + .1, q + .4), sh=1.); return im
-HI = ((36., -141., -1), (-29., -91., 1))
-def highs(im, cam, t, a, back=0.):
-    if a <= .01: return
-    L = []
-    for la0, lo0, sg in HI:
-        la0 += sg * back; x, y, _ = cam.project(la0, lo0); Y, X = np.mgrid[:H, :W].astype(f); im += np.exp(-((X - x) / 150) ** 2 - ((Y - y) / 135) ** 2)[..., None] * A(255, 150, 70) * .34 * a
-        for g in gusts()[:95]:
-            r = 4 + 13 * g[0] ** .7; ph = g[1] * 2 * math.pi + sg * t * (1.15 - .035 * r); q = np.linspace(-.85, 0, 14) * sg + ph; P_ = [cam.project(la0 + r * .86 * math.sin(v), lo0 + r * math.cos(v) / math.cos(math.radians(la0)), .006) for v in q]; L.append(([p[:2] for p in P_], [k * p[2] * .8 * (.5 + .5 * g[2]) for k, p in zip(np.linspace(0, 1, 14), P_)], 2.2 + g[4], (255, 196, 132)))
-    strokes(im, L, 5, a)
-def storms(im, cam, t, tracks, a, spread=7., n=60, speed=.26):
+# ---------- why: the same weather, drawn on both coasts at once. Chile is mirrored, so one drawing fits both halves exactly
+WL, WO, WZ = 37.5, -125.0, .70
+def half(t, south):
+    c = G.Cam(-WL if south else WL, WO - SL if south else WO, WZ, 42, H - 1060 if south else 1060, 0); G.SUN = SUN_S if south else SUN_N; im = G.earth(t, c); G.SUN = SUN_N; lay = np.zeros((H, W), np.uint8)
+    for p in coast()[1 if south else 0]:
+        x, y, v = projv(c, p[:, 0], p[:, 1], np.zeros(len(p))); v &= np.abs(x) + np.abs(y) < 9000; k = np.round(np.stack([x, y], 1) * 16).astype(np.int32)
+        for i in np.flatnonzero(v[:-1] & v[1:]): cv2.line(lay, tuple(map(int, k[i])), tuple(map(int, k[i + 1])), 255, 3, cv2.LINE_AA, 4)
+    l = lay.astype(f) / 255; g = cv2.GaussianBlur(l, (0, 0), 9); im += g[..., None] * A(255, 168, 78) * 1.1; im = im * (1 - l[..., None]) + l[..., None] * A(255, 234, 184); sn = ez(t, word("mountains", M["snow"]) - .1, word("snow", M["snow"]) + .3)
+    if sn > 0: im = snow(im, c, south, sn)
+    return c, im[::-1] if south else im
+@lru_cache(None)
+def height():
+    z = np.load(f"{HERE}/data/high.npz"); return {k: z[k].astype(f) for k in z.files}
+def snow(im, c, south, a):
+    X, Y = np.meshgrid((np.arange(W) + .5 - W / 2) / c.f, (c.cy - np.arange(H) - .5) / c.f); _, p, _, _, _, _ = G.sphere(c, X, Y, 1.); la, lo = G.ll(p); k = "south" if south else "north"; x0, y1, q = height()[k + "_box"]; h = cv2.remap(height()[k], ((lo - x0) * q - .5).astype(f), ((y1 - la) * q - .5).astype(f), cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+    line = 3600 - 1900 * a + 320 * np.clip(33 - np.abs(la), 0, 20) - 40 * np.clip(np.abs(la) - 36, 0, 20); m = G.S(h, line, line + 700).astype(f)[..., None] * a; g = cv2.GaussianBlur(m, (0, 0), 9)[..., None]; return im * (1 - m * .9) + A(238, 244, 255) * m * .9 + g * A(120, 160, 255) * .30
+def flow(cam, t, pts, spread, n, speed, col, i0=0, w=2.4, cross=1.):
     from scipy.interpolate import PchipInterpolator
-    if a <= .01: return
-    L = []
-    for i, c in enumerate(tracks):
-        C = [PchipInterpolator(np.linspace(0, 1, len(c)), [p[k] for p in c]) for k in (0, 1)]
-        for g in gusts()[i * n:(i + 1) * n]:
-            u = (g[1] + t * speed * (.7 + .6 * g[2])) % 1; q = np.linspace(max(0, u - .16), u, 14); w = (g[0] - .5) * 2 * spread; P_ = [cam.project(float(C[0](v)) + w, float(C[1](v)), .006) for v in q]; L.append(([p[:2] for p in P_], [(v - u + .16) / .16 * math.sin(math.pi * u) ** .5 * p[2] * .95 * (.5 + .5 * g[2]) for v, p in zip(q, P_)], 2.3 + 1.4 * g[4], (170, 206, 255)))
-    strokes(im, L, 5, a)
+    C = [PchipInterpolator(np.linspace(0, 1, len(pts)), [p[k] for p in pts]) for k in (0, 1)]; L = []
+    for g in gusts()[i0:i0 + n]:
+        u = (g[1] + t * speed * (.7 + .6 * g[2])) % 1; o = (g[0] - .5) * 2 * spread; q = np.linspace(max(0, u - .2), u, 16); P_ = [cam.project(float(C[0](v)) + o * (1 - cross), float(C[1](v)) + o * cross, .004) for v in q]; L.append(([p[:2] for p in P_], [(v - u + .2) / .2 * math.sin(math.pi * u) ** .5 * p[2] * (.55 + .45 * g[2]) for v, p in zip(q, P_)], w + 1.4 * g[4], col))
+    return L
 def why(t):
-    """Summer: a high off each coast. Winter: both back away towards the equator and the storms come ashore."""
-    cam, im, draw = view(t, "why"); a = CUTS[6]; h = word("high", M["why"]) - .5; n = M["winter"] - .1; v = ez(t, n + .3, n + 2.0); k = ez(t, h, h + .6) * (1 - .9 * v); highs(im, cam, t, k, 9 * v); storms(im, cam, t, ([(37, -182), (39, -162), (37, -142), (33.5, -119)], [(-34, -140), (-40, -118), (-39, -96), (-33.5, -72)]), ez(t, n + .7, n + 1.7), 6.5, 85, .36)
-    for la0, lo0, sg in HI: x, y, _v = cam.project(la0 + sg * 9 * v, lo0); text(im, (min(max(x, 190), 760), y), "High pressure", 42, PAPER, k * (1 - v), sh=1.)
-    q = ez(t, n + 1.6, n + 2.0)
-    for la0, lo0 in ((29, -150), (-28, -112)): x, y, _v = cam.project(la0, lo0); text(im, (min(max(x, 190), 800), y), "Storms", 42, COLD, q, sh=1.)
-    here(im, cam, "Los Angeles", ez(t, a + .1, a + .4), "l", COLD, 42, 20, 0); here(im, cam, "Santiago", ez(t, a + .1, a + .4), "l", GOLD, 42, 20, 0)
-    title(im, (("So why twins?", PAPER),), win(t, a + .1, h + .1), 300, 124); title(im, (("In summer, high pressure", WARM), ("blocks the rain.", PAPER)), win(t, h + .05, n + .05, .25, .2), 270, 84, 98); title(im, (("In winter,", COLD), ("storms roll in.", PAPER)), ez(t, n, n + .3), 270, 100, 104); text(im, (W / 2, 452), "On both coasts, each in its own season", 36, PAPER, ez(t, h + .3, h + .6), sh=1.); return im
+    c, a = half(t, 0); _, b = half(t, 1); ov = np.zeros((H, W, 3), f); s0, s1, n0, sn = M["cold"] - .1, M["summer"] - .1, M["winter"] - .1, M["snow"] - .1
+    k = ez(t, s0, s0 + .6) * (1 - .55 * ez(t, s1, s1 + .6)) * (1 - ez(t, n0, n0 + .6)); track = [(47, -127.2), (42, -127), (37.5, -125.6), (33.5, -122.6), (29, -119), (24, -115.5)]
+    if k > .01:
+        cur = np.zeros((H, W), f)
+        for la, lo in [(47 - 1.0 * i, np.interp(-(47 - 1.0 * i), [-47, -42, -37.5, -33.5, -29, -24], [-127.2, -127, -125.6, -122.6, -119, -115.5])) for i in range(24)]: x, y, _ = c.project(la, lo); cv2.circle(cur, (int(x), int(y)), 40, 1., -1, cv2.LINE_AA)
+        ov += cv2.GaussianBlur(cur, (0, 0), 24)[..., None] * A(20, 90, 190) * .62 * k; strokes(ov, flow(c, t, track, 1.3, 90, .20, (150, 214, 255), 0, 3.0), 5, k)
+    v = ez(t, n0 + .2, n0 + 1.9); k = ez(t, s1, s1 + .7) * (1 - .95 * v)
+    if k > .01:
+        la0, lo0 = 36 - 9 * v, -130.6; L = []; x, y, _ = c.project(la0, lo0); Y, X = np.mgrid[:H, :W].astype(f); ov += np.exp(-((X - x) / 170) ** 2 - ((Y - y) / 190) ** 2)[..., None] * A(255, 146, 66) * .55 * k
+        for g in gusts()[:120]:
+            r = 1.2 + 5.6 * g[0] ** .7; q = -(np.linspace(-.9, 0, 16) + g[1] * 2 * math.pi + t * (1.25 - .07 * r)); P_ = [c.project(la0 + r * math.sin(z), lo0 + r * math.cos(z) / math.cos(math.radians(la0)), .004) for z in q]; L.append(([p[:2] for p in P_], [e * p[2] * (.5 + .5 * g[2]) for e, p in zip(np.linspace(0, 1, 16), P_)], 2.8 + g[4], (255, 204, 140)))
+        strokes(ov, L, 5, k)
+    k = ez(t, n0 + .7, n0 + 1.6)
+    if k > .01: strokes(ov, flow(c, t, [(43, -146), (45, -136), (42, -128), (37.5, -119)], 6, 160, .42, (190, 214, 255), 0, 3.0, 0.), 6, k * (1 - .45 * ez(t, sn + 1.2, sn + 2.2)))
+    im = np.empty_like(a); im[:, :W // 2] = a[:, 270:810] + ov[:, 270:810] * (1 - a[:, 270:810] / 330).clip(.2, 1); im[:, W // 2:] = b[:, 270:810] + ov[:, 270:810] * (1 - b[:, 270:810] / 330).clip(.2, 1)
+    im *= 1 - np.exp(-((np.arange(W, dtype=f) - W / 2) / 5) ** 2)[None, :, None] * .9; scrim(im, 310, 260, .66); scrim(im, 1330, 130, .45); a0 = CUTS[3]
+    for n, la, lo, col, dx, m1, m2 in (("Los Angeles", 34.05, -118.24, COLD, -270, "July", "January"), ("Santiago", *at("Santiago"), GOLD, 270, "January", "July")):
+        x, y, _ = c.project(la, lo); x += dx; dot(im, x, y, 9, col, 1); text(im, (x - 20, y + 40), n, 36, col, 1, "r", sh=1.); e = 270 if dx < 0 else 810; text(im, (e, 1290), "California" if dx < 0 else "Chile", 62, col, 1, face="Gloock-Regular", sh=1.); text(im, (e, 1364), m1, 42, PAPER, win(t, s1 + .2, n0 + .15, .3, .2), sh=1.); text(im, (e, 1364), m2, 42, PAPER, ez(t, n0 + .2, n0 + .5), sh=1.)
+    title(im, (("So why?", PAPER),), win(t, a0 + .1, s0 + .1, .2, .2), 300, 140); title(im, (("The same", PAPER), ("cold current.", COLD)), win(t, s0 + .1, s1 + .1, .25, .2), 270, 108, 112); title(im, (("Summer:", WARM), ("rain blocked.", PAPER)), win(t, s1 + .1, n0 + .1, .25, .2), 270, 108, 112); text(im, (W / 2, 488), "High pressure parks offshore", 40, PAPER, win(t, word("high", s1) - .1, n0 + .1, .3, .2), sh=1.)
+    title(im, (("Winter:", COLD), ("storms roll in.", PAPER)), win(t, n0 + .1, sn + .1, .25, .2), 270, 108, 112); title(im, (("And snow", PAPER), ("on the mountains.", COLD)), ez(t, sn + .1, sn + .35), 270, 104, 112); return im
 def close(t):
     """Back to the two coasts of the opening, matched. On the last words Chile turns the right way up again."""
-    a = CUTS[7]; g = word("just", M["close"]) - .12; im = twins(t, 0., g, M["close_end"] + .05, .436 - .012 * ez(t, a, END)); L = (("ocean", "Same ocean.", COLD), ("mountains", "Same mountains.", GOLD), ("weather", "Same weather.", PAPER)); o = 1 - ez(t, g - .05, g + .15)
+    a = CUTS[4]; g = word("just", M["close"]) - .12; im = twins(t, 0., g, M["close_end"] + .05, .436 - .012 * ez(t, a, END)); L = (("ocean", "Same ocean.", COLD), ("mountains", "Same mountains.", GOLD), ("weather", "Same weather.", PAPER)); o = 1 - ez(t, g - .05, g + .15)
     for i, (w, s_, c) in enumerate(L): q = word(w, M["close"]) - .38; text(im, (W / 2, 262 + 112 * i), s_, 100, c, ez(t, q, q + .25) * o, face="Gloock-Regular", sh=1.)
     title(im, (("Just", PAPER), ("upside down.", GOLD)), ez(t, g + .05, g + .3), 286, 128, 126); return im
-SCENES = [twins, flip, same, lions, trees, north, glacier, why, close]
+SCENES = [twins, flip, same, walk, why, close]
 def scene(t):
     i = sum(t >= c for c in CUTS); b = .16
     if i and t < CUTS[i - 1] + b: k = ez(t, CUTS[i - 1], CUTS[i - 1] + b); return SCENES[i - 1](t) * (1 - k) + SCENES[i](t) * k

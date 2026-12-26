@@ -4,3 +4,7 @@ ice.jpg, la_s.jpg, la_w.jpg, scl_s.jpg, scl_w.jpg: contain modified Copernicus S
 CC BY 2.0: https://creativecommons.org/licenses/by/2.0/
 redwood.jpg: "California redwood trees giant tree looking straight up" by Tomwsulcer, https://commons.wikimedia.org/wiki/File:California_redwood_trees_giant_tree_looking_straight_up.JPG, CC0. Resized, cropped, brightened.
 alerce.jpg: "Fitzroya cupressoides" by Silvio Rossi, https://commons.wikimedia.org/wiki/File:Fitzroya_cupressoides_(da_Silvio_Rossi).jpg, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Resized, cropped, colour adjusted.
+surf_ca.jpg: "Rocks and Waves", Santa Barbara County, Damian Gadal, CC BY 2.0, Wikimedia Commons (cropped)
+surf_cl.jpg: Surfer at Punta de Lobos, Pichilemu, SERNATUR / Gobierno de Chile, CC BY 3.0 CL, Wikimedia Commons
+fog_sf.jpg: "Above Golden Gate Bridge", Unsplash, CC0, Wikimedia Commons
+conc.jpg: "Concepción 04", Cristian Quinzacara, CC BY 2.0, Wikimedia Commons
