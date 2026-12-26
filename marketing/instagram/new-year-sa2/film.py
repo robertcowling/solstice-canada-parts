@@ -54,7 +54,7 @@ LAB = [("Fernando de Noronha", -3.85, -32.42, T[1], z("first", d=1.1), "b", 0, G
        ("Rio de Janeiro", -22.9, -43.2, a("wave", 0, .5), z("wave", d=.45), "a", 4, "seven waves, seven wishes", 2),
        ("Manaus, Brazil", -3.1, -60.02, fr(T[3] + .15), z("ama", d=.75), "b", 0, G_(3), 3), ("The Amazon rainforest", -8.3, -64.2, a("ama", 1, 0), z("ama", d=.75), "b", 0, "hardly a light", 3),
        ("Bogotá", 4.7, -74.07, T[4], z("west", d=.35), "a", 136, G_(4), 4), ("Quito", -.2, -78.5, a("four", 0, .3), a("four", 1, .35), "l", 0, "midnight", 4), ("Lima", -12.05, -77.04, a("four", 0, .3), a("four", 1, .35), "l", 0, "midnight", 4), ("Rio Branco, Brazil", -9.97, -67.8, fr(a("four", 0, .6)), a("four", 1, .35), "r", 30, G_(4), 4),
-       ("Easter Island, Chile", -27.12, -109.36, EASTER, z("isl", d=.6), "b", 24, G_(4), 4), ("Santiago, Chile", -33.45, -70.67, a("isl", 1, -.1), z("isl", d=.6), "b", 0, "already 02:00", 2),
+       ("Easter Island, Chile", -27.12, -109.36, EASTER, z("isl", d=.6), "b", 24, G_(4), 4), ("Santiago, Chile", -33.45, -70.67, a("isl", 1, -.1), z("isl", d=.6), "b", 0, "already 2am (05:00 GMT)", 2),
        ("Galápagos Islands, Ecuador", -.75, -91.1, T[5], z("gal", d=1.3), "b", 70, G_(5), 5)]
 #        the bells and blooms: name, time (a whole frame), lat, lon, zone, size of bloom, fireworks (dx, dy, seed, radius, how many)
 CITY = [("Noronha", T[1], -3.85, -32.42, 1, 0, None), ("Rio", T[2], -22.9, -43.2, 2, 1.0, (140, 70, 9, 88, 5)), ("Buenos Aires", fr(T[2] + .5), -34.6, -58.4, 2, .85, (125, 195, 12, 62, 3)), ("Santiago", fr(T[2] + 1.0), -33.45, -70.67, 2, .85, None),
@@ -136,7 +136,7 @@ def inset(im, xy, t):                                                           
         u = ss(t, p, p + .6); al = min(ss(t, p, p + .25), 1 - ss(t, q - .35, q))
         if al < .004: continue
         k = min(max((t - p) / (q - p), 0), 1) * 95; i = int(k); g = [cached((n, j), lambda j=j: cv2.imread(f"{HERE}/data/inset/{n}_{j:02d}.jpg")[..., ::-1].astype(np.float32)) for j in (i, min(i + 1, 95))]; [_drop((n, j)) for j in range(max(i - 6, 0), i)]
-        v = Image.fromarray((g[0] * (1 - (k - i)) + g[1] * (k - i)).astype(np.uint8)).convert("RGBA"); d = ImageDraw.Draw(v); d.text((26, 512), note, font=F(IR, 25), fill=(255, 250, 240, 255), anchor="ls", stroke_width=2, stroke_fill=(20, 14, 26, 130))
+        v = Image.fromarray((g[0] * (1 - (k - i)) + g[1] * (k - i)).astype(np.uint8)).convert("RGBA"); d = ImageDraw.Draw(v); d.text((28, 512), note, font=F(IB, 31), fill=(255, 250, 240, 255), anchor="ls", stroke_width=2, stroke_fill=(20, 14, 26, 130))
         m = cached("im", lambda: _round(960, 540, 30)); v.putalpha(m); b = cached("ib", lambda: Image.composite(Image.new("RGBA", (960, 540), PAPER + (255,)), Image.new("RGBA", (960, 540), (0, 0, 0, 0)), Image.fromarray(np.clip(np.asarray(m, np.int16) - np.asarray(_round(960, 540, 30, 4), np.int16), 0, 255).astype(np.uint8)))); v.alpha_composite(b)
         x, y, _ = xy(lo, la); z_ = .06 + .94 * u; w, h = int(960 * z_), int(540 * z_); cx, cy = x + (540 - x) * u, y + (1160 - y) * u; o = Image.new("RGBA", (W, H), (0, 0, 0, 0)); o.paste(v.resize((w, h), Image.LANCZOS) if u < 1 else v, (int(round(cx - w / 2)), int(round(cy - h / 2))))
         sh = Image.new("RGBA", (W, H), (9, 6, 18, 0)); sh.putalpha(o.getchannel("A").filter(ImageFilter.GaussianBlur(22)).point(lambda c: int(c * .6 * al))); im.alpha_composite(sh); o.putalpha(o.getchannel("A").point(lambda c: int(c * al))); im.alpha_composite(o)
