@@ -110,10 +110,10 @@ def continent(im, cam, th, s, a=1., fill=.16):
     l = lay.astype(f) / 255; m = msk.astype(f)[..., None] / 255; g = cv2.GaussianBlur(l, (0, 0), 10); d = cv2.GaussianBlur(l, (0, 0), 5)
     im *= 1 - np.clip(d * 1.0, 0, .5)[..., None] * a; im *= 1 - m * fill * .5 * a; im += (m * A(255, 190, 100) * fill * (1 + .6 * lift) + g[..., None] * A(255, 168, 78) * 1.25) * a; k = l[..., None] * a; im *= 1 - k; im += k * A(255, 234, 184)
 # ---------- places and moves
-IT = {"Rome": (41.90, 12.50), "Florence": (43.77, 11.25), "Dolomites": (46.60, 11.72), "Etna": (37.75, 14.99), "Stromboli": (38.79, 15.21)}
-NZ = {"Wellington": (-41.29, 174.78), "Christchurch": (-43.53, 172.63), "Aoraki": (-43.59, 170.14), "Rotorua": (-38.14, 176.25)}
+IT = {"Rome": (41.90, 12.50), "Milan": (45.464, 9.19), "Dolomites": (46.60, 11.72), "Etna": (37.75, 14.99), "Stromboli": (38.79, 15.21)}
+NZ = {"Wellington": (-41.29, 174.78), "Dunedin": (-45.874, 170.503), "Aoraki": (-43.59, 170.14), "Rotorua": (-38.14, 176.25)}
 def at(n): return IT[n] if n in IT else (-NZ[n][0], NZ[n][1] + SL)
-CUTS = [M["flip"] - .2, M["florence"] - .2, M["why"] - .2, M["summer"] - .2, M["strom"] - .2, M["pizza"] - .2]; UPS, UPE = word("upside") - .12, M["hook_end"] - .02; END = M["nobody"] + .3
+CUTS = [M["flip"] - .2, M["milan"] - .2, M["why"] - .2, M["summer"] - .2, M["strom"] - .2, M["pizza"] - .2]; UPS, UPE = word("upside") - .12, M["hook_end"] - .02; END = M["nobody"] + .3
 FLIP, OVER, GO, LAND = word("flip") - .1, word("equator") + .5, word("slide") - .05, word("lands") - .02
 def glide(t, a, b): x = min(max((t - a) / (b - a), 0), 1); return x * x * (3 - 2 * x) * .6 + ez(x) * .4
 def hold(keys, t):
@@ -187,19 +187,19 @@ def stink(t, a):
             for j in range(59): cv2.line(lay, (int(xs[j] * 8), int(ys[j] * 8)), (int(xs[j + 1] * 8), int(ys[j + 1] * 8)), float(al[j]), 9, cv2.LINE_AA, 3)
         g = cv2.GaussianBlur(lay, (0, 0), 2.2)[..., None] * a * .8; b = cv2.GaussianBlur(lay, (0, 0), 14)[..., None] * a * .7; return p * (1 - g) * (1 - b * .3) + A(214, 226, 92) * g + A(150, 170, 30) * b * .5
     return go
-STOPS = [("florence", "Florence", "Christchurch", word("that's") - .1), ("alps", "Dolomites", "Aoraki", word("new", M["alps"]) - .1), ("etna", "Etna", "Rotorua", word("rotorua") - .12)]
+STOPS = [("milan", "Milan", "Dunedin", word("that's") - .1), ("alps", "Dolomites", "Aoraki", word("new", M["alps"]) - .1), ("etna", "Etna", "Rotorua", word("rotorua") - .12)]
 def walk(t):
     k = []
-    for (m, i, n, tc), z in zip(STOPS, (.255, .30, .265)): p, q = at(i), at(n); la, lo = (p[0] + q[0]) / 2, (p[1] + q[1]) / 2; k += [(M[m] + (.35 if m != "florence" else -.5), la, lo, z), (M[m + "_end"] - .05, la + .08, lo, z - .014)]
+    for (m, i, n, tc), z in zip(STOPS, (.255, .30, .265)): p, q = at(i), at(n); la, lo = (p[0] + q[0]) / 2, (p[1] + q[1]) / 2; k += [(M[m] + (.35 if m != "milan" else -.5), la, lo, z), (M[m + "_end"] - .05, la + .08, lo, z - .014)]
     la, lo, z = hold(k, t); cam = G.Cam(la, lo, z, 42, 1215, 6); im = earth(t, cam); line(im, cam, shape("it"), IC, .85); continent(im, cam, math.pi, SL); scrim(im, 310, 250, .62)
     for i, (m, a_, b_, tc) in enumerate(STOPS):
         a0 = M[m] - .12; b0 = (M[STOPS[i + 1][0]] if i < 2 else CUTS[2] + .3) - .06; a, b = win(t, a0, b0, .3, .24), win(t, tc, b0, .3, .24)
         if a <= .01: continue
         P0, P1 = cam.project(*at(a_))[:2], cam.project(*at(b_))[:2]; u = (t - a0) / (b0 - a0); L, R = CX
         if i == 0:
-            sw = ez(t, word("more") - .1, word("more") + .12); card(im, ("florence", 1080, 830, 1450), L, CY, CW, CHH, COLD, "Italy", a, P0, u); card(im, ("sheep2", 850, 1010, 700), R, CY, CW, CHH, GOLD, "New Zealand", b, P1, u)
-            if sw > 0: card(im, ("sheep", 1100, 850, 1500 - 420 * ez(t, word("more"), b0)), R, CY, CW, CHH, GOLD, "New Zealand", b * sw, P1, u)
-            title(im, (("Florence", COLD),), a * (1 - ez(t, tc, tc + .25)), 290); title(im, (("28 km apart.", PAPER),), b * (1 - ez(t, word("fewer") - .1, word("fewer") + .15)), 290); title(im, (("Fewer Medicis.", PAPER),), b * ez(t, word("fewer") - .1, word("fewer") + .15), 270, 104); title(im, (("More sheep.", GOLD),), b * ez(t, word("more") - .1, word("more") + .15), 390, 104)
+            sw = ez(t, word("more") - .1, word("more") + .12); card(im, ("milan", 990, 800, 1400), L, CY, CW, CHH, COLD, "Italy", a, P0, u); card(im, ("penguin4", 980, 640, 1250), R, CY, CW, CHH, GOLD, "New Zealand", b, P1, u)
+            if sw > 0: card(im, ("penguin2", 960, 880, 1500 - 420 * ez(t, word("more"), b0)), R, CY, CW, CHH, GOLD, "New Zealand", b * sw, P1, u)
+            title(im, (("Milan", COLD),), a * (1 - ez(t, tc, tc + .25)), 290); title(im, (("48 km apart.", PAPER),), b * (1 - ez(t, word("fewer") - .1, word("fewer") + .15)), 290); title(im, (("Fewer catwalks.", PAPER),), b * ez(t, word("fewer") - .1, word("fewer") + .15), 270, 104); title(im, (("More penguins.", GOLD),), b * ez(t, word("more") - .1, word("more") + .15), 390, 104)
         if i == 1:
             g = word("the", tc + .6) - .06; card(im, ("alps", 1000, 380, 800), R, CY, CW, CHH, COLD, "Italy", a, P0, u); card(im, ("cook", 1060, 690, 1300), L, CY, CW, CHH, GOLD, "New Zealand", b, P1, u); n = ez(t, g, g + .25)
             title(im, (("The Alps.", COLD),), a, 270, 112); title(im, (("The Southern Alps.", GOLD),), b * n, 392, 104); text(im, (W / 2, 392), "...", 90, GOLD, b * (1 - n), face="Gloock-Regular", sh=1.)
@@ -251,7 +251,7 @@ def summer(t):
     for i, ch in enumerate(s):                                  # the wind takes the name, last letter first
         q = max(0, g - .05 * (len(s) - 1 - i)); X = x - 24 - ft.getlength(s) + ft.getlength(s[:i]) + ft.getlength(ch) / 2 + 1500 * q ** 2 + 3 * math.sin(t * 30 + i) * ez(t, w0 + .5, wd); text(im, (X, y + 48 - 150 * q * (1 + .4 * math.sin(i * 2.1)) + 24 * math.sin(q * 14 + i)), ch, 44, GOLD, 1 if X < W + 40 else 0, sh=1.)
     title(im, (("The summers", PAPER), ("don't match.", GOLD)), ez(t, CUTS[3] + .1, CUTS[3] + .35), 280, 108)
-    for X, m, v, w_, c_, k in ((270, "July average", "24.9\u00b0C", "wind 8 km/h", WARM, ez(t, r0 + .1, r0 + .4)), (810, "January average", "16.5\u00b0C", "wind 20 km/h", COLD, ez(t, w0 + .1, w0 + .4))): text(im, (X, 1218), m, 38, PAPER, k, sh=1.); text(im, (X, 1300), v, 92, c_, k, face="Gloock-Regular", sh=1.); text(im, (X, 1386), w_, 38, PAPER, k, sh=1.)
+    for X, m, v, w_, c_, k in ((270, "July average", "25\u00b0C", "wind 8 km/h", WARM, ez(t, r0 + .1, r0 + .4)), (810, "January average", "17\u00b0C", "wind 20 km/h", COLD, ez(t, w0 + .1, w0 + .4))): text(im, (X, 1218), m, 38, PAPER, k, sh=1.); text(im, (X, 1300), v, 92, c_, k, face="Gloock-Regular", sh=1.); text(im, (X, 1386), w_, 38, PAPER, k, sh=1.)
     return im
 # ---------- Stromboli to Wellington
 def arc(a, b, n=160):

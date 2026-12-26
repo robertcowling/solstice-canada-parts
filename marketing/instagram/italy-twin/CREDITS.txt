@@ -1,7 +1,7 @@
 Photographs, all from Wikimedia Commons, resized and cropped:
-florence.jpg  "Florence Duomo from Michelangelo hill", Petar Milosevic, CC BY-SA 4.0
-sheep.jpg     "EMC Sheep", Experience Mid Canterbury, CC BY 4.0
-sheep2.jpg    "Sheep in Port Hills, Canterbury, New Zealand 06", Michal Klajban, CC BY-SA 4.0
+milan.jpg     "Milan Cathedral from Piazza del Duomo", Jiuguang Wang, CC BY-SA 3.0
+penguin2.jpg  "Megadyptes antipodes, Dunedin, New Zealand", Matthias Klappenbach, CC BY 2.0
+penguin4.jpg  "Yellow-eyed penguin, Otago Peninsula, Dunedin", Andy Witchger, CC BY 2.0
 alps.jpg      "The Dolomites from Seceda", BobTanGo, CC BY 4.0
 cook.jpg      "Aoraki Mount Cook. NZ", Bernard Spragg, CC0
 etna.jpg      "Etna Volcano Paroxysmal Eruption October 26 2013", gnuckx, CC BY 2.0
