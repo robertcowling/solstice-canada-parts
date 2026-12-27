@@ -190,7 +190,7 @@ def camera(keys, t): la, lo, z, cy, ti = hold(keys, t); return G.Cam(la, lo, z, 
 # ---------- the three landings
 B = ("lands", "up", "slide")
 STOPS = [  # mark, place, how it is said, home photo, tag, where it lands, photo, tag, when: name, landing, first card, second card
-    dict(k="nice", at="Nice", name="Nice", src=("lemons", 1500, 1000, 1750), tag="French Riviera", there="Toronto", src2=("toronto", 1010, 980, 1500), tag2="Toronto", side="r", t=(M["nice"] - .05, word("lands", M["nice"]) - .05, word("one", M["nice"]) - .05, word("the", word("january", M["nice"])) - .05)),
+    dict(k="nice", at="Nice", name="Nice", src=("lemons", 1500, 1000, 1750), tag="French Riviera", there="Toronto", src2=("toronto", 1010, 980, 1500), tag2="Toronto", side="r", t=(M["nice"] - .05, word("lands", M["nice"]) - .05, M["nice"] + .10, word("the", word("january", M["nice"])) - .05)),
     dict(k="golf", at="St Andrews", name="St Andrews", src=("golf", 1180, 560, 1050), tag="St Andrews", there="Hudson Bay", src2=("bear", 1420, 1250, 1850), tag2="Hudson Bay", side="l", t=(M["golf"] - .05, word("up", M["golf"]) - .05, M["golf"] + .10, word("where", M["golf"]) + .05)),
     dict(k="surf", at="Unstad", name="Lofoten", src=("surf", 740, 1018, 610), tag="Lofoten, Norway", there="Baffin Island", src2=("ice", 960, 860, 1050), tag2="Baffin Island", side="l", t=(M["surf"] - .05, word("slide", M["surf"]) - .05, word("people", M["surf"]) - .05, word("sea's", M["surf"]) - .15))]
 CX, CY, CW, CHH = (285, 795), 690, 494, 500
@@ -237,7 +237,7 @@ def pacific(t):
     cam = camera(CAMV, t); im = G.earth(t, cam); a0 = CUTS[0]; air(im, cam, jan()["t2m"], jan()["box"], .88); winds(im, cam, t, 1.); v = P["Vancouver"]; tv = word("vancouver") - .05; k = ez(t, tv, tv + .3); x, y, _ = cam.project(*v["at"]); scrim(im, 300, 270, .55)
     q = word("paris", M["proof"]) - .15; p = win(t, q, M["proof_end"] + .5, .3, .3); parallel(im, cam, P["Paris"]["at"][0], p * .9, -150, -60, 2.4); xp, yp, _ = cam.project(P["Paris"]["at"][0], cam_lon(cam) + 9); text(im, (980, yp + 34), "Paris\u2019s latitude", 38, GOLD, p, "r", sh=1.)
     ring(im, x, y, k, 34 + 5 * math.sin(t * 5), (.7, .86, 1)); c = ez(t, word("palm") - .55, word("palm") - .2); card(im, ("palms", 1000, 1560, 1950), W / 2, CY, 700, CHH, WARM, "Vancouver, January average", c, (x, y), min(1, (t - tv) / 6), v["jan"], 110); dot(im, x, y, 11, PAPER, k); text(im, (x + 50, y - 34), "Vancouver", 58, PAPER, k, "l", sh=1.)
-    title(im, (("Want proof?", GOLD),), win(t, a0 + .05, tv + .05, .15, .25), 300, 140); title(im, (("Off the ocean.", PAPER), ("So: palm trees.", WARM)), ez(t, word("palm") - .55, word("palm") - .25), 250, 96, 100); return im
+    title(im, (("Want proof?", GOLD),), win(t, a0 + .05, tv + .05, .15, .25), 300, 140); w = word("but", M["proof"]) - .05; title(im, (("Further north", GOLD), ("than Paris.", PAPER)), win(t, word("further", M["proof"]) - .1, w, .25, .2), 280, 116, 114); title(im, (("Wind off", PAPER), ("an ocean, too.", WARM)), win(t, w, word("palm") - .55, .25, .2), 280, 116, 114); title(im, (("Off the ocean.", PAPER), ("So: palm trees.", WARM)), ez(t, word("palm") - .55, word("palm") - .25), 250, 96, 100); return im
 def cam_lon(cam): return math.degrees(math.atan2(cam.c[1], cam.c[0]))
 def day(t): return np.interp(t, [CUTS[1], T_ROME + .3, END + .5], [22., 26.25, 26.5])
 def turned(t):
