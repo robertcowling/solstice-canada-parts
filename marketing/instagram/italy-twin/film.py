@@ -228,7 +228,7 @@ def walk(t):
         if m == "milan":
             fa, nz, um, bd = word("fashion") - .15, word("new", M[m]) - .1, word("umm") - .05, word("beautifully") - .08; sw = ez(t, fa, fa + .3); card(im, ("milan", 990, 800, 1400), L, CY, CW, CHH, COLD, "Milan", a * (1 - sw), P0, u); card(im, ("fashion", 900, 760, 1420), L, CY, CW, CHH, COLD, "Milan", a * sw, P0, u)
             s2 = ez(t, bd, bd + .15); card(im, ("penguin4", 980, 640, 1250), R, CY, CW, CHH, GOLD, "Dunedin", b, P1, u)
-            if s2 > 0: card(im, ("penguin2", 960, 880, 1500 - 420 * ez(t, bd, b0)), R, CY, CW, CHH, GOLD, "Dunedin", b * s2, P1, u)
+            if s2 > 0: card(im, ("penguin2", 960, 850, 1560 - 160 * ez(t, bd, b0)), R, CY, CW, CHH, GOLD, "Dunedin", b * s2, P1, u)
             title(im, (("Milan.", COLD),), win(t, a0, fa + .05, .3, .2), 300, 124); title(im, (("A fashion capital", COLD), ("of the world.", PAPER)), win(t, fa + .05, nz, .25, .18), 280, 106, 112); title(im, (("New Zealand has...", GOLD),), a * win(t, nz, bd, .2, .18), 270, 104); title(im, (("umm...", PAPER),), win(t, um, tc, .15, .1), 396, 120); title(im, (("penguins.", GOLD),), win(t, tc, bd, .1, .18), 396, 130); title(im, (("Beautifully dressed,", GOLD), ("to be fair.", PAPER)), a * ez(t, bd + .05, bd + .25), 280, 104, 112)
         if m == "alps":
             card(im, ("alps", 1000, 380, 800), R, CY, CW, CHH, COLD, "Italy", a, P0, u); card(im, ("cook", 1060, 690, 1300), L, CY, CW, CHH, GOLD, "New Zealand", b, P1, u); n = ez(t, tc, tc + .25)
