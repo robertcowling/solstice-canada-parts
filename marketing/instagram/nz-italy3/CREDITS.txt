@@ -1,0 +1,13 @@
+Photographs, all from Wikimedia Commons, resized and cropped:
+penguin2.jpg  "Megadyptes antipodes, Dunedin, New Zealand", Matthias Klappenbach, CC BY 2.0
+penguin4.jpg  "Yellow-eyed penguin, Otago Peninsula, Dunedin", Andy Witchger, CC BY 2.0
+prada.jpg     "Prada window @ Galleria Vittorio Emanuele II @ Milan", Guilhem Vellut, CC BY 2.0
+pisa.jpg      Leaning Tower of Pisa at night, PaestumPaestum, CC BY 4.0
+aoraki.jpg    Aoraki / Mount Cook, Pseudopanax, public domain
+alps.jpg      "The Dolomites from Seceda", BobTanGo, CC BY 4.0
+cook.jpg      "Aoraki Mount Cook. NZ", Bernard Spragg, CC0
+etna.jpg      "Etna Volcano Paroxysmal Eruption October 26 2013", gnuckx, CC BY 2.0
+rotorua.jpg   "Whakarewarewa, Rotorua", lumoplank, CC0
+rsnow3.jpg    "Snow in Rome - February 2018 - 1", Nicholas Gemini, CC BY 4.0
+wsnow9.jpg    "Snow in Wellington, New Zealand, 15 August 2011", Phillip Capper, CC BY 2.0
+Maps: NASA Blue Marble and Black Marble (GIBS), Terrain Tiles (Mapzen / AWS), Natural Earth.
