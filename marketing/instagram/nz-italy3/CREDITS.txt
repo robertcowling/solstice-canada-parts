@@ -9,5 +9,7 @@ cook.jpg      "Aoraki Mount Cook. NZ", Bernard Spragg, CC0
 etna.jpg      "Etna Volcano Paroxysmal Eruption October 26 2013", gnuckx, CC BY 2.0
 rotorua.jpg   "Whakarewarewa, Rotorua", lumoplank, CC0
 rsnow3.jpg    "Snow in Rome - February 2018 - 1", Nicholas Gemini, CC BY 4.0
+stromboli.jpg "Stromboli village", Francois Chabrerie, CC BY 2.0
+welly.jpg     "Wellington city harbour", Aidan (asgw), CC BY 2.0
 wsnow9.jpg    "Snow in Wellington, New Zealand, 15 August 2011", Phillip Capper, CC BY 2.0
 Maps: NASA Blue Marble and Black Marble (GIBS), Terrain Tiles (Mapzen / AWS), Natural Earth.
