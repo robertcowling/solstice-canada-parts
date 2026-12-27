@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw, ImageFont
 import globe as G
 HERE, W, H, FPS, f, A = G.HERE, G.W, G.H, 30, np.float32, G.A
 M = json.load(open(f"{HERE}/data/marks.json")); WORDS = json.load(open(f"{HERE}/data/words.json", encoding="utf-8")); SL = -161.5
-GOLD, PAPER, COLD, WARM = (255, 214, 140), (255, 250, 242), (176, 208, 255), (255, 178, 120); ICE = (14, 38, 84)
+GOLD, PAPER, COLD, WARM = (255, 214, 140), (255, 250, 242), (176, 208, 255), (255, 178, 120); ICE = (14, 38, 84); A3 = (226, 232, 110)
 def word(w, after=0.): return next(a for a, b, x in WORDS if x.lower().startswith(w) and a >= after)
 def ez(x, a=0., b=1.): x = min(max((x - a) / (b - a), 0), 1); return x * x * x * (x * (6 * x - 15) + 10)
 def win(t, a, b, i=.3, o=.3): return ez(t, a, a + i) * (1 - ez(t, b - o, b))
@@ -59,7 +59,7 @@ def phrases():
     o, cur = [], []
     for a, b, w in WORDS:
         cur.append((a, b, w))
-        if len(cur) == 3 and w == "Stromboli" or re.search(r"[.?!,]$", w) and (len(cur) > 1 or w[-1] != ",") and w != "those," or len(cur) >= 4 and w.lower() not in ("for", "as", "a", "the", "from", "an", "in", "of", "to", "and", "half", "behind", "than", "three", "one", "those,") and left(b) >= 3 and (len(cur) >= 5 or len(" ".join(x[2] for x in cur)) > 24): o.append(cur); cur = []
+        if len(cur) == 3 and w == "Stromboli" or re.search(r"[.?!,]$", w) and (len(cur) > 1 or w[-1] != ",") and w != "in,"  or len(cur) >= 4 and w.lower() not in ("for", "as", "a", "the", "from", "an", "in", "of", "to", "and", "half", "behind", "than", "three", "one", "those,") and left(b) >= 3 and (len(cur) >= 5 or len(" ".join(x[2] for x in cur)) > 24): o.append(cur); cur = []
     if cur: o.append(cur)
     return [(p[0][0], (o[i + 1][0][0] if i + 1 < len(o) else p[-1][1] + .5), p[-1][1], " ".join(w for _, _, w in p)) for i, p in enumerate(o)]
 PH = phrases(); QUIET = [(0, word("flip") - .1)]
@@ -92,8 +92,22 @@ def projv(cam, la, lo, up):
     a, b = np.radians(la), np.radians(lo); p = np.stack([np.cos(a) * np.cos(b), np.cos(a) * np.sin(b), np.sin(a)], 1) * (1 + up)[:, None]; q = p - cam.c; z = q @ cam.F; r2 = (p * p).sum(1); d = -q; d /= np.linalg.norm(d, axis=1)[:, None]; b0 = (p * d).sum(1); s = b0 * b0 - r2 + 1; hid = (b0 < 0) & (s > 0) if up.max() > 1e-6 else ((cam.c - p) * p).sum(1) < .015
     return W / 2 + cam.f * (q @ cam.R) / z, cam.cy - cam.f * (q @ cam.U) / z, ~hid
 def turn(la, th): return la * math.cos(th), np.abs(np.radians(la)) * math.sin(th) * .42      # a page turning about the equator
-def continent(im, cam, th, s, a=1., fill=.16):
-    """New Zealand's glowing outline, th from 0 (at home) to pi (flipped), s degrees east."""
+BLUE, AMBER = A(92, 150, 255), A(255, 190, 78)
+def relief(cam, s, south):
+    """New Zealand's own hills as light and shade, lying where it has landed (south=False: turned over the equator)."""
+    X, Y = np.meshgrid((np.arange(W // 2) * 2 + 1. - W / 2) / cam.f, (cam.cy - np.arange(H // 2) * 2 - 1.) / cam.f); _, p, _, _, _, _ = G.sphere(cam, X, Y, 1.); la, lo = G.ll(p); r = G.ring(G.data()["ring_nz_sh"], la if south else -la, lo - s, "nz") / 255 - .5; return cv2.resize(r if south else -r, (W, H), interpolation=cv2.INTER_CUBIC)[..., None]
+def solid(im, m, col, a, sh=0.):
+    """Paint a country in its own colour; the ground still shows a little."""
+    lum = im.mean(2, keepdims=True) / 255; k = m * a; c = col * np.clip(.82 + .35 * lum + 1.5 * sh, .30, 1.25); im *= 1 - k; im += c * k
+def paint(im, cam, k, col, a, tr=lambda la, lo: (la, lo), sh=0.):
+    if a <= .01: return
+    msk = np.zeros((H, W), np.uint8)
+    for p in shape(k):
+        la, lo = tr(p[:, 0], p[:, 1]); x, y, v = projv(cam, la, lo, np.zeros(len(p))); q = np.round(np.stack([x, y], 1)[v] * 16)
+        if len(q) > 3 and np.abs(q).max() < 3e5: cv2.fillPoly(msk, [q.astype(np.int32)], 255, cv2.LINE_AA, 4)
+    solid(im, msk.astype(f)[..., None] / 255, col, a, sh)
+def continent(im, cam, th, s, a=1., fill=.80):
+    """New Zealand in solid gold, th from 0 (at home) to pi (flipped), s degrees east. It floats a little above the map, on a soft shadow."""
     if a <= .01: return
     lay, msk = np.zeros((H, W), np.uint8), np.zeros((H, W), np.uint8); shd = np.zeros((H // 2, W // 2), np.uint8); lift = math.sin(th)
     for p in outline():
@@ -101,19 +115,18 @@ def continent(im, cam, th, s, a=1., fill=.16):
         if v.sum() < 3: continue
         cv2.fillPoly(msk, [k[v]], 255, cv2.LINE_AA, 4); e = np.flatnonzero(~(v[:-1] & v[1:])); st = 0
         for j in list(e) + [len(v) - 1]:
-            if j > st: cv2.polylines(lay, [k[st:j + 1]], False, 255, 3, cv2.LINE_AA, 4)
+            if j > st: cv2.polylines(lay, [k[st:j + 1]], False, 255, 4, cv2.LINE_AA, 4)
             st = j + 1
-        if lift > .02:
-            x, y, v = projv(cam, la, p[:, 1] + s, np.zeros(len(la))); q = np.round(np.stack([x, y], 1)[v] * 8).astype(np.int32)
-            if len(q) > 3: cv2.fillPoly(shd, [q], 255, cv2.LINE_AA, 4)
-    if lift > .02: im *= 1 - cv2.resize(cv2.GaussianBlur(shd, (0, 0), 4 + 9 * lift), (W, H)).astype(f)[..., None] / 255 * .42 * min(1, lift * 3) * a
-    l = lay.astype(f) / 255; m = msk.astype(f)[..., None] / 255; g = cv2.GaussianBlur(l, (0, 0), 10); d = cv2.GaussianBlur(l, (0, 0), 5)
-    im *= 1 - np.clip(d * 1.0, 0, .5)[..., None] * a; im *= 1 - m * fill * .5 * a; im += (m * A(255, 190, 100) * fill * (1 + .6 * lift) + g[..., None] * A(255, 168, 78) * 1.25) * a; k = l[..., None] * a; im *= 1 - k; im += k * A(255, 234, 184)
+        x, y, v = projv(cam, la, p[:, 1] + s, np.zeros(len(la))); q = np.round(np.stack([x + 10, y + 16], 1)[v] * 8).astype(np.int32)
+        if len(q) > 3: cv2.fillPoly(shd, [q], 255, cv2.LINE_AA, 4)
+    im *= 1 - cv2.resize(cv2.GaussianBlur(shd, (0, 0), 5 + 9 * lift), (W, H)).astype(f)[..., None] / 255 * .55 * a
+    l = lay.astype(f) / 255; m = msk.astype(f)[..., None] / 255; g = cv2.GaussianBlur(l, (0, 0), 10); r = max(0., 1 - lift * 5); sh = relief(cam, s, math.cos(th) > 0) * r if r > .01 else 0.
+    solid(im, m, AMBER, fill * a, sh); im += g[..., None] * (1 - m) * A(255, 168, 78) * .9 * a; k = l[..., None] * a; im *= 1 - k; im += k * A(255, 246, 214)
 # ---------- places and moves
 IT = {"Rome": (41.90, 12.50), "Milan": (45.464, 9.19), "Dolomites": (46.60, 11.72), "Etna": (37.75, 14.99), "Stromboli": (38.79, 15.21)}
 NZ = {"Wellington": (-41.29, 174.78), "Dunedin": (-45.874, 170.503), "Aoraki": (-43.59, 170.14), "Rotorua": (-38.14, 176.25)}
 def at(n): return IT[n] if n in IT else (-NZ[n][0], NZ[n][1] + SL)
-CUTS = [word("flip") - .3, M["milan"] - .2, M["ask"] - .2, M["love"] - .2, M["family"] - .2]; UPS, UPE = M["guess_end"] - .1, M["flip"] + .1; END = M["nobody"] + .3
+CUTS = [word("flip") - .3, M["alps"] - .2, M["ask"] - .2, M["love"] - .2, M["snow"] - .25]; UPS, UPE = M["guess_end"] - .1, M["flip"] + .1; END = M["nobody"] + .3
 FLIP, OVER, GO, LAND = word("flip") + .05, word("equator") + .5, word("slide") - .05, word("lands") - .02
 def glide(t, a, b): x = min(max((t - a) / (b - a), 0), 1); return x * x * (3 - 2 * x) * .6 + ez(x) * .4
 def hold(keys, t):
@@ -162,8 +175,8 @@ def ghost(im, cn, u, a):
     if a <= .01: return
     g = np.zeros_like(im); line(g, cn, shape("it"), IC, 1, 4); g = cv2.warpAffine(g, np.float32([[1, 0, -270 + 540 * u], [0, 1, 0]]), (W, H)); k = np.clip(g.max(2, keepdims=True) / 255, 0, 1) * a; im *= 1 - k * .75; im += g * a
 def twins(t):
-    z = .505 - .05 * ez(t, 0, CUTS[0] + .4) - .008 * math.sin(t); cy = 1050; cn = G.Cam(PLA, PLO, z, 42, cy); a = earth(t, cn); line(a, cn, shape("it"), IC, 1); th = math.pi * glide(t, UPS, UPE); s = -math.cos(th); s = s if abs(s) > .012 else .012
-    cs = G.Cam(-PLA, PLO - SL, z, 42, H - cy if s < 0 else cy); b = earth(t, cs); line(b, cs, shape("nz"), NC, 1, glow=WG)
+    z = .505 - .05 * ez(t, 0, CUTS[0] + .4) - .008 * math.sin(t); cy = 1050; cn = G.Cam(PLA, PLO, z, 42, cy); a = earth(t, cn); paint(a, cn, "it", BLUE, .42); line(a, cn, shape("it"), IC, 1); th = math.pi * glide(t, UPS, UPE); s = -math.cos(th); s = s if abs(s) > .012 else .012
+    cs = G.Cam(-PLA, PLO - SL, z, 42, H - cy if s < 0 else cy); b = earth(t, cs); paint(b, cs, "nz", AMBER, .80, sh=relief(cs, 0, True) * (1 if s > 0 else -1)); line(b, cs, shape("nz"), NC, 1, glow=WG)
     X = np.float32([[1, 0, 0], [0, s, cn.cy - cs.cy * s]]); b = cv2.warpAffine(b, X, (W, H), flags=cv2.INTER_LINEAR if abs(s) > .5 else cv2.INTER_AREA, borderMode=cv2.BORDER_CONSTANT, borderValue=(20, 15, 36)); b *= 1 - .45 * math.sin(th) ** 2
     im = np.empty_like(a); im[:, :W // 2] = a[:, 270:810]; im[:, W // 2:] = b[:, 270:810]; bar(im); scrim(im, 330, 270, .62); v = 1 - ez(abs(math.sin(th)), .0, .35)
     x, y, _ = cn.project(*IT["Rome"]); dot(im, x - 270, y, 9, COLD, 1); text(im, (x - 292, y + 6), "Rome", 40, COLD, 1, "r", sh=1.); x, y, _ = cs.project(*NZ["Wellington"]); x += 270; y = cn.cy + (y - cs.cy) * s; nz = ez(t, NEW, NEW + .25); dot(im, x, y, 9, GOLD, v * nz); text(im, (x - 20, y + 40), "Wellington", 40, GOLD, v * nz, "r", sh=1.)
@@ -175,9 +188,9 @@ def twins(t):
 # ---------- over the equator and round the world
 def flip(t):
     th = math.pi * glide(t, FLIP, OVER); s = SL * glide(t, GO, LAND); c0 = CUTS[0]; q = lambda *k: hold(k, t)[0]
-    la = -math.cos(th) * 34 if t < GO else q((GO, 34), (LAND, 38), (M["rome"] + .3, 41.6), (M["rome_end"] + .6, 41.6)); z = q((c0, 1.33), (FLIP, 1.35), (OVER, 1.30), (GO + .3, 1.22), (LAND, .95), (M["rome"] + .2, .30), (CUTS[1] + .2, .262)); lo = 173 + s - q((c0, 0), (LAND, 0), (M["rome"] + .2, -1.4), (99, -1.4)); cy = 1130; cam = G.Cam(la, lo, z, 42, cy); im = earth(t, cam)
-    strokes(im, [(p, [.95] * len(p), 2.4, (196, 204, 255)) for p in seg(cam, 0, lo - 85, lo + 85, 200)], 5, win(t, c0 + .1, LAND, .4, .6) * .85); line(im, cam, shape("it"), IC, ez(t, LAND - .7, LAND)); continent(im, cam, th, s); scrim(im, 330, 270, .60)
-    r = M["rome"]; title(im, (("Flip New Zealand", GOLD), ("over the equator.", PAPER)), win(t, c0 + .1, GO + .1, .3), 290); title(im, (("Slide it", PAPER), ("round the world.", COLD)), win(t, GO + .05, word("wellington") + .05, .3), 290); title(im, (("Wellington lands...", GOLD),), win(t, word("wellington"), r + .02, .3, .15), 320); title(im, (("...just down the", PAPER), ("road from Rome.", COLD)), win(t, r - .05, M["odd"] - .02, .25, .2), 290); text(im, (W / 2, 500), "94 km (58 miles) apart", 40, PAPER, win(t, r + .35, M["odd"] - .02, .3, .2), sh=1.); title(im, (("And then", PAPER), ("it gets odd.", WARM)), ez(t, M["odd"], M["odd"] + .22), 300, 120, 122)
+    la = -math.cos(th) * 34 if t < GO else q((GO, 34), (LAND, 38), (M["rome"] + 1.1, 41.6), (M["rome_end"] + .6, 41.6)); z = q((c0, 1.33), (FLIP, 1.35), (OVER, 1.30), (GO + .3, 1.22), (LAND, .95), (M["rome"] + 1.1, .31), (CUTS[1] + .2, .275)); lo = 173 + s - q((c0, 0), (LAND, 0), (M["rome"] + 1.1, -1.4), (99, -1.4)); cy = 1130; cam = G.Cam(la, lo, z, 42, cy); im = earth(t, cam)
+    strokes(im, [(p, [.95] * len(p), 2.4, (196, 204, 255)) for p in seg(cam, 0, lo - 85, lo + 85, 200)], 5, win(t, c0 + .1, LAND, .4, .6) * .85); k = ez(t, LAND - .7, LAND); paint(im, cam, "it", BLUE, .42 * k); line(im, cam, shape("it"), IC, k); continent(im, cam, th, s); line(im, cam, shape("it"), IC, k * ez(t, LAND, LAND + .4) * .9); scrim(im, 330, 270, .60)
+    r = M["rome"]; title(im, (("Flip New Zealand", GOLD), ("over the equator.", PAPER)), win(t, c0 + .1, GO + .1, .3), 290); title(im, (("Slide it", PAPER), ("round the world.", COLD)), win(t, GO + .05, word("wellington") + .05, .3), 290); title(im, (("Wellington lands...", GOLD),), win(t, word("wellington"), r + .02, .25, .15), 320); title(im, (("...just down the", PAPER), ("road from Rome.", COLD)), win(t, r - .05, M["look"] - .02, .25, .2), 290); text(im, (W / 2, 500), "94 km (58 miles) apart", 40, PAPER, win(t, r + .35, M["look"] - .02, .3, .2), sh=1.); title(im, (("Now look", PAPER), ("what lines up.", GOLD)), ez(t, M["look"], M["look"] + .22), 300, 116, 120)
     a, b = NZ["Wellington"]; l2, up = turn(np.array([a]), th); x, y, v = projv(cam, l2, np.array([b + s]), up); x, y = float(x[0]), float(y[0]); k = win(t, c0 + .3, 99, .3) * v[0]; dot(im, x, y, 11, GOLD, k); u = ez(t, LAND, r); text(im, (x + 26, y + 26 * u), "Wellington", int(42 + 12 * u), GOLD, k, "l", sh=1.)
     if t > LAND - .3:
         g = t - LAND; k = ez(t, LAND - .1, LAND + .3); X, Y_, _ = cam.project(*IT["Rome"]); strokes(im, [([(X, Y_), (x, y)], [ez(t, r + .2, r + .5)], 4, PAPER)], 4); pin(im, (X, Y_), "Rome", "r", COLD, k, 0, int(42 + 12 * u)); dot(im, x, y, 11, GOLD, 1)
@@ -201,35 +214,39 @@ def qcard(im, cx, cy, a):
     """The empty frame: what goes here?"""
     if a <= .01: return
     top, lft = cy - CHH // 2, cx - CW // 2; e = round_mask(CW + 8, CHH + 8, 30)[..., None] * a; r = im[top - 4:top + CHH + 4, lft - 4:lft + CW + 4]; r *= 1 - e; r += e * A(*GOLD); k = round_mask(CW, CHH)[..., None] * a; r = im[top:top + CHH, lft:lft + CW]; r *= 1 - k; r += k * qsrc()
-STOPS = [("milan", "Milan", "Dunedin", word("that's") - .1), ("alps", "Dolomites", "Aoraki", word("southern") - .1), ("etna", "Etna", "Rotorua", word("rotorua") - .12)]
+STOPS = [("alps", "Dolomites", "Aoraki", word("southern") - .1), ("etna", "Etna", "Rotorua", word("rotorua") - .12), ("milan", "Milan", "Dunedin", word("penguins") - .08)]
+def merged(im, cam):
+    paint(im, cam, "it", BLUE, .42); line(im, cam, shape("it"), IC, .85); continent(im, cam, math.pi, SL); line(im, cam, shape("it"), IC, .9, 4)
 def walk(t):
     k = []
-    for (m, i, n, tc), z in zip(STOPS, (.255, .30, .265)): p, q = at(i), at(n); la, lo = (p[0] + q[0]) / 2, (p[1] + q[1]) / 2; k += [(M[m] + {"milan": -.5, "alps": .35, "etna": .85}[m], la, lo, z), (M[m + "_end"] - (.50 if m == "alps" else .05), la + .08, lo, z - .014)]
-    la, lo, z = hold(k, t); cam = G.Cam(la, lo, z, 42, 1215, 6); im = earth(t, cam); line(im, cam, shape("it"), IC, .85); continent(im, cam, math.pi, SL); scrim(im, 310, 250, .62)
+    for (m, i, n, tc), z in zip(STOPS, (.30, .265, .255)): p, q = at(i), at(n); la, lo = (p[0] + q[0]) / 2, (p[1] + q[1]) / 2; k += [(M[m] + {"alps": -.5, "etna": .85, "milan": 1.0}[m], la, lo, z), (M[m + "_end"] - {"alps": .3, "etna": .3, "milan": .05}[m], la + .08, lo, z - .014)]
+    la, lo, z = hold(k, t); cam = G.Cam(la, lo, z, 42, 1215, 6); im = earth(t, cam); merged(im, cam); scrim(im, 310, 250, .62)
     for i, (m, a_, b_, tc) in enumerate(STOPS):
-        a0 = M[m] - .12; b0 = (M[STOPS[i + 1][0]] if i < 2 else CUTS[2] + .3) - .06; a, b = win(t, a0, b0, .3, .24), win(t, tc, b0, .3, .24)
+        a0 = M[m] - .12; b0 = (M[STOPS[i + 1][0]] if i < 2 else CUTS[2] + .3) - .06; a, b = win(t, a0, b0, .3, .24), win(t, tc, b0, .12 if m == "milan" else .3, .24)
         if a <= .01: continue
-        P0, P1 = cam.project(*at(a_))[:2], cam.project(*at(b_))[:2]; u = (t - a0) / (b0 - a0); L, R = CX; qcard(im, L if i == 1 else R, CY, a * (1 - ez(t, tc + .12, tc + .3)))
-        if i == 0:
-            sw = ez(t, word("more") - .1, word("more") + .12); card(im, ("milan", 990, 800, 1400), L, CY, CW, CHH, COLD, "Italy", a, P0, u); card(im, ("penguin4", 980, 640, 1250), R, CY, CW, CHH, GOLD, "New Zealand", b, P1, u)
-            if sw > 0: card(im, ("penguin2", 960, 880, 1500 - 420 * ez(t, word("more"), b0)), R, CY, CW, CHH, GOLD, "New Zealand", b * sw, P1, u)
-            title(im, (("Milan", COLD),), a * (1 - ez(t, tc, tc + .25)), 290); title(im, (("48 km apart.", PAPER),), b * (1 - ez(t, word("fewer") - .1, word("fewer") + .15)), 290); title(im, (("Fewer catwalks.", PAPER),), b * ez(t, word("fewer") - .1, word("fewer") + .15), 270, 104); title(im, (("More penguins.", GOLD),), b * ez(t, word("more") - .1, word("more") + .15), 390, 104)
-        if i == 1:
-            g = tc; card(im, ("alps", 1000, 380, 800), R, CY, CW, CHH, COLD, "Italy", a, P0, u); card(im, ("cook", 1060, 690, 1300), L, CY, CW, CHH, GOLD, "New Zealand", b, P1, u); n = ez(t, g, g + .25)
+        P0, P1 = cam.project(*at(a_))[:2], cam.project(*at(b_))[:2]; u = (t - a0) / (b0 - a0); L, R = CX; qcard(im, L if m == "alps" else R, CY, a * (1 - ez(t, tc + .08, tc + .26)))
+        if m == "milan":
+            fa, nz, um, bd = word("fashion") - .15, word("new", M[m]) - .1, word("umm") - .05, word("beautifully") - .08; sw = ez(t, fa, fa + .3); card(im, ("milan", 990, 800, 1400), L, CY, CW, CHH, COLD, "Milan", a * (1 - sw), P0, u); card(im, ("fashion", 900, 760, 1420), L, CY, CW, CHH, COLD, "Milan", a * sw, P0, u)
+            s2 = ez(t, bd, bd + .15); card(im, ("penguin4", 980, 640, 1250), R, CY, CW, CHH, GOLD, "Dunedin", b, P1, u)
+            if s2 > 0: card(im, ("penguin2", 960, 880, 1500 - 420 * ez(t, bd, b0)), R, CY, CW, CHH, GOLD, "Dunedin", b * s2, P1, u)
+            title(im, (("Milan.", COLD),), win(t, a0, fa + .05, .3, .2), 300, 124); title(im, (("A fashion capital", COLD), ("of the world.", PAPER)), win(t, fa + .05, nz, .25, .18), 280, 106, 112); title(im, (("New Zealand has...", GOLD),), a * win(t, nz, bd, .2, .18), 270, 104); title(im, (("umm...", PAPER),), win(t, um, tc, .15, .1), 396, 120); title(im, (("penguins.", GOLD),), win(t, tc, bd, .1, .18), 396, 130); title(im, (("Beautifully dressed,", GOLD), ("to be fair.", PAPER)), a * ez(t, bd + .05, bd + .25), 280, 104, 112)
+        if m == "alps":
+            card(im, ("alps", 1000, 380, 800), R, CY, CW, CHH, COLD, "Italy", a, P0, u); card(im, ("cook", 1060, 690, 1300), L, CY, CW, CHH, GOLD, "New Zealand", b, P1, u); n = ez(t, tc, tc + .25)
             title(im, (("The Alps.", COLD),), a, 270, 112); title(im, (("The Southern Alps.", GOLD),), b * n, 392, 104); text(im, (W / 2, 392), "...", 90, GOLD, ez(t, word("new", M["alps"]) - .05, word("new", M["alps"]) + .15) * (1 - n), face="Gloock-Regular", sh=1.)
-        if i == 2:
-            g = word("smells"); card(im, ("etna", 640, 1330, 1240), L, CY, CW, CHH, COLD, "Italy", a, P0, u); card(im, ("rotorua", 780, 520, 1000), R, CY, CW, CHH, GOLD, "New Zealand", b, P1, u, stink(t, ez(t, g - .3, g + .3)))
-            title(im, (("Etna", COLD),), a * (1 - ez(t, tc, tc + .25)), 290); title(im, (("48 km from Etna.", PAPER),), b * (1 - ez(t, g - .2, g + .05)), 290); title(im, (("\u201cSulphur City\u201d", GOLD),), b * ez(t, g - .2, g + .05), 280, 124); text(im, (W / 2, 392), "Rotorua's own nickname", 40, PAPER, b * ez(t, g + .1, g + .35), sh=1.)
+        if m == "etna":
+            g = word("smells"); v = word("volcanic") - .15; card(im, ("etna", 640, 1330, 1240), L, CY, CW, CHH, COLD, "Italy", a, P0, u); card(im, ("rotorua", 780, 520, 1000), R, CY, CW, CHH, GOLD, "New Zealand", b, P1, u, stink(t, ez(t, g - .3, g + .3)))
+            q = ez(t, g - .25, g); title(im, (("Etna.", COLD),), a * (1 - q), 270, 112); title(im, (("Rotorua.", GOLD),), b * (1 - q), 392, 112); title(im, (("Rotorua", GOLD), ("smells of eggs.", A3)), b * q, 275, 112, 116)
         if abs(P0[0] - P1[0]) + abs(P0[1] - P1[1]) < 60: P0, P1 = (P0[0] - 6, P0[1]), (P1[0] + 6, P1[1])
-        nm = {"Dolomites": "The Alps"}.get(a_, a_); s0, s1 = ("l", "r") if i == 1 else ("r", "l"); pin(im, P0, nm, s0, COLD, a * ez(P0[1], 995, 1045), -14 if i == 2 else 0); pin(im, P1, b_, s1, GOLD, b, 14 if i == 2 else 0)
+        nm = {"Dolomites": "The Alps"}.get(a_, a_); s0, s1 = ("l", "r") if m == "alps" else ("r", "l"); pin(im, P0, nm, s0, COLD, a * ez(P0[1], 995, 1045), -14 if m == "etna" else 0); pin(im, P1, b_, s1, GOLD, b, 14 if m == "etna" else 0)
     return im
 # ---------- both halves of a split screen: Italy, and New Zealand mirrored to match
 def half(t, south, la, lo, z, cy, more=None):
     c = G.Cam(la, lo, z, 42, cy)
     if south: d = G.Cam(-la, lo - SL, z, 42, H - cy); im = earth(t, d)[::-1].copy()
     else: im = earth(t, c)
+    paint(im, c, "nz" if south else "it", AMBER if south else BLUE, .72 if south else .42, NZT if south else (lambda a, b: (a, b)), relief(c, SL, False) if south else 0.); line(im, c, shape("nz" if south else "it"), NC if south else IC, 1, 3, NZT if south else (lambda a, b: (a, b)), WG if south else (90, 150, 255))
     if more: more(im, c, south)
-    line(im, c, shape("nz" if south else "it"), NC if south else IC, 1, 3, NZT if south else (lambda a, b: (a, b)), WG if south else (90, 150, 255)); return c, im
+    return c, im
 def split(a, b): im = np.empty_like(a); im[:, :W // 2] = a[:, 270:810]; im[:, W // 2:] = b[:, 270:810]; bar(im); return im
 @lru_cache(None)
 def height(r): return np.load(f"{HERE}/data/h_{r}.npz")["h"].astype(f)
@@ -240,19 +257,19 @@ def peaks(im, c, south, a):
     h = cv2.remap(height(r), ((lo - X0) * Q - .5).astype(f), ((Y1 - la) * Q - .5).astype(f), cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0); ln = (2600 if south else 3200) - (1900 if south else 2200) * a; m = G.S(h, ln, ln + 900).astype(f)[..., None] * a; g = cv2.GaussianBlur(m, (0, 0), 9)[..., None]; im *= 1 - m * .85; im += A(238, 244, 255) * m * .85 + g * A(120, 160, 255) * .35
 VO = {0: [("Vesuvius", 40.82, 14.43), ("Stromboli", 38.79, 15.21), ("", 38.40, 14.96), ("Etna", 37.75, 14.99)], 1: [("Ruapehu", 39.28, 14.07), ("", 39.13, 14.14), ("", 38.81, 14.50), ("Rotorua", 38.14, 14.75)]}
 def why(t):
-    bo, sh_, rs = word("both") - .1, word("shape") - .12, word("rest") - .12; p0, mt, vo = word("two") - .15, word("mountains") - .15, word("volcanoes") - .2
+    bo, sh_, rs = word("both") - .1, word("shape") - .12, word("mountains", M["why"]) - .22; p0, mt, vo = word("two") - .15, word("mountains") - .1, word("volcanoes") - .1
     def more(im, c, south):
         peaks(im, c, south, ez(t, mt, mt + .8)); k = ez(t, p0, p0 + .5); hot = (255, 96, 60); pl = shape("pl_nz" if south else "pl_it"); pl = [NZT(p[:, 0], p[:, 1]) if south else (p[:, 0], p[:, 1]) for p in pl]
         L = []
         for a, b in pl: x, y, v = projv(c, a, b, np.zeros(len(a))); L.append((list(zip(x, y)), [.95] * len(x), 4 + 1.2 * math.sin(t * 5), hot))
-        strokes(im, L, 9, k * (1 - .35 * ez(t, mt, mt + .5)))
+        strokes(im, L, 9, k * 1.)
         for i in range(9):                                     # the moving plate: Africa from the south, the Pacific from the east
-            u = (t * .42 + i * .37) % 1; al = k * math.sin(math.pi * u) * (1 - .6 * ez(t, mt, mt + .5))
+            u = (t * .42 + i * .37) % 1; al = k * math.sin(math.pi * u) 
             la, lo, da, do = (33.4 + 3.2 * u - .3 * (i % 2), 8.6 + (i % 5) * 2.0, .55, -.15) if not south else (36.4 + (i % 5) * 2.0 + .4 * u, 19.6 - 3.0 * u, .12, -.75); q = [c.project(la - da + (do * .8), lo - do - da * .9), c.project(la, lo), c.project(la - da - do * .8, lo - do + da * .9)]; strokes(im, [([j[:2] for j in q], [1, 1], 6, (255, 190, 140))], 5, al)
         for j, (n, la, lo) in enumerate(VO[int(south)]):
             e = ez(t, vo + .07 * j, vo + .07 * j + .25); x, y, _ = c.project(la, lo); dot(im, x, y, 10 + 3 * math.sin(t * 7 + j), (255, 84, 40), e); text(im, (x + (24 if n == "Etna" else -92 if south else -24), y + (12 if n in ("Rotorua", "Etna") else -6)), n, 36, PAPER, e, "l" if n == "Etna" else "r", sh=1.)
     z = .60 - .02 * ez(t, CUTS[2], CUTS[3]); cc, a = half(t, 0, 40.6, 12.6, z, 1010, more); _, b = half(t, 1, 40.6, 12.6, z, 1010, more); im = split(a, b); ghost(im, cc, glide(t, sh_, sh_ + .75), win(t, sh_ - .1, rs + .1, .2, .35) * .95); scrim(im, 330, 250, .66); scrim(im, 1400, 130, .5)
-    title(im, (("Is it all", PAPER), ("a coincidence?", GOLD)), win(t, M["ask"], sh_ + .05, .25, .18), 290, 120, 122); title(im, (("The shape?", PAPER), ("Yes.", COLD)), win(t, sh_ + .05, rs + .05, .2, .18), 290, 120, 122); title(im, (("The rest?", PAPER),), win(t, rs + .05, bo + .05, .2, .18), 290, 120); title(im, (("No.", WARM),), win(t, word("no", rs) - .08, bo + .05, .12, .18), 412, 120); title(im, (("Both sit where", PAPER), ("two plates collide.", WARM)), win(t, bo + .05, mt + .1, .2, .2), 280, 104); title(im, (("Hence the mountains.", COLD),), ez(t, mt + .1, mt + .35), 280, 104); title(im, (("And the volcanoes.", WARM),), ez(t, vo + .1, vo + .35), 394, 104)
+    title(im, (("Is it all", PAPER), ("a coincidence?", GOLD)), win(t, M["ask"], sh_ + .05, .25, .18), 290, 120, 122); title(im, (("The shape?", PAPER), ("Yes.", COLD)), win(t, sh_ + .05, rs + .05, .2, .18), 290, 120, 122); no = word("no", rs) - .08; title(im, (("The mountains", COLD), ("and volcanoes?", WARM)), win(t, rs + .05, no, .2, .12), 290, 112, 118); title(im, (("No.", WARM),), win(t, no, bo + .05, .1, .18), 340, 170); title(im, (("Both sit where", PAPER), ("two plates collide.", WARM)), ez(t, bo + .05, bo + .25), 280, 104)
     for x, n, c, s in ((270, "Italy", COLD, "Africa meets Europe"), (810, "New Zealand", GOLD, "Pacific meets Australia")): text(im, (x, 1318), n, 60, c, 1, face="Gloock-Regular", sh=1.); text(im, (x, 1386), s, 36, PAPER, ez(t, p0 + .3, p0 + .6), sh=1.)
     return im
 # ---------- Stromboli to Wellington
@@ -261,52 +278,48 @@ def arc(a, b, n=160):
 def strom(t):
     fr, go, wh, st, on = CUTS[3], word("left") - .1, word("and", M["strom"]) - .1, word("wellington", M["strom"]) - .1, word("on", M["strom"] + 3.5) - .22
     def voyage():
-        la, lo = arc(IT["Stromboli"], NZ["Wellington"]); lo = np.unwrap(np.radians(lo)); lo = np.degrees(lo); u = glide(t, go, st + .15); i = u * (len(la) - 1); La, Lo = np.interp(i, range(len(la)), la), np.interp(i, range(len(la)), lo); z = .55 + .85 * math.sin(math.pi * u) ** .8 - .006 * (t - fr); cam = G.Cam(float(La), float(Lo), z, 42, 1060); im = earth(t, cam); scrim(im, 330, 250, .6); line(im, cam, shape("it"), IC, .9); line(im, cam, shape("nz"), NC, .9, glow=WG)
+        la, lo = arc(IT["Stromboli"], NZ["Wellington"]); lo = np.unwrap(np.radians(lo)); lo = np.degrees(lo); u = glide(t, go, st + .15); i = u * (len(la) - 1); La, Lo = np.interp(i, range(len(la)), la), np.interp(i, range(len(la)), lo); z = .55 + .85 * math.sin(math.pi * u) ** .8 - .006 * (t - fr); cam = G.Cam(float(La), float(Lo), z, 42, 1060); im = earth(t, cam); scrim(im, 330, 250, .6); paint(im, cam, "it", BLUE, .42); line(im, cam, shape("it"), IC, .9); paint(im, cam, "nz", AMBER, .80, sh=relief(cam, 0, True)); line(im, cam, shape("nz"), NC, .9, glow=WG)
         n = int(i) + 1; x, y, v = projv(cam, np.r_[la[:n], La], np.r_[lo[:n], Lo], np.full(n + 1, .004)); strokes(im, [(list(zip(x, y)), list(v[1:] * .95), 5, (255, 226, 160))], 7); dot(im, float(x[-1]), float(y[-1]), 13, GOLD, 1)
         X, Y, v = cam.project(*IT["Stromboli"]); pin(im, (X, Y), "Stromboli", "l", COLD, v * (1 - ez(u, .1, .3))); X, Y, v = cam.project(*NZ["Wellington"]); pin(im, (X, Y), "Wellington", "r", GOLD, v * ez(t, st, st + .3))
         title(im, (("But here's the bit", PAPER), ("I love.", WARM)), win(t, fr + .1, M["strom"], .25, .2), 290, 112); title(im, (("The 1890s.", PAPER),), win(t, M["strom"], go + .1, .25, .2), 300); title(im, (("Families leave", PAPER), ("Stromboli...", COLD)), win(t, go + .1, word("far") + .05, .2, .2), 280, 108); title(im, (("...for the far side", PAPER), ("of the world.", GOLD)), win(t, word("far"), wh + .05, .2, .2), 280, 108); title(im, (("And where did", PAPER), ("they settle?", GOLD)), win(t, wh + .05, st + .05, .2, .15), 280, 112); title(im, (("18,000 km away.", GOLD),), ez(t, st + .1, st + .35), 320, 108); return im
     def door():
-        a, b = at("Stromboli"), at("Wellington"); cam = G.Cam((a[0] + b[0]) / 2 + .1, (a[1] + b[1]) / 2, .29 - .016 * ez(t, on, CUTS[4] + .2), 42, 1215, 6); im = earth(t, cam); line(im, cam, shape("it"), IC, .85); continent(im, cam, math.pi, SL); scrim(im, 310, 250, .62); P0, P1 = cam.project(*a)[:2], cam.project(*b)[:2]; k = ez(t, on + .1, on + .4); u = (t - on) / 2.4
+        a, b = at("Stromboli"), at("Wellington"); cam = G.Cam((a[0] + b[0]) / 2 + .1, (a[1] + b[1]) / 2, .29 - .016 * ez(t, on, CUTS[4] + .2), 42, 1215, 6); im = earth(t, cam); merged(im, cam); scrim(im, 310, 250, .62); P0, P1 = cam.project(*a)[:2], cam.project(*b)[:2]; k = ez(t, on + .1, on + .4); u = (t - on) / 2.4
         nx = word("practically") - .1; e = ez(t, nx, nx + .4); strokes(im, [([P0, (P0[0] + (P1[0] - P0[0]) * e, P0[1] + (P1[1] - P0[1]) * e)], [1], 6, PAPER)], 6)
         card(im, ("stromboli", 900, 540, 1050), CX[1], CY, CW, CHH, COLD, "Italy", k, P0, u); card(im, ("welly", 950, 560, 1250), CX[0], CY, CW, CHH, GOLD, "New Zealand", k, P1, u); pin(im, P0, "Stromboli", "l", COLD, k); pin(im, P1, "Wellington", "r", GOLD, k); title(im, (("On this map:", PAPER),), k, 270, 100); title(im, (("323 km.", GOLD),), e, 390, 124); return im
     k = ez(t, on, on + .18); return voyage() if k <= 0 else door() if k >= 1 else voyage() * (1 - k) + door() * k
-# ---------- the falling out
+# ---------- snow days
 @lru_cache(None)
-def slice_(s):
-    """One slice of salami: (colour, alpha), 300 px across."""
-    r = np.random.default_rng(s); n = 300; Y, X = np.mgrid[:n, :n].astype(f); d = np.hypot(X - 150, Y - 150); th = np.arctan2(Y - 150, X - 150); R = 138 + 3 * np.sin(3 * th + s) + 2 * np.sin(7 * th + 2 * s); al = np.clip(R - d, 0, 1)
-    fat = np.zeros((n, n), f)
-    for _ in range(330): x, y = r.uniform(10, 290, 2); q = r.uniform(1.5, 8) * r.uniform(.5, 1); cv2.ellipse(fat, (int(x * 8), int(y * 8)), (int(q * 8), int(q * r.uniform(.45, 1) * 8)), r.uniform(0, 180), 0, 360, float(r.uniform(.6, 1)), -1, cv2.LINE_AA, 3)
-    fat = cv2.GaussianBlur(fat, (0, 0), 1.1); no = cv2.GaussianBlur(r.standard_normal((n, n)).astype(f), (0, 0), 2.2); no /= no.std(); c = A(158, 44, 42) * (1 + .10 * no[..., None]); c = c * (1 - fat[..., None] * .82) + A(236, 190, 172) * fat[..., None] * .82; rim = np.clip((d - R + 9) / 6, 0, 1)[..., None]; c = c * (1 - rim * .7) + A(110, 34, 30) * rim * .7; sh = np.exp(-(((X - 105) / 80) ** 2 + ((Y - 95) / 46) ** 2))[..., None]; return c * .98 + sh * 34, al
-SAL = [(.27, .48, 7, 13), (.51, .33, 8, -20), (.72, .47, 9, 31), (.47, .60, 11, -9), (.67, .68, 12, 22), (.33, .72, 13, -33)]
-def lay_salami(im, t, x0, y0, k, t0):
-    """Slices drop on to the pavlova one after another."""
-    for i, (u, v, s, ro) in enumerate(SAL):
-        g = t - (t0 + .13 * i)
-        if g < 0: continue
-        e = min(1, g / .16); lift = (1 - e * e) * 420; sq = 1 - .10 * math.sin(min(1, max(0, g - .16) / .2) * math.pi); c, al = slice_(s); z = k * 1.02 * (1 + .25 * (1 - e)); cx, cy = x0 + u * 1080 * k, y0 + v * 760 * k; a = math.radians(ro); R = np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]]) * z; R[1] *= .72 * sq; X = np.hstack([R, [[cx - R[0] @ [150, 150]], [cy - lift - R[1] @ [150, 150]]]]).astype(f)
-        m = cv2.warpAffine(al, X, (W, H), flags=cv2.INTER_AREA); X2 = X.copy(); X2[1, 2] += lift + 12; X2[0, 2] += 8 + lift * .1; sh = cv2.GaussianBlur(cv2.warpAffine(al, X2, (W, H)), (0, 0), 7 + lift * .05); im *= 1 - sh[..., None] * .5; p = cv2.warpAffine(c, X, (W, H), flags=cv2.INTER_AREA); im *= 1 - m[..., None]; im += p * m[..., None]
-@lru_cache(None)
-def stamp_():
-    ft = font("Inter-Bold", 150); s = "VENDETTA"; w = int(ft.getlength(s)) + 120; m = Image.new("L", (w, 260), 0); d = ImageDraw.Draw(m); d.rounded_rectangle((10, 10, w - 11, 249), 24, outline=255, width=13); d.text((w / 2, 132), s, font=ft, fill=255, anchor="mm"); a = np.asarray(m).astype(f) / 255; r = np.random.default_rng(4); n = cv2.GaussianBlur(r.standard_normal(a.shape).astype(f), (0, 0), 1.8); n /= n.std(); return a * np.clip(1.25 - np.clip(n - .9, 0, 1) * 1.2, .25, 1)
-def stamp(im, t, t0, cx, cy):
-    g = t - t0
-    if g < 0: return
-    m = stamp_(); z = .98 * (1 + 1.6 * (1 - min(1, g / .11)) ** 2); a = math.radians(-9); R = np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]]) * z; h, w = m.shape; X = np.hstack([R, [[cx - R[0] @ [w / 2, h / 2]], [cy - R[1] @ [w / 2, h / 2]]]]).astype(f); m = np.clip(cv2.warpAffine(m, X, (W, H), flags=cv2.INTER_LINEAR), 0, 1); b = np.zeros((h, w), f); b[8:h - 8, 8:w - 8] = round_mask(w - 16, h - 16, 24); b = np.clip(cv2.warpAffine(b, X, (W, H)), 0, 1) * min(1, g / .06); o = cv2.GaussianBlur(np.roll(b, 14, 0), (0, 0), 16)[..., None]; im *= 1 - o * .6; im *= 1 - b[..., None] * .95; im += A(250, 240, 222) * b[..., None] * .95; m = (m * min(1, g / .06))[..., None]; im *= 1 - m; im += m * A(206, 22, 30)
-def plate_(n, cx, cy, w, tone, y=1015):
-    """The whole dish across the screen, melting into its own table above and below."""
-    h0 = photo(n).shape[0]; k = W / w; im = pic(n, cx, cy + (H / 2 - y) / k, w, W, H).copy(); sy = (np.arange(H) - y) / k + cy; m = np.clip(np.minimum(sy, h0 - sy) / 110, 0, 1).astype(f); m = (m * m * (3 - 2 * m))[:, None, None]; return im * m + A(*tone) * (1 - m), lambda x, yy: ((x - cx) * k + W / 2, (yy - cy) * k + y), k
-def pizza(t):
-    a0, y0, v0, s0 = CUTS[4], M["pizza"] - .2, word("declared") - .1, word("and", word("vendetta")) - .12; vd = word("vendetta") - .05
-    if t < y0 + .16:
-        g = ez(t, word("fight") - .05, word("fight") + .55); hop = abs(math.sin(min(1, max(0, (t - word("fight")) / .6)) * math.pi * 2)); cam = G.Cam(41.8, 12.2 - 3 * g, .52 + .12 * g, 42, 1010); im = earth(t, cam); line(im, cam, shape("it"), IC); continent(im, cam, math.pi, SL - 11.5 * g + .25 * math.sin(t * 34) * math.sin(math.pi * g)); scrim(im, 330, 250, .62); e_ = word("and", M["family"]); title(im, (("So they're", PAPER), ("family.", GOLD)), win(t, a0 + .1, e_, .25, .2), 290, 120, 122); title(im, (("And like any", PAPER), ("family...", GOLD)), win(t, e_, word("they", e_) - .02, .2, .15), 290, 120, 122); title(im, (("...they fight", PAPER), ("about food.", WARM)), ez(t, word("they", e_) - .02, word("they", e_) + .2), 290, 120, 122); x, y, _ = cam.project(42.6, 13.0); text(im, (x + 90, y - 190), "Italy", 56, COLD, 1, face="Gloock-Regular", sh=1.); x, y, _ = cam.project(42.0, 11.9 - 11.5 * g); text(im, (max(x, 200), y + 40), "New Zealand", 50, GOLD, g, face="Gloock-Regular", sh=1.)
-        if t <= y0: return im
-    def ex_a():
-        u = (t - y0) / (s0 - y0); sk = 14 * math.exp(-max(0, t - vd) * 9) * (t > vd); im = plate_("pizza", 955 + sk * math.sin(t * 90), 960, 1900 - 170 * u, (22, 30, 52))[0]; scrim(im, 330, 200, .55); scrim(im, 1510, 90, .5); k = 1 - ez(t, v0, v0 + .2); title(im, (("New Zealand's", PAPER), ("prime minister made this.", GOLD)), ez(t, word("prime") - .2, word("prime") + .1) * k, 280, 104); text(im, (W / 2, 492), "April 2017. Tinned spaghetti. (A reconstruction.)", 36, PAPER, ez(t, word("tinned") - .1, word("tinned") + .2) * k, sh=1.); title(im, (("The Italian embassy", PAPER), ("was not amused.", WARM)), ez(t, v0 + .1, v0 + .3), 280, 104); text(im, (W / 2, 492), "(It was, a bit.)", 38, PAPER, ez(t, vd + .25, vd + .5), sh=1.); stamp(im, t, vd, 540, 960); return im
-    def ex_b():
-        u = (t - s0) / (END - s0); im, X, kk = plate_("pav", 960, 610, 1640 - 110 * u, (40, 50, 54), 1000); lay_salami(im, t, *X(330, 60), kk, word("salami") - .02); scrim(im, 330, 200, .55); scrim(im, 1510, 90, .5); title(im, (("It retaliated with", PAPER), ("a salami pavlova.", WARM)), ez(t, s0 + .1, s0 + .35), 280, 104); text(im, (W / 2, 492), "New Zealand's own dessert. (Australia, hush.)", 36, PAPER, ez(t, word("pavlova") - .1, word("pavlova") + .2), sh=1.); return im
-    k = ez(t, s0, s0 + .16); r = ex_a() if k <= 0 else ex_b() if k >= 1 else ex_a() * (1 - k) + ex_b() * k; return r if t >= y0 + .16 else im * (1 - ez(t, y0, y0 + .16)) + r * ez(t, y0, y0 + .16)
-SCENES = [twins, flip, walk, why, strom, pizza]
+def flakes(): r = np.random.default_rng(12); return r.random((420, 5))
+def snowfall(im, t, a, drift=60.):
+    """Soft flakes at three depths, over everything but the words."""
+    if a <= .01: return
+    lay = np.zeros((H, W), f)
+    for x, y, z, p, q in flakes():
+        d = .35 + .65 * z; yy = (y * H + t * 230 * d) % (H + 40) - 20; xx = (x * W + drift * d * t + 22 * math.sin(t * 1.3 + p * 6.3) * d) % (W + 40) - 20; cv2.circle(lay, (int(xx * 16), int(yy * 16)), int((1.6 + 4.2 * z * z) * 16), .35 + .55 * z, -1, cv2.LINE_AA, 4)
+    lay = cv2.GaussianBlur(lay, (0, 0), 1.3)[..., None] * a; im *= 1 - lay; im += lay * 250
+def blow(im, cam, t, src, dst, spread, a):
+    """Cold air on the move, along great circles from src to dst and a little beyond."""
+    L = []; C = np.array([src, dst], float)
+    for g in gusts()[:84]:
+        o = (g[0] - .5) * 2; bend = 5 * math.sin(g[3] * 6.3); p = (C[0, 0] + o * spread[0] + (g[3] - .5) * 5, C[0, 1] + o * spread[1]); q = (C[1, 0] + o * spread[2], C[1, 1] + o * spread[3]); la, lo = arc(p, q, 60); lo = np.degrees(np.unwrap(np.radians(lo))); u = (g[1] + t * .42 * (.75 + .5 * g[2])) % 1.25; e = np.linspace(max(0, u - .20), min(1, u), 22)
+        if u - .20 >= 1: continue
+        x, y, v = projv(cam, np.interp(e * 59, range(60), la), np.interp(e * 59, range(60), lo), np.full(22, .012)); y = y + bend * 5 * np.sin(e * 5 + g[4] * 6); x = x + bend * 3 * np.sin(e * 6 + g[2] * 6); k = np.clip((e - u + .20) / .20, 0, 1) * np.clip(e / .12, 0, 1) * v; L.append((list(zip(x, y)), list(k * (.25 + .45 * g[2])), 2 + 3 * g[4], (226, 240, 255)))
+    strokes(im, L, 6, a)
+def snow(t):
+    c0, rm, ne, wn, wl = CUTS[4], word("rome", M["snow"]) - .1, word("neither") - .05, word("when") - .12, word("wellington's") - .22
+    def pair():
+        a, b = at("Rome"), at("Wellington"); cam = G.Cam((a[0] + b[0]) / 2 + .1, (a[1] + b[1]) / 2, .285 - .016 * ez(t, c0, wn + .2), 42, 1215, 6); im = earth(t, cam); merged(im, cam); scrim(im, 310, 250, .62); P0, P1 = cam.project(*a)[:2], cam.project(*b)[:2]; k, n = ez(t, rm, rm + .3), ez(t, ne, ne + .3); u = (t - c0) / (wn - c0)
+        card(im, ("rsnow3", 700, 330, 620), CX[0], CY, CW, CHH, COLD, "Rome, 2018", k, P0, u); card(im, ("wsnow9", 640, 700, 1150), CX[1], CY, CW, CHH, GOLD, "Wellington, 2011", n, P1, u); pin(im, P0, "Rome", "r", COLD, 1); pin(im, P1, "Wellington", "l", GOLD, 1); snowfall(im, t, .8 * ez(t, c0 + .1, c0 + .9))
+        title(im, (("They even share", PAPER), ("their snow days.", COLD)), win(t, c0 + .1, rm, .25, .18), 290, 112); title(im, (("Rome? Hardly ever.", COLD),), ez(t, rm, rm + .25), 280, 100); title(im, (("Wellington? Same.", GOLD),), ez(t, ne, ne + .25), 396, 100); return im
+    def globe(la, lo, z, src, dst, sp, L, name, city, tl, t0, k0):
+        cam = G.Cam(la, lo, z - .05 * (t - t0), 42, 1090); im = earth(t, cam); paint(im, cam, "it", BLUE, .5); line(im, cam, shape("it"), IC, 1); paint(im, cam, "nz", AMBER, .85, sh=relief(cam, 0, True)); line(im, cam, shape("nz"), NC, 1, glow=WG); blow(im, cam, t + 3, src, dst, sp, ez(t, t0, t0 + .5)); scrim(im, 330, 260, .6)
+        x, y, _ = cam.project(*L); text(im, (x, y), name, 66, PAPER, ez(t, k0, k0 + .3), face="Gloock-Regular", sh=1.) if name != "Antarctica" else None; n, p, side, col = city; pin(im, cam.project(*p)[:2], n, side, col, 1); snowfall(im, t, .45); title(im, tl, ez(t, t0 + .1, t0 + .35), 280, 106, 114); return im
+    sib = lambda: globe(51, 38, 1.10, (64, 92), IT["Rome"], (10, 16, 6, 5), (63.5, 72), "Siberia", ("Rome", IT["Rome"], "l", COLD), (("Rome's blows in", COLD), ("from Siberia.", PAPER)), wn, word("siberia") - .1)
+    ant = lambda: globe(-60, 173, 1.12, (-77, 168), NZ["Wellington"], (0, 44, 2, 10), (-71, 172), "Antarctica", ("Wellington", NZ["Wellington"], "l", GOLD), (("Wellington's,", GOLD), ("from Antarctica.", PAPER)), wl, word("antarctica") - .1)
+    if t < wn: return pair()
+    if t < wl: k = ez(t, wn, wn + .18); r = sib(); return r if k >= 1 else pair() * (1 - k) + r * k
+    k = ez(t, wl, wl + .18); r = ant(); return r if k >= 1 else sib() * (1 - k) + r * k
+SCENES = [twins, flip, walk, why, strom, snow]
 def scene(t):
     i = sum(t >= c for c in CUTS); b = .16
     if i and t < CUTS[i - 1] + b: k = ez(t, CUTS[i - 1], CUTS[i - 1] + b); return SCENES[i - 1](t) * (1 - k) + SCENES[i](t) * k
