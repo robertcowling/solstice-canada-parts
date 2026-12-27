@@ -1,0 +1,178 @@
+{
+  "source_index": "NOAA CPC wksst9120.for (1991-2020 base)",
+  "source_grid": "NOAA NCEI OISST v2.1 via CoastWatch ERDDAP",
+  "latest_cpc": {
+    "date": "16DEC2026",
+    "nino12_sst": 28.8,
+    "nino12_anom": 6.0,
+    "nino3_sst": 30.1,
+    "nino3_anom": 4.9,
+    "nino34_sst": 30.2,
+    "nino34_anom": 3.6,
+    "nino4_sst": 29.9,
+    "nino4_anom": 1.4
+  },
+  "oisst_now_date": "2026-12-09",
+  "oisst_cool_date": "2021-12-15",
+  "oisst_neutral_date": "2019-12-15",
+  "oisst_now_nino34_anom_c": 3.66,
+  "oisst_now_nino12_anom_c": 5.83,
+  "top_annual_nino34_peaks": [
+    {
+      "date": "09DEC2026",
+      "nino12_sst": 29.0,
+      "nino12_anom": 6.4,
+      "nino3_sst": 29.9,
+      "nino3_anom": 4.8,
+      "nino34_sst": 30.2,
+      "nino34_anom": 3.6,
+      "nino4_sst": 29.9,
+      "nino4_anom": 1.4
+    },
+    {
+      "date": "18NOV2015",
+      "nino12_sst": 23.8,
+      "nino12_anom": 2.0,
+      "nino3_sst": 28.0,
+      "nino3_anom": 2.9,
+      "nino34_sst": 29.8,
+      "nino34_anom": 3.0,
+      "nino4_sst": 30.3,
+      "nino4_anom": 1.7
+    },
+    {
+      "date": "13JAN2016",
+      "nino12_sst": 25.6,
+      "nino12_anom": 1.3,
+      "nino3_sst": 28.3,
+      "nino3_anom": 2.8,
+      "nino34_sst": 29.1,
+      "nino34_anom": 2.7,
+      "nino4_sst": 29.4,
+      "nino4_anom": 1.3
+    },
+    {
+      "date": "29DEC1982",
+      "nino12_sst": 26.1,
+      "nino12_anom": 2.7,
+      "nino3_sst": 28.5,
+      "nino3_anom": 3.2,
+      "nino34_sst": 29.1,
+      "nino34_anom": 2.6,
+      "nino4_sst": 28.8,
+      "nino4_anom": 0.4
+    },
+    {
+      "date": "05JAN1983",
+      "nino12_sst": 26.6,
+      "nino12_anom": 2.7,
+      "nino3_sst": 28.3,
+      "nino3_anom": 2.9,
+      "nino34_sst": 28.7,
+      "nino34_anom": 2.3,
+      "nino4_sst": 28.6,
+      "nino4_anom": 0.4
+    },
+    {
+      "date": "17DEC1997",
+      "nino12_sst": 26.6,
+      "nino12_anom": 3.7,
+      "nino3_sst": 28.4,
+      "nino3_anom": 3.2,
+      "nino34_sst": 28.9,
+      "nino34_anom": 2.3,
+      "nino4_sst": 28.9,
+      "nino4_anom": 0.5
+    }
+  ],
+  "recent_weeks": [
+    {
+      "date": "28OCT2026",
+      "nino12_sst": 26.7,
+      "nino12_anom": 5.5,
+      "nino3_sst": 29.4,
+      "nino3_anom": 4.4,
+      "nino34_sst": 30.1,
+      "nino34_anom": 3.4,
+      "nino4_sst": 30.1,
+      "nino4_anom": 1.4
+    },
+    {
+      "date": "04NOV2026",
+      "nino12_sst": 26.9,
+      "nino12_anom": 5.5,
+      "nino3_sst": 29.4,
+      "nino3_anom": 4.3,
+      "nino34_sst": 30.0,
+      "nino34_anom": 3.3,
+      "nino4_sst": 30.1,
+      "nino4_anom": 1.4
+    },
+    {
+      "date": "11NOV2026",
+      "nino12_sst": 27.0,
+      "nino12_anom": 5.4,
+      "nino3_sst": 29.4,
+      "nino3_anom": 4.3,
+      "nino34_sst": 29.9,
+      "nino34_anom": 3.2,
+      "nino4_sst": 29.9,
+      "nino4_anom": 1.3
+    },
+    {
+      "date": "18NOV2026",
+      "nino12_sst": 27.6,
+      "nino12_anom": 5.8,
+      "nino3_sst": 29.8,
+      "nino3_anom": 4.7,
+      "nino34_sst": 30.1,
+      "nino34_anom": 3.3,
+      "nino4_sst": 30.0,
+      "nino4_anom": 1.4
+    },
+    {
+      "date": "25NOV2026",
+      "nino12_sst": 28.1,
+      "nino12_anom": 6.1,
+      "nino3_sst": 29.9,
+      "nino3_anom": 4.8,
+      "nino34_sst": 30.1,
+      "nino34_anom": 3.4,
+      "nino4_sst": 30.1,
+      "nino4_anom": 1.5
+    },
+    {
+      "date": "02DEC2026",
+      "nino12_sst": 28.7,
+      "nino12_anom": 6.4,
+      "nino3_sst": 30.0,
+      "nino3_anom": 4.9,
+      "nino34_sst": 30.2,
+      "nino34_anom": 3.5,
+      "nino4_sst": 29.9,
+      "nino4_anom": 1.4
+    },
+    {
+      "date": "09DEC2026",
+      "nino12_sst": 29.0,
+      "nino12_anom": 6.4,
+      "nino3_sst": 29.9,
+      "nino3_anom": 4.8,
+      "nino34_sst": 30.2,
+      "nino34_anom": 3.6,
+      "nino4_sst": 29.9,
+      "nino4_anom": 1.4
+    },
+    {
+      "date": "16DEC2026",
+      "nino12_sst": 28.8,
+      "nino12_anom": 6.0,
+      "nino3_sst": 30.1,
+      "nino3_anom": 4.9,
+      "nino34_sst": 30.2,
+      "nino34_anom": 3.6,
+      "nino4_sst": 29.9,
+      "nino4_anom": 1.4
+    }
+  ]
+}
