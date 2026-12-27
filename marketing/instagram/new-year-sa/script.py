@@ -1,0 +1,22 @@
+"""The words, phrase by phrase, and when each is said. voice/marks.json (made from the recording) wins; before that, a guess at 2.6 words a second."""
+import json, os
+HERE = os.path.dirname(os.path.abspath(__file__))
+LINES = [("hook", ["South America gets New Year", "five times."]),
+         ("first", ["It starts here, on a tiny Brazilian island,", "far out in the Atlantic."]), ("rio", ["It's already 2027.", "But in Rio, it's still eleven o'clock."]),
+         ("big", ["An hour later, the big one.", "Rio, Buenos Aires and Santiago,", "all at the same moment,", "from one ocean to the other."]),
+         ("tip", ["And at the southern tip,", "the sky still isn't properly dark.", "It's midsummer there."]),
+         ("ama", ["Then midnight slips into", "the heart of the Amazon.", "Hundreds of miles of rainforest,", "with hardly a light."]),
+         ("west", ["Next, Bogotá, Quito and Lima.", "And the far west of Brazil."]), ("four", ["That's four midnights", "for Brazil alone."]),
+         ("gal", ["And the very last?", "The Galápagos Islands.", "Four hours after the first."]),
+         ("ask", ["So, which one is yours?", "Send this to someone counting down", "in a different one."]),
+         ("print", ["Every sunrise and sunset of your year,", "on one print.", "From Warm Sector."])]
+GAP = dict(hook=1.1, first=.35, rio=.9, big=1.0, tip=.9, ama=.9, west=.35, four=.9, gal=.9, ask=.9, print=0)
+def marks():
+    p = os.path.join(HERE, "voice/marks.json")
+    if os.path.exists(p): return json.load(open(p, encoding="utf-8"))
+    t, m = .35, {}
+    for n, ph in LINES:
+        m[n] = []
+        for s in ph: d = len(s.split()) / 2.75 + .12; m[n].append([round(t, 2), round(t + d, 2)]); t += d + .12
+        t += GAP[n]
+    m["dur"] = round(t + 2.6, 2); return m
