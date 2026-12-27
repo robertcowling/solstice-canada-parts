@@ -1,0 +1,16 @@
+name: melbourne2 stills
+on: {push: {branches: [melbourne-athens2], paths: [stills.txt]}}
+permissions: {contents: read}
+jobs:
+  part:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy: {fail-fast: false, matrix: {i: [1,2,3,4,5,6,7,8]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q numpy pillow scipy opencv-python-headless imageio-ffmpeg
+      - run: mkdir -p out && python melbourne-athens2/film.py --stills out/s${{ matrix.i }}.jpg $(sed -n ${{ matrix.i }}p stills.txt)
+      - uses: actions/upload-artifact@v4
+        with: {name: 's-${{ matrix.i }}', path: 'out/*', retention-days: 3}
