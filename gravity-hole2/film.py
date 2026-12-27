@@ -113,7 +113,7 @@ def route():
     d = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]; s = PchipInterpolator(d, P)(np.linspace(0, d[-1], 700)); return s[:, 0], s[:, 1]
 def sail(im, cam, t, X, a, dep):
     """a gold track over the sea, its head the ship; returns how far it has climbed from the bottom of the valley"""
-    la, lo = route(); n = 699 * min(max((t - T_SA - .3) / (T_NE - T_SA - .6), 0.), 1.); i = max(int(n), 1); j = np.arange(0, i + 1); y0, x0 = np.interp(n, np.arange(700), la), np.interp(n, np.arange(700), lo); h = float(G.geoid(y0, x0)[0])
+    la, lo = route(); n = 699 * min(max((t - T_SA - .3) / (T_NE - T_SA - 1.3), 0.), 1.); i = max(int(n), 1); j = np.arange(0, i + 1); y0, x0 = np.interp(n, np.arange(700), la), np.interp(n, np.arange(700), lo); h = float(G.geoid(y0, x0)[0])
     if a > .01:
         a1, o1 = np.r_[la[j[:-1]], y0], np.r_[lo[j[:-1]], x0]; x, y, d, v = cam.project(G.vec(a1, o1, G.up(a1, o1, X, 1.6))); ix, iy = np.clip(x, 0, W - 1).astype(int), np.clip(y, 0, H - 1).astype(int); v = v & (d < dep[iy, ix] + .03); l = lay(); seg(l, x, y, v.astype(f), (255, 206, 128), 5.); add(im, l, 7, a); v[-1] and glow(im, x[-1], y[-1], 13, GOLD, a, 4.)
     return h - float(G.geoid(LA, LO)[0])
