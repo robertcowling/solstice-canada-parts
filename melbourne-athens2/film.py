@@ -129,7 +129,7 @@ def card(im, src, cx, cy, w, h, col, tag, a, xy, live=0.):
     """A photograph held above the map by a fine line to its own dot."""
     if a <= .01: return
     cy = cy + 22 * (1 - a); top = int(round(cy - h / 2)); lft = int(round(cx - w / 2)); x, y = xy
-    strokes(im, [([(cx, top + h), (cx, top + h + 26), (x, y - 16)], [a, a], 3, col)], 4, .9)
+    strokes(im, [([(cx, top + h), (cx, top + h + 26), (x, y - 16)], [a * ez(y, 1050, 1110)] * 2, 3, col)], 4, .9)
     m = round_mask(w, h); sh = np.zeros((H, W), f); sh[top:top + h, lft:lft + w] = m; sh = cv2.GaussianBlur(sh, (0, 0), 20); im *= 1 - sh[..., None] * .55 * a
     e = round_mask(w + 8, h + 8, 30)[..., None] * a; r = im[top - 4:top + h + 4, lft - 4:lft + w + 4]; r *= 1 - e; r += e * A(*col)
     p = pic(src[0], src[1], src[2], src[3] * (1 - .035 * live), w, h); g = np.linspace(0, 1, h, dtype=f)[:, None, None]; p = np.clip(p * (1 - .55 * np.clip((g - .74) / .26, 0, 1)), 0, 255); k = m[..., None] * a; r = im[top:top + h, lft:lft + w]; r *= 1 - k; r += k * p
@@ -179,7 +179,7 @@ STOPS = [  # Australia: from, place, name, photo, tag / the other: from, place, 
     (M["peng"] + .0, "St Kilda Pier", "Melbourne", ("peng", 740, 400, 760), "Little penguin", M["cats"] - .1, "Athens", "Athens", ("cat", 400, 400, 720), "Athens", M["big"] - .05),
     (M["ski"] + .25, "Kosciuszko", "Kosciuszko", ("ski", 820, 560, 700), "Australia, July", M["kos"] - .1, "Kos", "Kos", ("kos", 520, 400, 680), "Kos, July", M["reef"] - .05),
     (M["reef"] + .3, "Reef", "The reef", ("reef", 640, 440, 860), "Great Barrier Reef", M["sahara"] - .1, "Sahara", "Sahara", ("dune2", 640, 420, 800), "Sahara", M["fits"] - .05),
-    (M["fits"] + .25, "Melbourne", "Melbourne", ("greek", 640, 440, 860), "Melbourne", word("greek", M["greek"]) - .2, "Athens", "Athens", ("acropolis", 760, 400, 800), "Athens", M["same"] - .05)]
+    (M["fits"] + .5, "Melbourne", "Melbourne", ("greek", 640, 440, 860), "Melbourne", word("greek", M["greek"]) - .2, "Athens", "Athens", ("acropolis", 760, 400, 800), "Athens", M["same"] - .05)]
 RL = np.array([(-10.7, 143.9), (-12, 143.7), (-13.4, 143.9), (-14.5, 145.3), (-16, 145.95), (-17.4, 146.6), (-18.4, 147.4), (-19.3, 148.8), (-20.2, 150.4), (-21.2, 151.9), (-22.4, 152.5), (-23.9, 152.1)])
 def reef(im, cam, t, a):
     """The Great Barrier Reef's own line, drawn on the desert in its own colour."""
@@ -208,7 +208,7 @@ def world(t):
     if a > .01:
         u = (t - M["syd"]) / 3; card(im, ("opera", 760, 330, 860), W / 2, CY, 760, CHH, GOLD, "Sydney", a, (x, y), u); w = M["insea"]
         for d in (0, .5, 1.): e = t - w - d; (ring(im, x, y, 0, a * (1 - ez(e, 0, 1.5)), 26 + 150 * max(e, 0) ** .7) if 0 < e < 1.5 else None)
-        dot(im, x, y, 13, GOLD, a); text(im, (x, y + 66), "Sydney", 56, GOLD, a, sh=1.); title(im, (("In the sea.", COLD),), a * ez(t, w - .05, w + .2), 330, 124); X, Y, _ = cam.project(31.2, 29.9); text(im, (X, Y + 60), "Egypt", 40, PAPER, a * .9, sh=1.); X, Y, _ = cam.project(35.0, 33.0); text(im, (min(X, 960), Y - 40), "Cyprus", 40, PAPER, a * .9 if X < 1010 else 0, sh=1.)
+        dot(im, x, y, 13, GOLD, a); text(im, (x, y + 66), "Sydney", 56, GOLD, a, sh=1.); title(im, (("In the sea.", COLD),), a * ez(t, w - .05, w + .2), 330, 124); X, Y, _ = cam.project(35.2, 24.9); text(im, (X, Y + 44), "Crete", 40, PAPER, a * .9 * ez(t, M["syd"] + .6, M["syd"] + .9), sh=1.); X, Y, _ = cam.project(35.0, 33.0); text(im, (min(X, 960), Y - 40), "Cyprus", 40, PAPER, a * .9 if X < 1010 else 0, sh=1.)
     # the pairs
     for a0, au, nm, pa, ta, b0, ot, on_, pb, tb, e in STOPS:
         a = win(t, a0, e, .3, .24); b = win(t, b0, e, .3, .24)
@@ -216,13 +216,14 @@ def world(t):
         (x0, y0, _), (x1, y1, _) = cam.project(*at(au)), cam.project(*REAL[ot]); u = (t - a0) / (e - a0)
         if math.hypot(x0 - x1, y0 - y1) < 60 and au != "Kosciuszko": x0, x1 = min(x0, 520) - 14, max(x1, 520) + 26
         card(im, pa, CX[0], CY, CW, CHH, GOLD, ta, a, (x0, y0), u); card(im, pb, CX[1], CY, CW, CHH, COLD, tb, b, (x1, y1), u)
+        a, b = a * ez(y0, 1050, 1110), b * ez(y1, 1050, 1110); a *= 1 - ez(y0, 1400, 1470)
         if au == "Reef": text(im, (x0 + 34, y0 + 4), nm, 48, REEF, a, "l", sh=1.); text(im, (x1 - 60, y1 - 6), on_, 50, COLD, b, "r", sh=1.); dot(im, x1, y1, 11, COLD, b)
         elif au == "Kosciuszko": pin(im, (x0, y0), nm, "r", GOLD, a, 34); pin(im, (x1, y1), on_, "l", COLD, b, -14)
         else: pin(im, (x0, y0), nm, "r", GOLD, a); pin(im, (x1, y1), on_, "l", COLD, b)
     c = ez(t, M["cats"] - .05, M["cats"] + .2); a = win(t, M["peng"] - .05, M["big"] - .05, .25, .24); title(im, (("Athens has penguins.", PAPER),), a * (1 - c), 300, 98); text(im, (W / 2, 396), "About 1,400 live by St Kilda Pier", 38, GOLD, a * (1 - c) * ez(t, M["pier"], M["pier"] + .3), sh=1.); title(im, (("The cats", PAPER), ("have noticed.", COLD)), a * c, 278, 108, 112)
     n = ez(t, M["name"] + .55, M["name"] + .85); a = win(t, M["kos"] - .1, M["reef"] - .05, .25, .24); title(im, (("Skiing, by the beach.", PAPER),), a * (1 - n), 320, 100); title(im, (("Kosciuszko.", GOLD), ("By Kos.", COLD)), a * n, 278, 116, 116)
     title(im, (("A coral reef,", PAPER), ("in the Sahara.", REEF)), win(t, M["sahara"] - .1, M["fits"] - .05, .25, .24), 278, 112, 114)
-    a = win(t, word("greek", M["greek"]) - .2, M["same"] - .05, .25, .24); title(im, (("One big Greek city.", PAPER),), a, 300, 108); text(im, (W / 2, 396), "171,480 people with Greek roots (2021 census)", 38, GOLD, a, sh=1.)
+    a = win(t, word("greek", M["greek"]) - .2, M["same"] - .05, .25, .24); title(im, (("Already rather Greek.", PAPER),), a, 300, 96); text(im, (W / 2, 396), "171,480 people with Greek roots (2021 census)", 38, GOLD, a, sh=1.)
     a = win(t, M["same"] + .3, M["summ"] - .02, .3, .2); X, Y, _ = cam.project(37.9, 23.73); parallel(im, cam, 37.9, win(t, M["same"] + .4, M["notc"] + .3, .7, .5), -45, 95, 3); title(im, (("Same distance.", PAPER), ("Same summer sun.", GOLD)), a, 270, 108, 112)
     return im
 SUN_N, SUN_S = G.SUN, G.SUN * np.array([1, 1, 1.])
@@ -233,11 +234,18 @@ def mean(): z = np.load(f"{HERE}/data/mean.npz"); return {k: z[k].astype(f) for 
 def dayf(): z = np.load(f"{HERE}/data/day.npz"); return {k: z[k].astype(f) for k in z.files}
 HX = [-30, -8, 2, 8, 13, 17, 21, 25, 30, 36, 46]; HC = [(34, 30, 92), (40, 58, 142), (46, 92, 178), (76, 134, 206), (136, 178, 222), (196, 196, 206), (236, 190, 152), (240, 156, 98), (228, 104, 62), (186, 50, 48), (112, 16, 42)]
 def heat(c, day=0): return np.stack([np.interp(c, HX, [q[i] for q in HC]) for i in range(3)], -1).astype(f)
-def samp(z, box, q, la, lo): return cv2.remap(z, ((lo - box[0]) * q).astype(f), ((box[1] - la) * q).astype(f), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
-def cover_air(im, cam, z, box, q, a, edge=8):
-    """The temperature of the air laid over the globe; the ground's own light and dark still show through."""
+@lru_cache(8)
+def wrapped(b, s): z = np.frombuffer(b, f).reshape(s); return np.concatenate([z, z[:, :2]], 1)
+def samp(z, box, q, la, lo):
+    if box[0] == -180: z = wrapped(z.tobytes(), z.shape); lo = (lo + 180) % 360 - 180
+    return cv2.remap(z, ((lo - box[0]) * q).astype(f), ((box[1] - la) * q).astype(f), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+def cover_air(im, cam, z, a, day=None, w=0.):
+    """The temperature of the air laid over the globe; the ground's own light and dark still show through. day: one hour's map, taking over by w where it has data."""
     if a <= .01: return im
-    la, lo, h = grid(cam); v = samp(z, box, q, la, lo); e1 = box[0] + z.shape[1] / q; k = (h * G.S(lo, box[0] + .5, box[0] + edge) * (1 - G.S(lo, e1 - edge, e1 - .5))).astype(f)[..., None] * a * .84; lum = im.mean(-1, keepdims=True); return im * (1 - k) + heat(v) * (.60 + .55 * np.clip(lum / 110, 0, 1.25)) * k
+    la, lo, h = grid(cam); v = samp(z, (-180, float(BOX[z is mean()["jan_t2m"]])), 2, la, lo); k = (h * a * .84).astype(f)[..., None]; lum = im.mean(-1, keepdims=True)
+    if w > 0: m = w * G.S(lo, 95.5, 103) * (1 - G.S(lo, 171.5, 179)) * G.S(la, -77, -70) * (1 - G.S(la, -22, -16)); v = v * (1 - m) + samp(day, (95, -15), 4, la, lo) * m
+    return im * (1 - k) + heat(v) * (.60 + .55 * np.clip(lum / 110, 0, 1.25)) * k
+BOX = (90, 0)
 @lru_cache(None)
 def lanes(s):
     """Lines that follow the month's average wind. Direction is the data; the pace is evened out so weak winds can be seen."""
@@ -265,10 +273,10 @@ WHY0 = M["same"] + .35; SW = M["swap"] + 1.25; SW1 = M["none"] - .05
 def north(t, k):
     cam = G.Cam(k[0], k[1], k[2], 42, k[3], 0); im = world(t) if t < M["notc"] + .4 else G.earth(t, cam); a = ez(t, M["notc"] - .1, M["athn"] + .5)
     if t >= M["notc"] + .4: G.SUN = SUN_N
-    im = cover_air(im, cam, mean()["jul_t2m"], mean()["jul_box"], 2, a, 14); winds(im, cam, t, "jul", ez(t, M["wind"] - .1, M["wind"] + .7), (255, 226, 190)); stream(im, cam, t, "jul", 37.98, 23.73, NU, M["side"] + .3, 1.6, WARM, 1.); return im
+    im = cover_air(im, cam, mean()["jul_t2m"], a); winds(im, cam, t, "jul", ez(t, M["wind"] - .1, M["wind"] + .7), (255, 226, 190)); stream(im, cam, t, "jul", 37.98, 23.73, NU, M["side"] + .3, 1.6, WARM, 1.); return im
 def south(t, k):
     """The southern hemisphere from the mirrored place, turned over: Melbourne sits exactly where Athens did."""
-    c = G.Cam(-k[0], k[1] - SL, k[2], 42, H - k[3], 0); im = G.earth(t, c); im = cover_air(im, c, mean()["jan_t2m"], mean()["jan_box"], 2, 1., 14); winds(im, c, t, "jan", 1., (206, 228, 255)); stream(im, c, t, "jan", -37.81, 144.96, NU + 40, SW + .9, 2.2, (150, 206, 255), 1.); return im
+    c = G.Cam(-k[0], k[1] - SL, k[2], 42, H - k[3], 0); im = G.earth(t, c); im = cover_air(im, c, mean()["jan_t2m"], 1.); winds(im, c, t, "jan", 1., (206, 228, 255)); stream(im, c, t, "jan", -37.81, 144.96, NU + 40, SW + .9, 2.2, (150, 206, 255), 1.); return im
 NU = 60
 def why(t):
     k = camkeys(t); cam = G.Cam(k[0], k[1], k[2], 42, k[3], 0); X, Y, _ = cam.project(37.9, 23.73); g = ez(t, SW, SW1)
@@ -282,7 +290,7 @@ def why(t):
     scrim(im, 300, 270, .62); scrim(im, 1420, 130, .35); n, cn, sw, no, oc = M["athn"], M["cont"], M["swap"], M["none"], M["ocean"]
     # the two cities, one place
     p = ez(t, M["summ"] - .1, M["summ"] + .2); fa = 1 - g; dot(im, X, Y, 12, PAPER, p); text(im, (X + 30, Y + 4), "Athens", 50, COLD, p * fa, "l", sh=1.); text(im, (X - 30, Y + 4), "Melbourne", 50, GOLD, p * (1 if g < .5 else 1), "r", sh=1.)
-    e = CUTS[0] + .1; q = win(t, word("twenty-eight") - .1, sw + .3, .2, .4); text(im, (805, 1318), "28\u00b0C", 118, WARM, q, sh=1.); text(im, (805, 1392), "Athens, July", 34, PAPER, q, sh=1.); q = win(t, word("twenty.", M["meln"]) - .1, sw + .3, .2, .4); text(im, (275, 1318), "20\u00b0C", 118, COLD, q, sh=1.); text(im, (275, 1392), "Melbourne, January", 34, PAPER, q, sh=1.)
+    e = CUTS[1] + .02; q = win(t, word("twenty-eight") - .1, sw + .3, .2, .4); text(im, (805, 1318), "28\u00b0C", 118, WARM, q, sh=1.); text(im, (805, 1392), "Athens, July", 34, PAPER, q, sh=1.); q = win(t, word("twenty.", M["meln"]) - .1, sw + .3, .2, .4); text(im, (275, 1318), "20\u00b0C", 118, COLD, q, sh=1.); text(im, (275, 1392), "Melbourne, January", 34, PAPER, q, sh=1.)
     title(im, (("Same summer?", PAPER),), win(t, M["summ"] - .02, n + .1, .25, .2), 280, 118); title(im, (("Not even close.", GOLD),), win(t, M["notc"] - .05, n + .1, .22, .2), 396, 108)
     title(im, (("Eight degrees", PAPER), ("apart.", GOLD)), win(t, word("twenty.", M["meln"]) - .1, M["wind"] - .02, .25, .2), 280, 112, 114); title(im, (("It\u2019s the wind.", PAPER),), win(t, M["wind"] - .05, cn + .1, .25, .2), 330, 122)
     title(im, (("Athens: off", PAPER), ("warm land.", WARM)), win(t, cn + .15, sw + .1, .25, .2), 280, 112, 114); title(im, (("Melbourne\u2019s", PAPER), ("real neighbour?", GOLD)), win(t, sw + .2, no - .1, .25, .2), 280, 108, 114); title(im, (("Nothing.", PAPER),), win(t, no - .05, e, .15, .2), 280, 124); title(im, (("Just cold ocean.", COLD),), win(t, oc + .1, e, .25, .2), 398, 106)
@@ -303,12 +311,12 @@ def front(im, c, h, a):
     """The leading edge of the cold air: where the model's temperature falls fastest."""
     z = cv2.GaussianBlur(field(h, "day"), (0, 0), 1.2); gy, gx = np.gradient(z); g = np.hypot(gx, gy); la, lo, _ = grid(c); v, s = samp(z, (95, -15), 4, la, lo), samp(g.astype(f), (95, -15), 4, la, lo); k = np.exp(-((v - 32.5) / .7) ** 2) * G.S(s, .7, 1.8); k = k.astype(f); im += (k * 150 + cv2.GaussianBlur(k, (0, 0), 14) * 130)[..., None] * a * A(.86, .95, 1); return im
 def change(t):
-    k = hold([(CUTS[1], -48., 144.96, 1.16, H - 1010, 0), (CUTS[1] + TURN + .3, -44., 144.96, .80, 1000, 0), (M["jan"], -39.0, 144.9, .33, 1090, 0), (END + .4, -38.5, 144.95, .26, 1090, 0)], t); c = G.Cam(k[0], k[1], k[2], 42, k[3], 0); im = G.earth(t, c); h = hour(t); j = ez(t, CUTS[1] + .1, CUTS[1] + 1.0)
-    w = ez(t, CUTS[1] + .3, CUTS[1] + 1.4); im = cover_air(im, c, mean()["jan_t2m"], mean()["jan_box"], 2, 1 - w, 14) if w < .99 else im; im = cover_air(im, c, field(h, "day"), (95, -15), 4, w, 8); im = coast(im, c, (-60, -10, 110, 180), 3 if k[2] < .5 else 2); im = streaks(im, c, t, h) if w > .3 else im; im = front(im, c, h, ez(t, M["jan"] - .5, M["jan"] + .3))
+    k = hold([(CUTS[1], -48., 144.96, 1.16, H - 1010, 0), (CUTS[1] + TURN, -47., 144.96, 1.12, 960, 0), (M["jan"], -39.0, 144.9, .33, 1090, 0), (END + .4, -38.5, 144.95, .26, 1090, 0)], t); c = G.Cam(k[0], k[1], k[2], 42, k[3], 0); im = G.earth(t, c); h = hour(t); j = ez(t, CUTS[1] + .1, CUTS[1] + 1.0)
+    w = ez(t, CUTS[1] + .3, CUTS[1] + 1.4); im = cover_air(im, c, mean()["jan_t2m"], 1., field(h, "day"), w); im = coast(im, c, (-60, -10, 110, 180), 3 if k[2] < .5 else 2); im = streaks(im, c, t, h) if w > .3 else im; im = front(im, c, h, ez(t, M["jan"] - .5, M["jan"] + .3))
     x, y, _ = c.project(*AU["Melbourne"]); up = CUTS[1] + TURN
     if t < up:                                               # the picture turns the right way up, like a card
-        q = math.cos(math.pi * glide(t, CUTS[1], up)); s = max(abs(q), .02); src = im[::-1] if q > 0 else im; cy = H / 2; mt = np.float32([[1, 0, 0], [0, s, cy * (1 - s)]]); im = cv2.warpAffine(src.copy(), mt, (W, H), flags=cv2.INTER_AREA, borderMode=cv2.BORDER_CONSTANT, borderValue=(17, 13, 32)); y = (H - y if q > 0 else y) * s + cy * (1 - s)
-    scrim(im, 340, 330, .62); dot(im, x, y, 13, PAPER, 1); ring(im, x, y, t, 1.); text(im, (x + 40, y - 44), "Melbourne", 56, PAPER, 1, "l", sh=1.)
+        q = math.cos(math.pi * glide(t, CUTS[1], up)); s = max(abs(q), .02); src = im[::-1] if q > 0 else im; cy = H / 2; mt = np.float32([[1, 0, 0], [0, s, cy * (1 - s)]]); im = cv2.warpAffine(src.copy(), mt, (W, H), flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REPLICATE); y = (H - y if q > 0 else y) * s + cy * (1 - s)
+    scrim(im, 340, 330, .62); dot(im, x, y, 13, PAPER, 1); ring(im, x, y, t, 1.); text(im, (x + 40, y - 44), "Melbourne", 56, PAPER, 1, "l", sh=1.); place(im, c, -35.28, 149.13, "Canberra", "l", PAPER, ez(t, M["jan"] - .4, M["jan"]), None, 42, 24, -16, 8)
     d = word("desert", M["change"]); o = word("ocean?", M["change"]); title(im, (("Hot wind", PAPER), ("off the desert...", WARM)), win(t, M["change"] + 1.0, o - .15, .25, .2), 280, 112, 116); title(im, (("...then cold,", PAPER), ("off the ocean.", COLD)), win(t, o - .12, M["jan"] - .02, .22, .2), 280, 112, 116)
     a = ez(t, M["jan"] - .02, M["jan"] + .25); u = ez(t, HIT, NINE - .1); v = 42.3 - 11.5 * u; s = ez(u); col = tuple(p * (1 - s) + r * s for p, r in zip(WARM, COLD)); text(im, (W / 2, 330), f"{v:.1f}\u00b0C", 200, col, a, sh=1.); text(im, (W / 2, 476), f"2.{int(round(9 * u)):02d}pm", 78, PAPER, a, sh=1.); text(im, (W / 2, 548), "Melbourne city, 25 January 2019", 38, PAPER, a, sh=1.); return im
 def scene(t): return world(t) if t < CUTS[0] else why(t) if t < CUTS[1] else change(t)
