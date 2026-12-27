@@ -4,7 +4,7 @@ permissions: {contents: read}
 jobs:
   part:
     runs-on: ubuntu-latest
-    strategy: {fail-fast: false, matrix: {i: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24]}}
+    strategy: {fail-fast: false, matrix: {i: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -13,6 +13,6 @@ jobs:
       - run: |
           cd marketing/instagram/new-year-weird; mkdir -p "$GITHUB_WORKSPACE/out"
           [ -f ../new-year-light/data/world7.npz ] || python ../new-year-light/prep7.py
-          a=(7.9 8.5 9.4 10.3 12.5 17 19.4 20.7 23 27.6 31 32.6 33.6 38 43.2 45.6 47.5 53 55 56 57.2 62 65 67 69); python weird.py still "$GITHUB_WORKSPACE/out" ${a[${{ matrix.i }}]}
+          python weird.py chunk ${{ matrix.i }} 20 "$GITHUB_WORKSPACE/out/part_$(printf %02d ${{ matrix.i }}).mp4"
       - uses: actions/upload-artifact@v4
         with: {name: 'part-${{ matrix.i }}', path: 'out/*', retention-days: 3}
