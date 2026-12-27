@@ -137,18 +137,25 @@ SH = -159.3; END = M["alps_end"] + .35; G.SUN = np.array([.35, .10, .60]); ICEB 
 Z = dict(Aoraki=(-43.595, 170.142), Haast=(-43.95, 168.62), Taranaki=(-39.297, 174.064), Cropp=(-43.07, 170.96), Milford=(-44.671, 167.926))
 I = dict(Pisa=(43.723, 10.397), Riviera=(44.135, 9.684), Marsili=(39.284, 14.398), Siena=(43.318, 11.331))
 def nz(n): return -Z[n][0], Z[n][1] + SH                                                 # where a New Zealand place lands
-FL0, FL1 = word("over") - .30, M["hook_end"] + .80; SL0, SL1 = word("across") - .25, word("exactly") + .10; LAND = SL1
+FL0, FL1 = .12, M["hook_end"] + .80; SL0, SL1 = word("across") - .25, word("exactly") + .10; LAND = SL1
 def theta(t): return math.pi * glide(t, FL0, FL1)
 def slide(t): return SH * glide(t, SL0, SL1)
 def follow(t):
     """The camera stays on New Zealand all the way over the equator and all the way round to Europe."""
     u, v = glide(t, FL0, FL1), glide(t, SL0, SL1); a, b = math.sin(math.pi * u), math.sin(math.pi * v); e = ez(t, FL1 - .5, FL1 + .7)
     return G.Cam(-41 * math.cos(math.pi * u) - 5 * b + .4 * v, 172.5 + 4 * e * (1 - v) - 159.9 * v, .56 + .15 * e * (1 - v) - .10 * v + 1.05 * a + .62 * b, 42, 1030 - 20 * e + 60 * a)
-CAM = [(LAND + .12, 41.4, 12.6, .46, 1010, 0), (M["what_end"] + .15, 41.4, 12.6, .42, 1010, 0),
-       (M["peak"] + 1.05, 43.60, 10.65, .082, 1290, 0), (M["tower_end"] + .35, 43.60, 10.65, .074, 1290, 0), (M["peng"] + .8, 44.05, 9.50, .082, 1290, 0), (M["peng_end"] + .35, 44.05, 9.50, .074, 1290, 0), (M["volc"] + 1.25, 39.29, 14.58, .088, 1290, 0), (M["under_end"] + .3, 39.29, 14.58, .074, 1290, 0),
+CAM = [(LAND + .12, 41.4, 12.6, .46, 1010, 0), (M["what_end"] - .45, 41.4, 12.6, .44, 1010, 0),
+       (M["peak"] + 1.35, 43.60, 10.65, .082, 1290, 0), (M["tower_end"] + .35, 43.60, 10.65, .074, 1290, 0), (M["peng"] + .8, 44.05, 9.50, .082, 1290, 0), (M["peng_end"] + .10, 44.05, 9.50, .074, 1290, 0), (M["volc"] + 1.45, 39.29, 14.58, .088, 1290, 0), (M["under_end"] + .05, 39.29, 14.58, .074, 1290, 0),
        (M["diff"] + 1.2, 43.19, 11.50, .090, 1430, 0), (M["cropp_end"] + .6, 43.19, 11.50, .084, 1430, 0)]
 ITA = [(M["alps"] - .3, 43.4, 11.0, .34, 1060, 0), (END + .5, 44.8, 10.7, .27, 1060, 0)]
 NZL = [(M["wind"] - .4, -42.4, 161, .72, 1030, 0), (word("slam") - .3, -42.6, 164.5, .56, 1030, 0), (M["wind_end"] + .5, -43.5, 169.0, .27, 1060, 0)]
+def hold(keys, t):
+    """Between two keys: an even zoom (same rate all the way), rising a little when there is far to go."""
+    for a, b in zip(keys, keys[1:]):
+        if t < b[0]:
+            k = max(0, ez(t, a[0], b[0]) * .55 + glide(t, a[0], b[0]) * .35 + min(max((t - a[0]) / (b[0] - a[0]), 0), 1) * .10); far = math.hypot(b[1] - a[1], (b[2] - a[2]) * .72) if max(a[3], b[3]) < .2 else 0
+            o = [p + (q - p) * k for p, q in zip(a[1:], b[1:])]; z = a[3] * (b[3] / a[3]) ** k; g = (z - a[3]) / (b[3] - a[3]) if a[3] / b[3] > 1.6 else k; o[0], o[1] = a[1] + (b[1] - a[1]) * g, a[2] + (b[2] - a[2]) * g; o[2] = z + .022 * far * math.sin(math.pi * k); return tuple(o)
+    return keys[-1][1:]
 def cam_at(K, t): k = hold(K, t); return G.Cam(k[0], k[1], k[2], 42, k[3], k[4])
 def mark(im, xy, n, side, col, a, size=54, dx=40, dy=0, r=17):
     if a > .01: x, y = xy[:2]; dot(im, x, y, r, col, a); text(im, (x + (dx if side == "l" else -dx), y + dy), n, size, col, a, side, sh=1.)
@@ -235,9 +242,9 @@ def on_italy(t):
     title(im, (("So what lands", PAPER), ("where?", GOLD)), win(t, M["what"], M["peak"] - .02, .22, .2), 262, 118, 120)
     dim = win(t, M["peak"] + .3, M["wind"] - .1, .8, .3) * .42; im *= 1 - dim; im += A(12, 10, 30) * dim * .5
     # the mountain and the tower
-    T = M["tower"]; w = word("leaning"); a = win(t, M["peak"] + .55, M["peng"] + .15, .35, .3); p, q = cam.project(*nz("Aoraki")), cam.project(*I["Pisa"]); tq = word("pisa") - .35
+    T = M["tower"]; w = word("leaning"); a = win(t, M["peak"] + .85, M["peng"] + .15, .35, .3); p, q = cam.project(*nz("Aoraki")), cam.project(*I["Pisa"]); tq = word("pisa") - .35
     if a > .01:
-        pair(im, p, q, t, M["peak"] + .8, tq, a, ((p[0] + q[0]) / 2, max(p[1], q[1]) + 118), "39 km  ·  24 miles"); b = ez(t, M["peak"] + .8, M["peak"] + 1.15) * a; c = ez(t, w - .15, w + .2) * a; card(im, ("pisa", 640, 1130, 1130), 224, 770, 370, 620, COLD, "Leaning by 1178" if t > T + .9 else "Pisa", c, q, (t - w) / 7); card(im, ("aoraki", 420, 400, 760), 734, 770, 590, 620, GOLD, "People arrive after about 1250" if t > word("settled") - .1 else "Aoraki / Mount Cook", b, p, (t - M["peak"]) / 8)
+        pair(im, p, q, t, M["peak"] + 1.1, tq, a, ((p[0] + q[0]) / 2, max(p[1], q[1]) + 118), "39 km  ·  24 miles"); b = ez(t, M["peak"] + .95, M["peak"] + 1.3) * a; c = ez(t, w - .15, w + .2) * a; card(im, ("pisa", 640, 1130, 1130), 224, 770, 370, 620, COLD, "Leaning by 1178" if t > T + .9 else "Pisa", c, q, (t - w) / 7); card(im, ("aoraki", 420, 400, 760), 734, 770, 590, 620, GOLD, "People arrive after about 1250" if t > word("settled") - .1 else "Aoraki / Mount Cook", b, p, (t - M["peak"]) / 8)
         text(im, (q[0] - 38, q[1] + 6), "Pisa", 56, COLD, ez(t, tq, tq + .3) * a, "rm", sh=1.); text(im, (p[0] + 40, p[1] + 40), "Aoraki", 56, GOLD, b, "lm", sh=1.)
     title(im, (("New Zealand's", PAPER), ("highest mountain...", GOLD)), win(t, M["peak"], w - .08, .22, .18), 252, 104, 110); title(im, (("...down the road", PAPER), ("from Pisa.", COLD)), win(t, w - .08, T - .02, .18, .2), 252, 108, 114); k = word("before", T); title(im, (("That tower was", PAPER), ("already leaning...", COLD)), win(t, T, k - .02, .22, .18), 252, 108, 112); title(im, (("...before anyone settled", PAPER), ("in New Zealand.", GOLD)), win(t, k, M["peng"] - .02, .18, .2), 252, 90, 112)
     # penguins on the Riviera
@@ -246,10 +253,10 @@ def on_italy(t):
         pair(im, p, q, t, P + .6, r, a, ((p[0] + q[0]) / 2, max(p[1], q[1]) + 118), "37 km  ·  23 miles"); card(im, ("tawaki", 640, 660, 1000), 282, 750, 470, 560, GOLD, "Tawaki penguin", a, p, (t - P) / 5); card(im, ("vernazza", 560, 398, 650), 798, 750, 470, 560, COLD, "Cinque Terre", ez(t, r - .1, r + .25) * a, q, (t - r) / 4); text(im, (p[0] - 40, p[1] + 34), "Penguins", 56, GOLD, ez(t, P + .6, P + .9) * a, "rm", sh=1.); text(im, (q[0] + 40, q[1] - 6), "Riviera", 56, COLD, ez(t, r, r + .3) * a, "lm", sh=1.)
     title(im, (("Penguins...", GOLD), ("on the Riviera!", COLD)), win(t, P, M["volc"] - .02, .22, .2), 252, 116, 118)
     # two volcanoes, one under the sea
-    V, U = M["volc"], M["under"]; n = word("another"); a = win(t, V + .75, M["diff"] + .15, .35, .3); p, q = cam.project(*nz("Taranaki")), cam.project(*I["Marsili"])
+    V, U = M["volc"], M["under"]; n = word("another"); a = win(t, V + .95, M["diff"] + .15, .35, .3); p, q = cam.project(*nz("Taranaki")), cam.project(*I["Marsili"])
     if a > .01:
         x, y = q[:2]; g = ez(t, n - .1, n + .8) * a; Y, X = np.ogrid[:H, :W]; im += (np.exp(-(((X - x) * .94 + (Y - y) * .34) / 62) ** 2 - (((Y - y) * .94 - (X - x) * .34) / 150) ** 2) * g * (.8 + .2 * math.sin(t * 5)))[..., None].astype(f) * A(255, 104, 52) * .8
-        pair(im, p, q, t, V + .95, n, a, ((p[0] + q[0]) / 2, max(p[1], q[1]) + 118), "31 km  ·  19 miles"); card(im, ("taranaki", 930, 420, 680), 798, 750, 470, 560, GOLD, "Mount Taranaki", a, p, (t - V) / 8); card(im, ("marsili", 520, 460, 740), 282, 750, 470, 560, WARM, "Marsili, underwater", ez(t, U - .1, U + .25) * a, q, (t - U) / 5); text(im, (p[0] + 40, p[1] + 40), "Taranaki", 56, GOLD, a, "lm", sh=1.); text(im, (q[0] - 40, q[1] + 40), "Marsili", 56, WARM, ez(t, n, n + .3) * a, "rm", sh=1.)
+        pair(im, p, q, t, V + 1.15, n, a, ((p[0] + q[0]) / 2, max(p[1], q[1]) + 118), "31 km  ·  19 miles"); card(im, ("taranaki", 930, 420, 680), 798, 750, 470, 560, GOLD, "Mount Taranaki", a, p, (t - V) / 8); card(im, ("marsili", 520, 460, 740), 282, 750, 470, 560, WARM, "Marsili, underwater", ez(t, U - .1, U + .25) * a, q, (t - U) / 5); text(im, (p[0] + 40, p[1] + 40), "Taranaki", 56, GOLD, a, "lm", sh=1.); text(im, (q[0] - 40, q[1] + 40), "Marsili", 56, WARM, ez(t, n, n + .3) * a, "rm", sh=1.)
     title(im, (("This volcano lands", GOLD), ("beside another one.", PAPER)), win(t, V, U - .02, .22, .2), 252, 102, 112); k = word("because"); title(im, (("One of Europe's", PAPER), ("biggest volcanoes...", WARM)), win(t, U, k - .1, .22, .18), 252, 108, 112); title(im, (("...hidden", PAPER), ("under the sea.", COLD)), win(t, k - .1, M["diff"] - .02, .18, .2), 252, 116, 116)
     # the rain, to scale
     D, S_, C = M["diff"], M["siena"], M["cropp"]; e = word("eleven"); a = win(t, D + .7, M["wind"] + .2, .4, .3); px = 78
