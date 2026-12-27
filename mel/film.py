@@ -157,7 +157,7 @@ SUN_N, SUN_S = G.SUN, np.array([-.55, .45, -.60])
 CAM = [(-.4, -17, 124, 1.50, 1140, 0), (OVER, 8, 92, 1.72, 1130, 0), (LAND, 33, 24.5, .62, 1150, 4), (M["hook_end"] + .1, 35.5, 23.9, .46, 1190, 5), (M["roots"] + .7, 37.9, 23.72, .27, 1215, 6), (M["roots_end"], 38.0, 23.72, .255, 1215, 6), (M["look_end"], 35.6, 22.0, .56, 1215, 6), (M["peng"] + .8, 37.9, 23.72, .20, 1215, 6), (M["cats_end"], 38.0, 23.72, .185, 1215, 6), (M["ski"] + 1.0, 36.8, 25.3, .24, 1215, 6), (M["aeg_end"], 36.9, 25.3, .23, 1215, 6), (M["coober"] + 1.3, 30.9, 13.3, .36, 1215, 6), (M["trick_end"] + .4, 31.0, 13.3, .34, 1215, 6)]
 CX, CY, CW, CHH = (285, 795), 720, 490, 470
 STOPS = [  # Australia: from, place, photo, tag / the other side: from, place, photo, tag / until, side of each name, heading, line under it, when the line comes
-    (M["roots"] + .5, "Melbourne", ("fest", 640, 420, 700), "Melbourne's Greek festival", word("greek") - .2, "Athens", ("acropolis", 640, 430, 820), "Athens", M["look"] + .1, "One big Greek city.", "171,480 people with Greek roots (2021 census)", word("greek") + .3),
+    (M["roots"] + .5, "Melbourne", ("fest", 640, 420, 700), "Greek Melbourne", word("greek") - .2, "Athens", ("acropolis", 640, 430, 820), "Athens", M["look"] + .1, "One big Greek city.", "171,480 people with Greek roots (2021 census)", word("greek") + .3),
     (M["peng"] - .1, "St Kilda Pier", ("peng", 660, 520, 900), "Melbourne", M["cats"] - .15, "Athens", ("cat", 470, 428, 880), "Athens", M["ski"] - .06, "1,400 penguins.", "St Kilda Pier, 6 km from the city centre", M["peng"] + 1.7),
     (M["ski"] + .15, "Mount Buller", ("buller", 760, 520, 800), "Australia", word("aegean") - .2, "Santorini", ("santorini", 700, 470, 800), "Greece", M["coober"] - .06, "Skiing, by Santorini.", "Mount Buller, 1,805 m", M["aeg"] + .1),
     (M["coober"] + .35, "Coober Pedy", ("coober", 640, 500, 900), "Australia", M["homes"] - .1, "Gharyan", ("gharyan", 700, 520, 1000), "Libya", M["same"] + .1, "Homes underground.", "Dug into the rock, out of the heat", M["trick"] - .1)]
@@ -183,14 +183,14 @@ def world(t):
 # ---------- why: both summers at once, in real ERA5 temperatures. Melbourne's half is turned over, so the equator is at the foot of both
 @lru_cache(None)
 def era(): z = np.load(f"{HERE}/data/era5.npz"); return {k: z[k].astype(f) for k in z.files}
-def heat(c):
+def heat(c, day=0):
     """2 m temperature to colour: deep blue, pale blue, cream, orange, dark red."""
-    x = [-30, -5, 5, 12, 18, 23, 28, 34, 44]; p = [(26, 22, 84), (34, 58, 146), (52, 112, 190), (112, 166, 208), (214, 190, 172), (240, 160, 96), (232, 104, 62), (196, 52, 48), (120, 18, 44)]; return np.stack([np.interp(c, x, [q[i] for q in p]) for i in range(3)], -1).astype(f)
+    x = [-30, 4, 13, 19, 25, 30, 35, 39, 46] if day else [-30, -5, 5, 12, 18, 23, 28, 34, 44]; p = [(26, 22, 84), (34, 58, 146), (52, 112, 190), (112, 166, 208), (214, 190, 172), (240, 160, 96), (232, 104, 62), (196, 52, 48), (120, 18, 44)]; return np.stack([np.interp(c, x, [q[i] for q in p]) for i in range(3)], -1).astype(f)
 def grid(c): X, Y = np.meshgrid((np.arange(W, dtype=f) + .5 - W / 2) / c.f, (c.cy - np.arange(H, dtype=f) - .5) / c.f); _, p, h, _, _, _ = G.sphere(c, X, Y, 1.); la, lo = G.ll(p); return la.astype(f), lo.astype(f), h
-def lay(im, c, z, west, north, a, g=None):
+def lay(im, c, z, west, north, a, g=None, day=0):
     """A temperature field laid on the globe; the ground's own light and dark still show through."""
     la, lo, h = g or grid(c); v = cv2.remap(z, ((lo - west) * 4).astype(f), ((north - la) * 4).astype(f), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); e = (h * G.S(lo, west + .5, west + 6) * (1 - G.S(lo, west + (z.shape[1] - 1) / 4 - 6, west + (z.shape[1] - 1) / 4 - .5)) * (1 - G.S(la, north - 5, north - .3)) * G.S(la, north - (z.shape[0] - 1) / 4 + .3, north - (z.shape[0] - 1) / 4 + 5)).astype(f)[..., None]
-    lum = im.mean(-1, keepdims=True); k = a * .80 * e; return im * (1 - k) + heat(v) * (.62 + .55 * np.clip(lum / 120, 0, 1.2)) * k
+    lum = im.mean(-1, keepdims=True); k = a * .80 * e; return im * (1 - k) + heat(v, day) * (.62 + .55 * np.clip(lum / 120, 0, 1.2)) * k
 @lru_cache(None)
 def shore():
     """Real coastlines, as points."""
@@ -225,10 +225,10 @@ def why(t):
 HIT = word("forty-two") + .55; NINE = M["nine_end"]
 def hour(t):
     """Hours into the ERA5 day. The model's front reaches the city as the thermometer starts to fall."""
-    return float(np.interp(t, [CUTS[1], HIT, NINE, END + .5], [6.5, 10.1, 12.5, 14.5]))
+    return float(np.interp(t, [CUTS[1], HIT, NINE, END + .5], [6.5, 10.1, 13.0, 15.0]))
 def field(h, k): z = era()[k]; i = min(max(int(h), 0), len(z) - 2); w = h - i; return z[i] * (1 - w) + z[i + 1] * w
 def change(t):
-    k = hold([(CUTS[1] - .1, -40.2, 144.4, .46, 1060, 0), (HIT, -38.9, 144.7, .27, 1090, 0), (END + .4, -38.6, 144.8, .23, 1090, 0)], t); c = G.Cam(k[0], k[1], k[2], 42, k[3], k[4]); G.SUN = SUN_S; im = G.earth(t, c); G.SUN = SUN_N; h = hour(t); im = lay(im, c, field(h, "day"), 95, -15, 1.); im = coast(im, c, (-60, -20, 120, 165), 3); im = streaks(im, c, t, h); scrim(im, 340, 330, .62)
+    k = hold([(CUTS[1] - .1, -40.2, 144.4, .46, 1060, 0), (HIT, -38.9, 144.7, .27, 1090, 0), (END + .4, -38.6, 144.8, .23, 1090, 0)], t); c = G.Cam(k[0], k[1], k[2], 42, k[3], k[4]); G.SUN = SUN_S; im = G.earth(t, c); G.SUN = SUN_N; h = hour(t); im = lay(im, c, field(h, "day"), 95, -15, 1., day=1); im = coast(im, c, (-60, -20, 120, 165), 3); im = streaks(im, c, t, h); scrim(im, 340, 330, .62)
     x, y, _ = c.project(*AU["Melbourne"]); dot(im, x, y, 12, PAPER, 1); ring(im, x, y, t, 1.); text(im, (x + 34, y - 40), "Melbourne", 52, PAPER, 1, "l", sh=1.)
     a = ez(t, M["jan"] - .05, M["jan"] + .25); q = 1 - a; title(im, (("Then the wind", PAPER), ("turns.", COLD)), win(t, CUTS[1] + .1, M["jan"] + .02, .25, .2), 290, 120, 122)
     v = 42.3 - 11.5 * ez(t, HIT, NINE - .1); m = 9 * ez(t, HIT, NINE - .1); s = ez((42.3 - v) / 11.5); col = tuple(p * (1 - s) + r * s for p, r in zip(WARM, COLD)); text(im, (W / 2, 330), f"{v:.1f}\u00b0C", 190, col, a, sh=1.); text(im, (W / 2, 470), f"2.{int(round(m)):02d}pm", 74, PAPER, a, sh=1.); text(im, (W / 2, 540), "Melbourne city, 25 January 2019", 38, PAPER, a, sh=1.); return im
