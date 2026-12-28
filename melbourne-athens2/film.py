@@ -177,7 +177,7 @@ def camkeys(t): return follow(t) if t < X0 else hold(CAM, t)
 CX, CY, CW, CHH = (285, 795), 720, 490, 470
 STOPS = [  # Australia: from, place, name, photo, tag / the other: from, place, name, photo, tag / until / colour of the first
     (M["peng"] + .0, "St Kilda Pier", "Melbourne", ("peng", 740, 400, 760), "Little penguin", M["cats"] - .1, "Athens", "Athens", ("cat", 400, 400, 720), "Athens", M["big"] - .05),
-    (M["ski"] + .25, "Kosciuszko", "Kosciuszko", ("ski", 820, 560, 700), "Australia, July", M["kos"] - .1, "Kos", "Kos", ("kos", 520, 400, 680), "Kos, July", M["reef"] - .05),
+    (M["ski"] + .25, "Kosciuszko", "Kosciuszko", ("ski", 820, 560, 700), "Thredbo, Australia", M["kos"] - .1, "Kos", "Kos", ("kos", 520, 400, 680), "Kos, Greece", M["reef"] - .05),
     (M["reef"] + .3, "Reef", "The reef", ("reef", 640, 440, 860), "Great Barrier Reef", M["sahara"] - .1, "Sahara", "Sahara", ("dune2", 640, 420, 800), "Sahara", M["fits"] - .05),
     (M["fits"] + .5, "Melbourne", "Melbourne", ("greek", 640, 440, 860), "Melbourne", word("greek", M["greek"]) - .2, "Athens", "Athens", ("acropolis", 760, 400, 800), "Athens", M["same"] - .05)]
 RL = np.array([(-10.7, 143.9), (-12, 143.7), (-13.4, 143.9), (-14.5, 145.3), (-16, 145.95), (-17.4, 146.6), (-18.4, 147.4), (-19.3, 148.8), (-20.2, 150.4), (-21.2, 151.9), (-22.4, 152.5), (-23.9, 152.1)])
@@ -224,7 +224,7 @@ def world(t):
     n = ez(t, M["name"] + .55, M["name"] + .85); a = win(t, M["kos"] - .1, M["reef"] - .05, .25, .24); title(im, (("Skiing, by the beach.", PAPER),), a * (1 - n), 320, 100); title(im, (("Kosciuszko.", GOLD), ("By Kos.", COLD)), a * n, 278, 116, 116)
     title(im, (("A coral reef,", PAPER), ("in the Sahara.", REEF)), win(t, M["sahara"] - .1, M["fits"] - .05, .25, .24), 278, 112, 114)
     a = win(t, word("greek", M["greek"]) - .2, M["same"] - .05, .25, .24); title(im, (("Already rather Greek.", PAPER),), a, 300, 96); text(im, (W / 2, 396), "171,480 people with Greek roots (2021 census)", 38, GOLD, a, sh=1.)
-    a = win(t, M["same"] + .3, M["summ"] - .02, .3, .2); X, Y, _ = cam.project(37.9, 23.73); parallel(im, cam, 37.9, win(t, M["same"] + .4, M["notc"] + .3, .7, .5), -45, 95, 3); title(im, (("Same distance.", PAPER), ("Same summer sun.", GOLD)), a, 270, 108, 112)
+    a = win(t, M["same"] + .3, M["summ"] - .02, .3, .2); X, Y, _ = cam.project(37.9, 23.73); parallel(im, cam, 37.9, win(t, M["same"] + .4, M["notc"] + .3, .7, .5), -45, 95, 3)
     return im
 SUN_N, SUN_S = G.SUN, G.SUN * np.array([1, 1, 1.])
 # ---------- why: one globe. First what lies beyond Athens, then, spreading out from the city, what really lies beyond Melbourne
@@ -291,6 +291,7 @@ def why(t):
     # the two cities, one place
     p = ez(t, M["summ"] - .1, M["summ"] + .2); fa = 1 - g; dot(im, X, Y, 12, PAPER, p); text(im, (X + 30, Y + 4), "Athens", 50, COLD, p * fa, "l", sh=1.); text(im, (X - 30, Y + 4), "Melbourne", 50, GOLD, p * (1 if g < .5 else 1), "r", sh=1.)
     e = CUTS[1] + .02; q = win(t, word("twenty-eight") - .1, sw + .3, .2, .4); text(im, (805, 1318), "28\u00b0C", 118, WARM, q, sh=1.); text(im, (805, 1392), "Athens, July", 34, PAPER, q, sh=1.); q = win(t, word("twenty.", M["meln"]) - .1, sw + .3, .2, .4); text(im, (275, 1318), "20\u00b0C", 118, COLD, q, sh=1.); text(im, (275, 1392), "Melbourne, January", 34, PAPER, q, sh=1.)
+    title(im, (("Same distance.", PAPER), ("Same summer sun.", GOLD)), win(t, M["same"] + .4, M["summ"] - .02, .3, .2), 270, 108, 112)
     title(im, (("Same summer?", PAPER),), win(t, M["summ"] - .02, n + .1, .25, .2), 280, 118); title(im, (("Not even close.", GOLD),), win(t, M["notc"] - .05, n + .1, .22, .2), 396, 108)
     title(im, (("Eight degrees", PAPER), ("apart.", GOLD)), win(t, word("twenty.", M["meln"]) - .1, M["wind"] - .02, .25, .2), 280, 112, 114); title(im, (("It\u2019s the wind.", PAPER),), win(t, M["wind"] - .05, cn + .1, .25, .2), 330, 122)
     title(im, (("Athens: off", PAPER), ("warm land.", WARM)), win(t, cn + .15, sw + .1, .25, .2), 280, 112, 114); title(im, (("Melbourne\u2019s", PAPER), ("real neighbour?", GOLD)), win(t, sw + .2, no - .1, .25, .2), 280, 108, 114); title(im, (("Nothing.", PAPER),), win(t, no - .05, e, .15, .2), 280, 124); title(im, (("Just cold ocean.", COLD),), win(t, oc + .1, e, .25, .2), 398, 106)
@@ -299,29 +300,31 @@ def why(t):
 CUTS = [WHY0, M["change"] - .15]; END = M["nobody"] + .3; TURN = .85; HIT = word("forty-two") + .55; NINE = M["nine_end"]
 def hour(t): return float(np.interp(t, [CUTS[1], M["change_end"], HIT, HIT + .9, NINE, END + .5], [5., 8.3, 9.6, 11.2, 12.6, 13.6]))     # hours after 5am; the model's front reaches the city as the thermometer falls
 def field(h, k): z = dayf()[k]; i = min(max(int(h), 0), len(z) - 2); w = h - i; return z[i] * (1 - w) + z[i + 1] * w
-def streaks(im, c, t, h):
+def streaks(im, c, t, h, wide=0, a=.95):
     """The model's own wind: short trails of air that move the way it blew."""
-    r = np.random.default_rng(12); n = 560; la0, lo0, ph, sp = -46 + 15 * r.random(n), 136 + 18 * r.random(n), r.random(n), .5 + .5 * r.random(n); u, v = field(h, "u"), field(h, "v"); S = lambda z, la, lo: samp(z, (95, -15), 4, la.reshape(-1, 1), lo.reshape(-1, 1))[:, 0]
+    r = np.random.default_rng(12); n = 620 if wide else 560; st = .034 if wide else .013; la0, lo0, ph, sp = (-64 + 50 * r.random(n), 104 + 66 * r.random(n)) + (r.random(n), .5 + .5 * r.random(n)) if wide else (-46 + 15 * r.random(n), 136 + 18 * r.random(n)) + (r.random(n), .5 + .5 * r.random(n)); u, v = field(h, "u"), field(h, "v"); S = lambda z, la, lo: samp(z, (95, -15), 4, la.reshape(-1, 1), lo.reshape(-1, 1))[:, 0]
     age = (ph + t * .42) % 1; cyc = np.floor(ph + t * .42); la, lo = la0 + 2 * np.sin(cyc * 7.1 + lo0), lo0 + 2 * np.cos(cyc * 5.3 + la0); P_ = []; T = S(field(h, "day"), la, lo)
-    for _ in range(26): P_.append((la.copy(), lo.copy())); a, b = S(u, la, lo), S(v, la, lo); la = la + b * .013; lo = lo + a * .013 / np.cos(np.radians(la))
+    for _ in range(26): P_.append((la.copy(), lo.copy())); au, bv = S(u, la, lo), S(v, la, lo); la = la + bv * st; lo = lo + au * st / np.cos(np.radians(la))
     L = []; e = 10 + age * 15
-    for i in range(n): j = int(e[i]); q = [c.project(P_[k][0][i], P_[k][1][i], .003)[:2] for k in range(max(0, j - 11), j + 1)]; w = min(max((T[i] - 22) / 10, 0), 1); L.append((q, [(k + 1) / 12 * math.sin(math.pi * age[i]) * .85 * sp[i] for k in range(len(q))], 3., tuple(p * w + z * (1 - w) for p, z in zip((255, 222, 170), (210, 234, 255)))))
-    strokes(im, L, 4, .95); return im
+    for i in range(n): j = int(e[i]); Q = [c.project(P_[k][0][i], P_[k][1][i], .003) for k in range(max(0, j - 11), j + 1)]; q = [z[:2] for z in Q]; w = min(max((T[i] - 22) / 10, 0), 1); L.append((q, [(k + 1) / 12 * math.sin(math.pi * age[i]) * .85 * sp[i] * Q[k][2] for k in range(len(q))], 3., tuple(p * w + z * (1 - w) for p, z in zip((255, 222, 170), (210, 234, 255)))))
+    strokes(im, L, 4, a); return im
 def front(im, c, h, a):
     """The leading edge of the cold air: where the model's temperature falls fastest."""
     z = cv2.GaussianBlur(field(h, "day"), (0, 0), 1.2); gy, gx = np.gradient(z); g = np.hypot(gx, gy); la, lo, _ = grid(c); v, s = samp(z, (95, -15), 4, la, lo), samp(g.astype(f), (95, -15), 4, la, lo); k = np.exp(-((v - 32.5) / .7) ** 2) * G.S(s, .7, 1.8); k = k.astype(f); im += (k * 150 + cv2.GaussianBlur(k, (0, 0), 14) * 130)[..., None] * a * A(.86, .95, 1); return im
 def change(t):
     k = hold([(CUTS[1], -48., 144.96, 1.16, H - 1010, 0), (CUTS[1] + TURN, -47., 144.96, 1.12, 960, 0), (M["jan"], -39.0, 144.9, .33, 1090, 0), (END + .4, -38.5, 144.95, .26, 1090, 0)], t); c = G.Cam(k[0], k[1], k[2], 42, k[3], 0); im = G.earth(t, c); h = hour(t); j = ez(t, CUTS[1] + .1, CUTS[1] + 1.0)
-    w = ez(t, CUTS[1] + .3, CUTS[1] + 1.4); im = cover_air(im, c, mean()["jan_t2m"], 1., field(h, "day"), w); im = coast(im, c, (-60, -10, 110, 180), 3 if k[2] < .5 else 2); im = streaks(im, c, t, h) if w > .3 else im; im = front(im, c, h, ez(t, M["jan"] - .5, M["jan"] + .3))
+    w = ez(t, CUTS[1] + .3, CUTS[1] + 1.4); im = cover_air(im, c, mean()["jan_t2m"], 1., field(h, "day"), w); im = coast(im, c, (-60, -10, 110, 180), 3 if k[2] < .5 else 2); near = 1 - ez(k[2], .5, .85); im = streaks(im, c, t, h, 1, .95 * ez(w) * (1 - .6 * near)) if w > .05 else im; im = streaks(im, c, t, h, 0, .95 * near) if near > .01 else im; im = front(im, c, h, ez(t, M["jan"] - .5, M["jan"] + .3))
     x, y, _ = c.project(*AU["Melbourne"]); up = CUTS[1] + TURN
     if t < up:                                               # the picture turns the right way up, like a card
         q = math.cos(math.pi * glide(t, CUTS[1], up)); s = max(abs(q), .02); src = im[::-1] if q > 0 else im; cy = H / 2; mt = np.float32([[1, 0, 0], [0, s, cy * (1 - s)]]); im = cv2.warpAffine(src.copy(), mt, (W, H), flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REPLICATE); y = (H - y if q > 0 else y) * s + cy * (1 - s)
-    scrim(im, 340, 330, .62); dot(im, x, y, 13, PAPER, 1); ring(im, x, y, t, 1.); text(im, (x + 40, y - 44), "Melbourne", 56, PAPER, 1, "l", sh=1.); place(im, c, -35.28, 149.13, "Canberra", "l", PAPER, ez(t, M["jan"] - .4, M["jan"]), None, 42, 24, -16, 8)
+    scrim(im, 340, 330, .62); dot(im, x, y, 13, PAPER, 1); ring(im, x, y, t, 1.); text(im, (x + 40, y - 44), "Melbourne", 56, PAPER, 1, "l", sh=1.); place(im, c, -35.28, 149.13, "Canberra", "r", PAPER, ez(t, M["jan"] - .4, M["jan"]), None, 42, 24, -16, 8)
     d = word("desert", M["change"]); o = word("ocean?", M["change"]); title(im, (("Hot wind", PAPER), ("off the desert...", WARM)), win(t, M["change"] + 1.0, o - .15, .25, .2), 280, 112, 116); title(im, (("...then cold,", PAPER), ("off the ocean.", COLD)), win(t, o - .12, M["jan"] - .02, .22, .2), 280, 112, 116)
     a = ez(t, M["jan"] - .02, M["jan"] + .25); u = ez(t, HIT, NINE - .1); v = 42.3 - 11.5 * u; s = ez(u); col = tuple(p * (1 - s) + r * s for p, r in zip(WARM, COLD)); text(im, (W / 2, 330), f"{v:.1f}\u00b0C", 200, col, a, sh=1.); text(im, (W / 2, 476), f"2.{int(round(9 * u)):02d}pm", 78, PAPER, a, sh=1.); text(im, (W / 2, 548), "Melbourne city, 25 January 2019", 38, PAPER, a, sh=1.); return im
 def scene(t): return world(t) if t < CUTS[0] else why(t) if t < CUTS[1] else change(t)
 def cover():
-    G.SUN = SUN_N; cam = G.Cam(25.8, 12.2, 1.10, 42, 1240, 0); im = G.earth(4., cam); continent(im, cam, math.pi, SL, 1., .3); scrim(im, 340, 330, .5); title(im, (("Flip Australia over.", PAPER), ("Melbourne lands", PAPER), ("on Athens.", GOLD)), 1, 350, 112, 116); X, Y, _ = cam.project(37.9, 23.73); dot(im, X, Y, 14, GOLD, 1); text(im, (X + 34, Y - 30), "Athens", 54, COLD, 1, "l", sh=1.); text(im, (X - 34, Y + 26), "Melbourne", 54, GOLD, 1, "r", sh=1.); brand(im); return im
+    G.SUN = SUN_N; cam = G.Cam(22.5, 14., .98, 42, 1130, 0); im = G.earth(4., cam); continent(im, cam, math.pi, SL, 1., .26); scrim(im, 420, 300, .5); title(im, (("Flip Australia over.", PAPER), ("Melbourne lands", PAPER), ("on Athens.", GOLD)), 1, 350, 112, 116); X, Y, _ = cam.project(37.9, 23.73)
+    cx, cy = 300, 1330; strokes(im, [([(cx + 60, cy - 180), (X, Y + 14)], [1, 1], 3, GOLD)], 4, .9); card(im, ("peng", 740, 400, 760), cx, cy, 400, 384, GOLD, "New in Athens", 1, (cx, cy + 192 + 42), 0)
+    dot(im, X, Y, 14, GOLD, 1); text(im, (X + 34, Y - 30), "Athens", 54, COLD, 1, "l", sh=1.); text(im, (X - 34, Y - 10), "Melbourne", 54, GOLD, 1, "r", sh=1.); brand(im); return im
 def frame(t):
     im = scene(t); caption(im, t); brand(im); g = np.random.default_rng(int(t * FPS)).normal(0, 1.5, (H // 2, W // 2, 1)).astype(f); im = im + cv2.resize(g, (W, H), interpolation=cv2.INTER_LINEAR)[..., None]; return np.clip(im, 0, 255).astype(np.uint8)
 if __name__ == "__main__":
