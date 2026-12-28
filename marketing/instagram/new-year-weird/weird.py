@@ -22,15 +22,17 @@ def country(im, xy, keys, al, dim=.80):                                         
     if not q: return im
     m, c = np.zeros((H, W), np.uint8), np.zeros((H, W), np.uint8); cv2.fillPoly(m, q, 255, cv2.LINE_AA, 4); cv2.polylines(c, q, True, 255, 3, cv2.LINE_AA, 4); m = cv2.GaussianBlur(m.astype(np.float32) / 255, (0, 0), 1.2)[..., None]; g = cv2.GaussianBlur(c.astype(np.float32) / 255, (0, 0), 9)[..., None]; c = c.astype(np.float32)[..., None] / 255
     b = np.asarray(im.convert("RGB"), np.float32); o = b * (m * 1.14 + (1 - m) * dim) + m * np.array([9, 7, 6], np.float32); o = o + g * .85 * np.array(GOLD, np.float32) * (1 - m * .5); o = o * (1 - c * .85) + np.array((255, 226, 172), np.float32) * c * .85; return pil(b * (1 - al) + o * al)
-LAB = dict(oga=("Oga, Japan", "midnight (15:00 GMT)"), com=("Comănești", "midnight (22:00 GMT)"), urn=("Urnäsch", "midnight (23:00 GMT)"), all=("Allendale", "midnight (00:00 GMT)"), tal=("Talca, Chile", "midnight (03:00 GMT)"))
-HEAD = dict(oga=("Ogres at the door", "Oga, Japan", "31 December"), com=("The dancing bears", "Comănești, Romania", "30 December"), urn=("The forest men", "Urnäsch, Switzerland", "31 December, then 13 January"), all=("The burning barrels", "Allendale, Northumberland", "31 December"), tal=("The open cemetery", "Talca, Chile", "31 December")); NX = dict(oga="com", com="urn", urn="all", all="tal", tal="ask")
+LAB = dict(oga=("Oga, Japan", "midnight"), com=("Comănești", "midnight"), urn=("Urnäsch", "midnight"), all=("Allendale", "midnight"), tal=("Talca, Chile", "midnight"))
+HEAD = dict(oga=("Ogres at the door", "Oga, Japan", ""), com=("The dancing bears", "Comănești, Romania", "danced every 30 December"), urn=("The forest men", "Urnäsch, Switzerland", "and again on 13 January"), all=("The burning barrels", "Allendale, Northumberland", ""), tal=("The open cemetery", "Talca, Chile", "")); NX = dict(oga="com", com="urn", urn="all", all="tal", tal="ask")
 def hook(im, al):
     L = Lay()
     for s, y, q, c in (("The world's", 294, 104, PAPER), ("weirdest", 412, 170, GOLD), ("New Years", 542, 126, PAPER)): L.text((540, y), s, GL, q, c)
     L.put(im, al, 13); return im
 def head(im, t):
     L = Lay(); L.text((540, 214), "warmsector.com", IB, 32, STONE); L.put(im, 1 - ss(t, S.END - .3, S.END)); hook(im, 1 - ss(t, C1 - .15, C1 + .15))
-    for n, (g, p, d) in HEAD.items(): L = Lay(); L.text((540, 308), g, GL, 96, GOLD); L.text((540, 402), p, GL, 56); L.text((540, 466), d, IB, 34, STONE); L.put(im, fade(t, a(n, 0, .1), z(n, d=.5), .35, .3), 13)
+    for n, (g, p, d) in HEAD.items(): L = Lay(); L.text((540, 296), g, GL, 92, GOLD); L.text((540, 382), p, GL, 54); L.text((540, 438), d, IB, 34, STONE); L.put(im, fade(t, a(n, 0, .1), z(n, d=.5), .35, .3), 13)
+    m = int(S.clock(t) * 60 + .3); at_ = any(T0[n] <= t < z(n, d=.3) for n in T0); m = m if at_ and m % 60 < 3 else m // 10 * 10; m = m // 60 * 60 if at_ else m                      # the clock runs with the globe and stops on the hour
+    L = Lay(); digits(L, f"{m // 60 % 24:02d}:{m % 60:02d}", 540, 540, "GMT", "31 December" if m < 1440 else "1 January", 132); L.put(im, fade(t, C1 + .35, a("ask", 0, .15), .35, .35), 13)
     L = Lay(); L.text((540, 330), "Where will you be", GL, 108); L.text((540, 456), "at midnight?", GL, 128, GOLD); L.put(im, fade(t, a("ask", 0, .3), S.END + .1, .35, .35), 13)
 def words(im, t):
     Q = N.cached("caps", lambda: [(s, *K[n][i]) for n, ph in script.LINES if n != "print" for i, s in enumerate(ph)])
