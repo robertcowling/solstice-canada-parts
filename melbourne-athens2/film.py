@@ -323,7 +323,7 @@ def change(t):
 def scene(t): return world(t) if t < CUTS[0] else why(t) if t < CUTS[1] else change(t)
 def cover():
     G.SUN = SUN_N; cam = G.Cam(22.5, 14., .98, 42, 1130, 0); im = G.earth(4., cam); continent(im, cam, math.pi, SL, 1., .26); scrim(im, 420, 300, .5); title(im, (("Flip Australia over.", PAPER), ("Melbourne lands", PAPER), ("on Athens.", GOLD)), 1, 350, 112, 116); X, Y, _ = cam.project(37.9, 23.73)
-    cx, cy = 300, 1330; strokes(im, [([(cx + 60, cy - 180), (X, Y + 14)], [1, 1], 3, GOLD)], 4, .9); card(im, ("peng", 740, 400, 760), cx, cy, 400, 384, GOLD, "New in Athens", 1, (cx, cy + 192 + 42), 0)
+    cx, cy = 300, 1330; strokes(im, [([(cx + 60, cy - 180), (X, Y + 14)], [1, 1], 3, GOLD)], 4, .9); card(im, ("peng", 740, 400, 760), cx, cy, 400, 384, GOLD, "New in Athens", 1, (cx, 0), 0)
     dot(im, X, Y, 14, GOLD, 1); text(im, (X + 34, Y - 30), "Athens", 54, COLD, 1, "l", sh=1.); text(im, (X - 34, Y - 10), "Melbourne", 54, GOLD, 1, "r", sh=1.); brand(im); return im
 def frame(t):
     im = scene(t); caption(im, t); brand(im); g = np.random.default_rng(int(t * FPS)).normal(0, 1.5, (H // 2, W // 2, 1)).astype(f); im = im + cv2.resize(g, (W, H), interpolation=cv2.INTER_LINEAR)[..., None]; return np.clip(im, 0, 255).astype(np.uint8)
