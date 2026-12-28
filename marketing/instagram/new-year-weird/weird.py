@@ -4,15 +4,15 @@ if __name__ == "__main__": sys.modules["weird"] = sys.modules["__main__"]
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.append(os.path.abspath(HERE + "/../new-year-kit"))
 import script; from kit import *; pil = lambda q: Image.fromarray(np.clip(q, 0, 255).astype(np.uint8)).convert("RGBA")
 K = script.marks(); a = lambda n, i=0, d=0.: K[n][i][0] + d; z = lambda n, i=-1, d=0.: K[n][i][1] + d
-C1 = a("oga", 0, -.45); OGA, COM, URN, ALL, TAL = a("oga", 0, 1.15), a("com", 0, .95), a("urn", 0, .8), a("all", 0, .8), a("tal", 0, 1.0); GO = lambda n: z(n, d=-.25)
-clock = [(0, 23.2), (C1 - .3, 23.9), (C1 + .25, 12.6), (OGA, 15.0), (z("oga"), 15.03), (COM, 22.0), (z("com"), 22.03), (URN, 23.0), (z("urn"), 23.03), (ALL, 24.0), (z("all"), 24.03), (TAL, 27.0), (z("tal"), 27.03), (K["dur"], 30.0)]
+C1 = a("oga", 0, -.45); OGA, DEN, URN, ALL, TAL = a("oga", 0, 1.15), a("den", 0, .75), a("urn", 0, .8), a("all", 0, .8), a("tal", 0, 1.0); GO = lambda n: z(n, d=-.25)
+clock = [(0, 23.2), (C1 - .3, 23.9), (C1 + .25, 12.6), (OGA, 15.0), (z("oga"), 15.03), (DEN, 23.0), (z("den"), 23.01), (URN, 23.02), (z("urn"), 23.03), (ALL, 24.0), (z("all"), 24.03), (TAL, 27.0), (z("tal"), 27.03), (K["dur"], 30.0)]
 _p = PchipInterpolator(*np.array(clock).T); _x = np.arange(C1 + .3, K["dur"], 1 / 60); _h = _p(_x); reach = lambda h: C1 - .2 if h < 14.9 else float(_x[min(int(np.searchsorted(_h, h - 1e-3)), len(_x) - 1)]) if h < 29.9 else 999.
 at = lambda lo, la, R, x=250: lo + math.degrees(math.asin((540 - x) / (R * math.cos(math.radians(la)))))                                            # the camera that puts a place at x, left of the picture card
-PL = dict(oga=(139.85, 39.89, 1650, "JPN"), com=(26.44, 46.42, 2300, "ROU"), urn=(9.28, 47.32, 2700, "CHE"), all=(-2.25, 54.90, 2800, "GBR"), tal=(-71.66, -35.43, 1350, "CHL")); T0 = dict(oga=OGA, com=COM, urn=URN, all=ALL, tal=TAL)
+PL = dict(oga=(139.85, 39.89, 1650, "JPN"), den=(12.57, 55.68, 2300, "DNK"), urn=(9.28, 47.32, 2700, "CHE"), all=(-2.25, 54.90, 2800, "GBR"), tal=(-71.66, -35.43, 1350, "CHL")); T0 = dict(oga=OGA, den=DEN, urn=URN, all=ALL, tal=TAL)
 def stop(n, x0=300): lo, la, R, _ = PL[n]; return [(T0[n] - .1, at(lo, la, R, x0), la - .8, R, 1010), (T0[n] + 1.6, at(lo, la, R * 1.03), la - .8, R * 1.03, 1010), (GO(n), at(lo, la, R * 1.08), la - .8, R * 1.08, 1010)]
 mid = lambda n, m, *k: ((GO(n) + T0[m]) / 2 - .05, *k)
-S = Film("europe", script, clock, [[(0, 4.8, 54.5, 3300, 1070), (C1 + .5, 4.4, 54.5, 3480, 1070)], [(C1 - .5, 172, 37, 1150, 1010)] + stop("oga") + [mid("oga", "com", 88, 42, 1150, 1010)] + stop("com") + stop("urn") + stop("all") + [mid("all", "tal", -34, 12, 850, 1010)] + stop("tal") + [(a("ask", 0, 1.2), -46, 6, 640, 1130), (K["dur"], -52, 8, 660, 1130)]], reach, cuts=[C1]); S.lines = 1e9
-G = dict(np.load(HERE + "/data/lands.npz")); LAND = {k: np.split(G[k + "_p"], np.cumsum(G[k + "_n"])[:-1]) for k in ("JPN", "ROU", "CHE", "GBR", "IRL", "CHL")}
+S = Film("europe", script, clock, [[(0, 4.8, 54.5, 3300, 1070), (C1 + .5, 4.4, 54.5, 3480, 1070)], [(C1 - .5, 172, 37, 1150, 1010)] + stop("oga") + [mid("oga", "den", 78, 48, 1150, 1010)] + stop("den") + stop("urn") + stop("all") + [mid("all", "tal", -34, 12, 850, 1010)] + stop("tal") + [(a("ask", 0, 1.2), -46, 6, 640, 1130), (K["dur"], -52, 8, 660, 1130)]], reach, cuts=[C1]); S.lines = 1e9
+G = dict(np.load(HERE + "/data/lands.npz")); LAND = {k: np.split(G[k + "_p"], np.cumsum(G[k + "_n"])[:-1]) for k in ("JPN", "DNK", "CHE", "GBR", "IRL", "CHL")}
 def country(im, xy, keys, al, dim=.80):                                                                      # the country whose midnight it is: its edge lit, its neighbours standing back
     if al < .01: return im
     q = []
@@ -22,8 +22,8 @@ def country(im, xy, keys, al, dim=.80):                                         
     if not q: return im
     m, c = np.zeros((H, W), np.uint8), np.zeros((H, W), np.uint8); cv2.fillPoly(m, q, 255, cv2.LINE_AA, 4); cv2.polylines(c, q, True, 255, 3, cv2.LINE_AA, 4); m = cv2.GaussianBlur(m.astype(np.float32) / 255, (0, 0), 1.2)[..., None]; g = cv2.GaussianBlur(c.astype(np.float32) / 255, (0, 0), 9)[..., None]; c = c.astype(np.float32)[..., None] / 255
     b = np.asarray(im.convert("RGB"), np.float32); o = b * (m * 1.14 + (1 - m) * dim) + m * np.array([9, 7, 6], np.float32); o = o + g * .85 * np.array(GOLD, np.float32) * (1 - m * .5); o = o * (1 - c * .85) + np.array((255, 226, 172), np.float32) * c * .85; return pil(b * (1 - al) + o * al)
-LAB = dict(oga=("Oga, Japan", "midnight"), com=("Comănești", "midnight"), urn=("Urnäsch", "midnight"), all=("Allendale", "midnight"), tal=("Talca, Chile", "midnight"))
-HEAD = dict(oga=("Ogres at the door", "Oga, Japan", ""), com=("The dancing bears", "Comănești, Romania", "danced every 30 December"), urn=("The forest men", "Urnäsch, Switzerland", "and again on 13 January"), all=("The burning barrels", "Allendale, Northumberland", ""), tal=("The open cemetery", "Talca, Chile", "")); NX = dict(oga="com", com="urn", urn="all", all="tal", tal="ask")
+LAB = dict(oga=("Oga, Japan", "midnight"), den=("Copenhagen", "midnight"), urn=("Urnäsch", "midnight"), all=("Allendale", "midnight"), tal=("Talca, Chile", "midnight"))
+HEAD = dict(oga=("Ogres at the door", "Oga, Japan", ""), den=("The midnight jump", "Denmark", ""), urn=("The forest men", "Urnäsch, Switzerland", "and again on 13 January"), all=("The burning barrels", "Allendale, UK", ""), tal=("The open cemetery", "Talca, Chile", "")); NX = dict(oga="den", den="urn", urn="all", all="tal", tal="ask")
 def hook(im, al):
     L = Lay()
     for s, y, q, c in (("The world's", 294, 104, PAPER), ("weirdest", 412, 170, GOLD), ("New Years", 542, 126, PAPER)): L.text((540, y), s, GL, q, c)
