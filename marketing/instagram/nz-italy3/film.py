@@ -328,7 +328,7 @@ if __name__ == "__main__":
         o = [cv2.resize(frame(float(t)), (540, 960), interpolation=cv2.INTER_AREA) for t in sys.argv[3:]]; Image.fromarray(np.hstack(o)).save(sys.argv[2], quality=92)
     if sys.argv[1] == "--part":
         import imageio_ffmpeg
-        i, n = int(sys.argv[2]), int(sys.argv[3]); N = round(END * FPS); a, b = N * i // n, N * (i + 1) // n
+        i, n = int(sys.argv[2]), int(sys.argv[3]); N = 172; a, b = 621 + N * i // n, 621 + N * (i + 1) // n
         p = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "14", "-pix_fmt", "yuv420p", sys.argv[4]], stdin=subprocess.PIPE)
         for k in range(a, b): p.stdin.write(frame(k / FPS).tobytes()); print(k, flush=True)
         p.stdin.close(); assert p.wait() == 0
