@@ -54,7 +54,7 @@ def cutface(im, cam, an, r, s, size, col, a, anchor="m"):
     p = (G.PU * math.cos(an) + G.PE * math.sin(an)) * r; x, y, _, _ = cam.project(p[None]); text(im, (float(x[0]), float(y[0])), s, size, col, a, anchor, sh=1.)
 def finish(im, t):
     im = np.clip(im, 0, None); hi = np.clip(im - 205, 0, None); im = im + cv2.GaussianBlur(hi, (0, 0), 8) * .28; im = 255 * (1 - np.exp(-im / 255 * 1.45)) / (1 - math.exp(-1.45)); n = np.random.default_rng(int(t * 30) % 7).normal(0, .9, (H, W, 1)); return np.clip(im + n, 0, 255).astype(np.uint8)
-PH = phrases(); T_IS, T_SM, T_HI, T_GE, T_ST, T_VA, T_IN, T_GU, T_SA, T_NE, T_HO, T_GR, T_SR, T_WK, T_WE, T_WHY, T_ID, T_NO = (M[k] for k in ("isnt", "smooth", "hills", "gentle", "stretch", "valley", "india", "guinea", "sail", "never", "how", "grav", "strong", "weak", "weigh", "why", "idea", "nobody")); T_FL = M["flat"]; T_BK = T_FL - .55; T_DV = T_FL + .95
+PH = phrases(); T_IS, T_SM, T_HI, T_GE, T_ST, T_VA, T_IN, T_GU, T_SA, T_NE, T_HO, T_GR, T_SR, T_WK, T_WE, T_WHY, T_ID, T_NO = (M[k] for k in ("isnt", "smooth", "hills", "gentle", "stretch", "valley", "india", "guinea", "sail", "never", "how", "grav", "strong", "weak", "weigh", "why", "idea", "nobody")); T_FL = M["flat"]; T_LI, T_GO, T_SK2 = M["light"], M["gone"], M["sinks"]; T_DR = word("drawn", T_GO); T_SI = word("sinks", T_SK2); BED = .80; T_BK = T_FL - .55; T_DV = T_FL + .95
 T_OUT = T_HI - .15; T_BT = word("bottom", T_FL); SH = json.load(open(f"{HERE}/data/ship.json")); WL, LINE = SH["waterline"], SH["line"]; ANCH = (540., 1060.); HZ = SH["horizon"]; WHITE = (255, 255, 255)
 # ---------- the ship, a real photo and to scale: the pale water is where GPS would put the sea
 @lru_cache(None)
@@ -108,14 +108,15 @@ def add_solid(im, l, a): l = cv2.resize(l, (W, H), interpolation=cv2.INTER_AREA)
 LOW = (LA, LO, 1.55, 960, 84, 0)
 KEY = [(T_OUT - .4, 5, 82, 1.75, 980, 24, 0), (T_GE + .3, 4.6, 81, 1.95, 980, 27, 0), (T_GE + 2.9, *LOW), (T_VA + .1, LA, LO, 1.22, 930, 83, 0), (T_IN - .5, LA, LO, 1.02, 900, 80, 0), (T_IN + 1.3, 5.5, 78.5, .98, 880, 38, 2), (T_GU - .1, 5.0, 80, 1.0, 880, 40, 0),
        (T_GU + 1.7, -5.5, 145, 1.12, 930, 50, 0), (T_SA + .2, -5.0, 141, 1.25, 930, 48, 0), (T_SA + 1.7, -3, 113, 2.35, 980, 42, 0), (T_NE + .9, -3.2, 117, 2.25, 970, 43, 0), (T_GR, -3, 121, 2.1, 960, 43, 0), (T_SR + .8, -4.5, 144, 1.2, 930, 48, 0), (T_WK - .5, -4.4, 143, 1.16, 930, 50, 0), (T_WK + 1.3, LA, LO, 1.0, 900, 70, 0),
-       (T_WHY - .3, LA, LO, .86, 890, 73, 0), (T_ID - .1, LA, LO, 1.0, 860, 73, 0), (T_ID + 2.4, LA, LO, 1.16, 730, 81, 0), (T_BK - .1, LA, LO, 1.12, 740, 81, 0), (T_BK + 1.5, *LOW), (END + .6, *LOW)]
+       (T_WHY - .3, LA, LO, .86, 890, 73, 0), (T_ID - .1, LA, LO, 1.0, 860, 73, 0), (T_ID + 2.4, LA, LO, 1.22, 850, 82, 0), (T_LI, LA, LO, 1.18, 850, 82, 0), (T_DR + 1.2, LA, LO, 1.02, 830, 82, 0), (T_BK - .1, LA, LO, .98, 830, 82, 0), (T_BK + 1.5, *LOW), (END + .6, *LOW)]
 @lru_cache(None)
 def spline():
     from scipy.interpolate import PchipInterpolator
     k = np.array(KEY, float); assert (np.diff(k[:, 0]) > .2).all(), np.diff(k[:, 0]); k[:, 3] = np.log(k[:, 3]); return PchipInterpolator(k[:, 0], k[:, 1:]), k[0, 0], k[-1, 0]
 def flight(t):
     p, a, b = spline(); g = np.linspace(-.6, .6, 13); w = np.exp(-(g / .34) ** 2); v = (np.stack([p(np.clip(t + x, a, b)) for x in g]) * w[:, None]).sum(0) / w.sum(); v[2] = math.exp(v[2]); return v
-def stretch(t): return X10 * ez(t, T_ST + .5, T_ST + 3.6) * (1 - ez(t, T_BK, T_BK + 1.5))
+def sunk(t): return ez(t, T_DR, T_SI + .55)                           # the sea in the last scene: level until the light rock arrives, then drawn away
+def stretch(t): return X10 * ez(t, T_ST + .5, T_ST + 3.6) * (1 - ez(t, T_ID - .1, T_ID + 1.5) + sunk(t)) * (1 - ez(t, T_BK, T_BK + 1.5))
 def cutoff(t): k = ez(t, T_GE + .7, T_GE + 2.7) * (1 - ez(t, T_IN - .5, T_IN + .7)) + ez(t, T_ID - .1, T_ID + 2.3); return 9. if k < .002 else 1.16 * (1 - k)
 def sliced(t): return ez(t, T_GE + .7, T_GE + 1.5) * (1 - ez(t, T_IN, T_IN + .6)) + ez(t, T_BK, T_BK + .9)
 @lru_cache(None)
@@ -142,6 +143,23 @@ def level(im, cam, X, a, b):
     l = lay(); seg(l, x, y, np.ones(221), (170, 214, 255), 6.); add(im, l, 9, a); l = lay(); seg(l, x0, y0, (np.arange(221) % 6 < 4).astype(f) * np.cos(an / .62 * 1.4), (255, 216, 146), 4.); m = float(ys[0, 540]), float(yz[0, 540])
     if b > .01: seg(l, np.full(2, x0[110]), np.array([y0[110], y0[110] + (y[110] - y0[110]) * .999]), np.ones(2) * b, (255, 216, 146), 4.)
     add(im, l, 4, a); text(im, (x0[110], y0[110] - 44), "where GPS puts zero", 44, GOLD, a * ez(q, .06, .3), sh=1.); text(im, (x0[110] - 92, (y0[110] + y[110]) / 2 + 2), f"{107 * q:.0f} m", 88, WHITE, a * b, "r", sh=1.)
+def brim(im, cam, X, t, a):
+    """the cut sea: its bright surface, the level it had, how far it has dropped, and arrows of light where the water runs"""
+    if a <= .01: return
+    an = np.linspace(-.62, .62, 221); P0 = G.PU * np.cos(an)[:, None] + G.PE * np.sin(an)[:, None]; la, lo = np.degrees(np.arcsin(P0[:, 2])), np.degrees(np.arctan2(P0[:, 1], P0[:, 0])); u = G.up(la, lo, X); x, y, _, _ = cam.project(P0 * (1 + u)[:, None]); x0, y0, _, _ = cam.project(P0); q = X / X10; n = ez(t, T_LI - .4, T_LI + .3) * a
+    l = lay(); seg(l, x, y, np.ones(221), (170, 214, 255), 6.); add(im, l, 9, a); l = lay(); seg(l, x0, y0, (np.arange(221) % 6 < 4).astype(f), (255, 216, 146), 4.); k = ez(q, .05, .4); seg(l, np.full(2, x0[110]), np.array([y0[110], y0[110] + (y[110] - y0[110]) * .999]), np.ones(2) * k, (255, 216, 146), 4.); add(im, l, 4, n * ez(q, 0, .06))
+    text(im, (x0[110], y0[110] - 46), "level sea", 46, GOLD, n * ez(q, .04, .25), sh=1.); text(im, (x0[110] - 92, (y0[110] + y[110]) / 2 - 8), f"{107 * q:.0f} m", 88, WHITE, a * ez(q, .42, .6), "r", sh=1.)
+    fl_ = win(t, T_DR - .1, T_SI + .9, .4, .6) * a                    # arrows
+    if fl_ > .01:
+        l = lay(); ph = (t - T_DR) * .42
+        for s in (-1, 1):
+            for j in range(3):
+                p = (ph + j / 3) % 1.; b = .075 + .21 * p; k = math.sin(math.pi * p) ** .6 * fl_; un = float(np.interp(s * b, an, u)); mid = lambda c: (1 + float(np.interp(s * c, an, u)) + BED) / 2 + .012; Q_ = np.stack([(G.PU * math.cos(s * c) + G.PE * math.sin(s * c)) * mid(c) for c in np.linspace(b - .055, b, 9)]); X_, Y_, _, _ = cam.project(Q_); seg(l, X_, Y_, np.linspace(.1, 1, 9) * k, (226, 246, 255), 9.)
+                d = np.array([X_[-1] - X_[-2], Y_[-1] - Y_[-2]]); d /= np.hypot(*d); m = np.array([-d[1], d[0]]); e = np.array([X_[-1], Y_[-1]])
+                for w_ in (1, -1): h = e - d * 24 + m * w_ * 20; seg(l, np.array([h[0], e[0]]), np.array([h[1], e[1]]), np.ones(2) * k, (226, 246, 255), 9.)
+        add(im, l, 8, 1.)
+    k = win(t, word("where", T_GO) - .1, T_BK + .1, .4, .3) * a
+    for s, anc in ((-1, "l"), (1, "r")): text(im, (64 if s < 0 else W - 64, float(np.interp(330 if s < 0 else W - 330, x0, y0)) - 50), "stronger pull", 44, PAPER, k, anc, sh=1.)
 def shade(im, lo=.62): Y = np.linspace(0, 1, H, dtype=f)[:, None, None]; im *= 1 - (.42 * np.clip((.30 - Y) / .30, 0, 1) + lo * np.clip((Y - .68) / .22, 0, 1))
 def caption(im, t, y=1484):
     for a, n, e, s in PH:
@@ -150,7 +168,7 @@ def caption(im, t, y=1484):
         if a - .06 <= t < b - .06: k = ez(t, a - .06, a + .10); text(im, (W / 2, y + 10 * (1 - k)), s, 54, PAPER, k, sh=1.)
 def globe(t):
     la, lo, dist, cy, tilt, head = flight(t); cam = G.Cam(la, lo, dist, cy, tilt, head, 36.); X = stretch(t); q = X / X10; T_SK, T_PL = word("sank", T_ID), word("stirred", T_ID)
-    rim = win(t, T_IN + .2, T_GU + .5, .8, .6); im, dep = G.earth(cam, X=X, off=cutoff(t), tm=t, rings=S(q, .02, .5), rim=rim, tint=float(q), slab=ez(t, T_SK - .9, T_SK + 2.0), plume=max(0., min(1., (t - T_PL + .2) / 2.4))); return im, dep, cam, X, T_SK, T_PL
+    rim = win(t, T_IN + .2, T_GU + .5, .8, .6); im, dep = G.earth(cam, X=X, off=cutoff(t), tm=t, rings=S(q, .02, .5), rim=rim, tint=float(q), slab=ez(t, T_SK - .9, T_SK + 2.0), plume=max(0., min(1., (t - T_PL + .2) / 2.4)), bed=BED if t > T_ID - .2 else 1., flow=max(t - T_DR, 0.) * .5, fa=win(t, T_DR - .1, T_SI + .9, .4, .6)); return im, dep, cam, X, T_SK, T_PL
 def scene(t):
     if t > T_DV + 1.5: return home(t)
     if t < T_OUT: im = ship_scene(t); shade(im, .5); rule(im, t); words(im, t, 0.); return im
@@ -158,14 +176,15 @@ def scene(t):
     if s > .002:                                                     # the photo shrinks to a dot on the globe, on its own spot
         p = ship_scene(t); shade(p, .5 * s); rule(p, t); z = .006 ** (1 - s); k = 1 - ez(t, T_OUT + .1, T_OUT + 1.3); cx, cy_ = x + (W / 2 - x) * k, y + (1000 - y) * k; Mx = np.float32([[z, 0, cx - 540 * z], [0, z, cy_ - 1000 * z]]); p = cv2.warpAffine(p.astype(f), Mx, (W, H), flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REFLECT)
         r = (1130 - 590 * ez(1 - z, 0, .16)) * z + 1; Yy, Xx = np.ogrid[:H, :W]; d = np.hypot(Xx - cx, Yy - cy_); a = np.clip((r - d) / 2 + .5, 0, 1)[..., None].astype(f); ed = np.exp(-((d - r) / 4.5) ** 2)[..., None] * ez(1 - s, .02, .2); im = im * (1 - a) + p * a; im += ed * A(*GOLD)
-    level(im, cam, X, sliced(t), win(t, T_ST + 1.2, T_IN - .1, .5, .4)); dot = ez(t, T_OUT + 1.0, T_OUT + 1.5) * (1 - ez(t, T_GU - .1, T_GU + .3)) + win(t, T_WK + 1.0, T_ID + .9, .4, .5) + ez(t, T_BK + .2, T_BK + .8); mark(im, x, y, dot, 118 + 34 * sliced(t), 1.5 * math.sin(t * 1.8)); text(im, (x + 84, y - 26), "our ship", 48, GOLD, win(t, T_OUT + 1.3, T_GE + 1.2, .4, .4), "l", sh=1.)
+    level(im, cam, X, sliced(t), win(t, T_ST + 1.2, T_IN - .1, .5, .4)); dot = ez(t, T_OUT + 1.0, T_OUT + 1.5) * (1 - ez(t, T_GU - .1, T_GU + .3)) + ez(t, T_WK + 1.0, T_WK + 1.4); mark(im, x, y, dot, 118 + 34 * sliced(t), 1.5 * math.sin(t * 1.8)); text(im, (x + 84, y - 26), "our ship", 48, GOLD, win(t, T_OUT + 1.3, T_GE + 1.2, .4, .4), "l", sh=1.)
+    brim(im, cam, X, t, win(t, T_ID + 1.2, T_BK + .3, .7, .4))
     v = win(t, T_SA + .1, T_SR + .6, .3, .6); h = sail(im, cam, t, X, v, dep); un = im.copy(); shade(im); im = im * (1 - s) + un * s; words(im, t, h)
     # names on the globe
     I = lambda a, sz=74: tag(im, cam, X, 17.5, 77.5, "India", sz, PAPER, a); I(win(t, T_OUT + 1.2, T_GE + 1.2), 70); I(win(t, T_IN + .4, T_GU + .3), 84); tag(im, cam, X, -1.5, 78.5, "the valley", 62, GOLD, win(t, T_IN + .9, T_GU + .1))
     tag(im, cam, X, -4.6, 140.5, "New Guinea", 68, PAPER, win(t, T_GU + 1.1, T_SA + .6), dy=-56); hl = win(t, T_GU + 1.5, T_SA + .5); tag(im, cam, X, -8.6, 150.1, "82 m up", 70, GOLD, hl); hx, hy, _ = cam.at(-5.42, 150.12, float(G.up(-5.42, 150.12, X)[0])); glow(im, hx, hy, 10, GOLD, hl, 4.); tag(im, cam, X, 19, 77.5, "India", 56, PAPER, win(t, T_SA + 1.4, T_GR + .2)); tag(im, cam, X, -4.6, 140.5, "New Guinea", 50, PAPER, win(t, T_SA + 1.4, T_GR + .2), dy=-50)
     s1, s2 = word("stronger", T_SR), word("weaker", T_WK); tag(im, cam, X, 2.5, 141, "Stronger pull", 78, PAPER, win(t, s1 - .1, T_WK + .3)); tag(im, cam, X, LA - 9, LO, "Weaker pull", 78, PAPER, win(t, s2 - .1, T_WE + .2))
-    c = win(t, T_ID + 2.2, T_BK + .3, .6, .4); cutface(im, cam, .272, .775, "old sea floor", 44, ICE, c * ez(t, T_SK + .5, T_SK + 1.1), "r"); cutface(im, cam, -.27, .70, "hot rock", 48, HOT, c * ez(t, T_PL + .7, T_PL + 1.2), "r"); text(im, (x, y - 178), "the valley", 58, PAPER, c * .98, face="Gloock-Regular", sh=1.)
-    Q = lambda s, a: text(im, (W / 2, 1404), s, 30, PAPER, a, sh=1.); Q("True shape: nothing stretched", .95 * win(t, T_OUT + 1.6, T_ST + .4)); Q("Height stretched 10,000 times. Ship not to scale.", .9 * win(t, T_ST + 1.4, T_ID + .3)); Q("What lies below is drawn, and simplified. The cause is still debated.", .9 * c)
+    c = win(t, T_ID + 2.2, T_BK + .3, .6, .4); lb = 1 - ez(t, T_GO - .1, T_GO + .4); cutface(im, cam, .262, .672, "old sea floor", 44, ICE, c * lb * ez(t, T_SK + .5, T_SK + 1.1), "r"); cutface(im, cam, -.24, .655, "hot rock", 48, HOT, c * lb * ez(t, T_PL + .7, T_PL + 1.2), "r")
+    Q = lambda s, a: text(im, (W / 2, 1404), s, 30, PAPER, a, sh=1.); Q("True shape: nothing stretched", .95 * win(t, T_OUT + 1.6, T_ST + .4)); Q("Height stretched 10,000 times. Ship not to scale.", .9 * win(t, T_ST + 1.4, T_ID + .3)); Q("Simplified, with height stretched 10,000 times. The cause is still debated.", .9 * c)
     if t > T_DV:                                                     # back down to the real sea: the ship grows out of its own spot on the globe
         k = ez(t, T_DV, T_DV + 1.5); p = calm(t); z = .02 ** (1 - k); r = 1130 * z + 1; cx, cy_ = x + (W / 2 - x) * k, y + (1000 - y) * k; Mx = np.float32([[z, 0, cx - 540 * z], [0, z, cy_ - 1000 * z]]); p = cv2.warpAffine(p.astype(f), Mx, (W, H), flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REFLECT); Yy, Xx = np.ogrid[:H, :W]; d = np.hypot(Xx - cx, Yy - cy_); a = (np.clip((r - d) / 2 + .5, 0, 1) * ez(k, 0, .04))[..., None].astype(f); im = im * (1 - a) + p * a; im += np.exp(-((d - r) / 4.5) ** 2)[..., None] * ez(k, .02, .1) * (1 - ez(k, .8, 1)) * A(*GOLD); words(im, t, h)
     return im
@@ -185,7 +204,7 @@ def words(im, t, h):
     k = win(t, T_SA + .02, T_NE - .05); text(im, (W / 2, 280), "You've risen", 84, PAPER, k, face="Gloock-Regular", sh=.9); text(im, (W / 2, 402), f"{max(h, 0):.0f} metres", 128, GOLD, k, face="Gloock-Regular", sh=.9)
     Tt((("Without ever", PAPER), ("going uphill", GOLD)), T_NE + .02, T_HO - .05); Tt((("How?", PAPER),), T_HO + .02, T_GR - .02, 330, 150, 120, .25); Tt((("Gravity isn't", PAPER), ("the same everywhere", GOLD)), T_GR, T_WE - .05, 286, 94, 108)
     k = win(t, T_WE + .02, T_WHY - .05); title(im, (("You'd weigh", PAPER), ("a penny less", GOLD)), k, 286, 116, 120); n = 70 - .0034 * ez(t, T_WE + .5, T_WE + 2.2); text(im, (W / 2, 540), f"{n:.3f} kg", 74, WHITE, k * ez(t, T_WE + .3, T_WE + .6), sh=1.)
-    Tt((("Why weaker", PAPER), ("here?", GOLD)), T_WHY + .02, T_ID - .05); T_PL = word("stirred", T_ID); Tt((("One idea:", PAPER), ("a lost ocean", ICE)), T_ID + .02, T_PL - .05); Tt((("Hot, light rock", HOT), ("pulls less", PAPER)), T_PL, T_BK + .1); Tt((("Looks flat.", PAPER),), word("looks", T_FL) - .05, T_BT - .1, 330, 140); Tt((("The bottom", PAPER), ("of a valley", GOLD)), T_BT, END + 9, 286, 112)
+    Tt((("Why weaker", PAPER), ("here?", GOLD)), T_WHY + .02, T_ID - .05); T_PL = word("stirred", T_ID); Tt((("One idea:", PAPER), ("a lost ocean", ICE)), T_ID + .02, T_PL - .05); Tt((("Hot, light rock", HOT), ("pulls less", PAPER)), T_PL, T_GO - .05); Tt((("So the water", PAPER), ("is drawn away", ICE)), T_GO, T_SK2 - .05); Tt((("And the sea", PAPER), ("sinks", GOLD)), T_SK2, T_BK + .1); Tt((("Looks flat.", PAPER),), word("looks", T_FL) - .05, T_BT - .1, 330, 140); Tt((("The bottom", PAPER), ("of a valley", GOLD)), T_BT, END + 9, 286, 112)
 CRED = "Sea height above the smooth WGS84 Earth: EGM2008, NGA. A ship's own GPS corrects for this."
 def frame(t): im = scene(t); caption(im, t); text(im, (W / 2, 1566), "warmsector.com", 31, PAPER, .92, sh=.8); text(im, (W / 2, 1610), CRED, 21, PAPER, .72, sh=.9); return finish(im, t)
 def cover(): im = ship_scene(1.); shade(im, .3); [text(im, (W / 2, 270 + i * 126), s, 112, c, 1., face="Gloock-Regular") for i, (s, c) in enumerate((("South of India,", PAPER), ("GPS puts this ship", PAPER), ("100 m underwater", GOLD)))]; text(im, (W / 2, 1480), "warmsector.com", 46, PAPER, 1.); return finish(im, 1.)

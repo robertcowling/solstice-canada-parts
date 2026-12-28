@@ -47,7 +47,7 @@ def sea(n):
         if n >= K[i]: q = mix3(C[i], C[i + 1], min(max((n - K[i]) / (K[i + 1] - K[i]), 0.), 1.))
     return q
 @nb.njit(fastmath=True, cache=True)
-def row(j, out, dep, cov, w, sc, fl, cy, C, F, R, U, N, tc, tl, ts, gx, gy, X, off, pn, pe, pu, tm, rings, rim, tint, Z, slab, plume, warmth, px):
+def row(j, out, dep, cov, w, sc, fl, cy, C, F, R, U, N, tc, tl, ts, gx, gy, X, off, pn, pe, pu, tm, rings, rim, tint, Z, slab, plume, warmth, px, bed, flow, fa):
     E = X / 6371000.; top = 92 * E + 1e-3; rad = 57.29577951308232; cc = C[0] ** 2 + C[1] ** 2 + C[2] ** 2
     for i in range(w):
         x_ = ((i + .5) / sc - 540.) / fl; y_ = (cy - (j + .5) / sc) / fl; dx = F[0] + x_ * R[0] + y_ * U[0]; dy = F[1] + x_ * R[1] + y_ * U[1]; dz = F[2] + x_ * R[2] + y_ * U[2]; n = 1 / math.sqrt(dx * dx + dy * dy + dz * dz); dx *= n; dy *= n; dz *= n
@@ -95,7 +95,12 @@ def row(j, out, dep, cov, w, sc, fl, cy, C, F, R, U, N, tc, tl, ts, gx, gy, X, o
             am = (1 - math.exp(-.052 / v0)) * .82; q0 = q0 * (1 - am) + 84 * am; q1 = q1 * (1 - am) + 80 * am; q2 = q2 * (1 - am) + 186 * am
         else:                                                        # the cut face: e across (east), v up towards the hole, both in earth radii
             e = x * pe[0] + y * pe[1] + z * pe[2]; v = x * pu[0] + y * pu[1] + z * pu[2]; dkm = (1 + g * E - r) * 6371.; R0 = r - g * E * ss(r, .55, 1.); an = math.atan2(e, v)
-            if R0 < .5465:                                           # the core
+            if bed < .999: dkm = (bed - r) * 6371.; R0 = r if r < .5465 else .5465 + (r - .5465) * .4535 / (bed - .5465)
+            if bed < .999 and r > bed:                               # the sea itself, cut through: deeper is darker, and streaks run off to where the pull is stronger
+                dw = 1 + g * E - r; k = math.exp(-dw / .055); q0 = 14 + 34 * k; q1 = 40 + 104 * k; q2 = 118 + 118 * k; w_ = fb(Z, an * 16 + tm * .06, r * 60) - .5; q0 += 16 * w_; q1 += 34 * w_; q2 += 40 * w_
+                y_ = (r - g * E * .5) * 210 + (9. if an > 0 else 0.); st = .6 * n2(Z, abs(an) * 11 - flow * 2.2, y_) + .4 * n2(Z, abs(an) * 19 - flow * 3.8 + 50., y_ * 1.7); st = ss(st, .56, .95) * fa * .42 * ss(abs(an), .0, .08); q0 += 120 * st; q1 += 175 * st; q2 += 150 * st
+                k = math.exp(-((r - bed) / .004) ** 2); q0 += 90 * k; q1 += 70 * k; q2 += 60 * k
+            elif R0 < .5465:                                           # the core
                 k = ss(R0, .10, .5465); q0 = 236 - 40 * k; q1 = 118 - 34 * k; q2 = 66 - 2 * k; k2 = .80 + .24 * fb(Z, x * 9 + e * 7 + tm * .05, v * 12 - tm * .06); q0 *= k2; q1 *= k2; q2 *= k2
             else:
                 u = (R0 - .5465) / .4535; nn = fb(Z, an * 11 + 40, R0 * 26 + 3) - .5; q0 = 116 - 46 * u + 46 * nn; q1 = 40 - 6 * u + 20 * nn; q2 = 74 + 18 * u + 26 * nn; bd = math.exp(-((R0 - .896) / .004) ** 2) * .16; q0 += 120 * bd; q1 += 90 * bd; q2 += 130 * bd
@@ -119,9 +124,9 @@ def row(j, out, dep, cov, w, sc, fl, cy, C, F, R, U, N, tc, tl, ts, gx, gy, X, o
                 k = math.exp(-(dkm / 60.) ** 2); q0 += (236 - q0) * k; q1 += (206 - q1) * k; q2 += (220 - q2) * k; k = ss(230. - dkm, 0., 60.) * .35 * (1 - H_); q0 += (52 - q0) * k; q1 += (36 - q1) * k; q2 += (84 - q2) * k
         out[j, i, 0] = q0; out[j, i, 1] = q1; out[j, i, 2] = q2
 @nb.njit(parallel=True, fastmath=True, cache=True)
-def march(w, h, sc, fl, cy, C, F, R, U, N, tc, tl, ts, gx, gy, X, off, pn, pe, pu, tm, rings, rim, tint, Z, slab, plume, warmth, px):
+def march(w, h, sc, fl, cy, C, F, R, U, N, tc, tl, ts, gx, gy, X, off, pn, pe, pu, tm, rings, rim, tint, Z, slab, plume, warmth, px, bed, flow, fa):
     out = np.zeros((h, w, 3), np.float32); dep = np.full((h, w), 99., np.float32); cov = np.zeros((h, w), np.float32)
-    for j in nb.prange(h): row(j, out, dep, cov, w, sc, fl, cy, C, F, R, U, N, tc, tl, ts, gx, gy, X, off, pn, pe, pu, tm, rings, rim, tint, Z, slab, plume, warmth, px)
+    for j in nb.prange(h): row(j, out, dep, cov, w, sc, fl, cy, C, F, R, U, N, tc, tl, ts, gx, gy, X, off, pn, pe, pu, tm, rings, rim, tint, Z, slab, plume, warmth, px, bed, flow, fa)
     return out, dep, cov
 @lru_cache(None)
 def noise(): r = np.random.default_rng(8).random((256, 256)).astype(f); p = cv2.GaussianBlur(np.tile(r, (3, 3)), (0, 0), .6)[256:512, 256:512]; return (np.argsort(np.argsort(p.ravel())) / p.size).reshape(p.shape).astype(f)
@@ -132,8 +137,8 @@ def sky(cam, sc, cov, halo=1.):
     s = np.ones((h, w, 3), f) * (A(12, 9, 27) * (1 - yy) + A(19, 15, 38) * yy); v, m = stars(); z = v @ cam.F; k = z > .2; x, y = (W / 2 + cam.f * (v[k] @ cam.R) / z[k]) * sc, (cam.cy - cam.f * (v[k] @ cam.U) / z[k]) * sc; ok = (x > 1) & (x < w - 2) & (y > 1) & (y < h - 2); st = np.zeros((h, w), f); st[y[ok].astype(int), x[ok].astype(int)] = m[k][ok] * 760 + 40; s += cv2.GaussianBlur(st, (0, 0), .75 * sc)[..., None] * A(1, .94, 1)
     return (s + (np.exp(-lim / .010)[..., None] * A(138, 124, 246) * .8 + np.exp(-lim / .06)[..., None] * A(62, 46, 130) * .9) * halo).astype(f)
 PU = vec(*HOLE); PE = np.cross([0, 0, 1.], PU); PE /= np.linalg.norm(PE); PS = -np.cross(PU, PE)          # the cut runs east to west through the bottom of the dip; south is taken away
-def earth(cam, X=10000., off=9., tm=0., rings=1., rim=0., tint=1., slab=0., plume=0., dim=1.):
-    D = data(); sc = SS; w, h = int(W * sc), int(H * sc); o, dep, cov = march(w, h, sc, cam.f, float(cam.cy), cam.c, cam.F, cam.R, cam.U, D["n"], D["c"], D["l"], D["s"], D["gx"], D["gy"], float(X), float(off), PS, PE, PU, float(tm), float(rings), float(rim), float(tint), noise(), float(slab), float(plume), 1., 1 / (cam.f * sc))
+def earth(cam, X=10000., off=9., tm=0., rings=1., rim=0., tint=1., slab=0., plume=0., dim=1., bed=1., flow=0., fa=0.):
+    D = data(); sc = SS; w, h = int(W * sc), int(H * sc); o, dep, cov = march(w, h, sc, cam.f, float(cam.cy), cam.c, cam.F, cam.R, cam.U, D["n"], D["c"], D["l"], D["s"], D["gx"], D["gy"], float(X), float(off), PS, PE, PU, float(tm), float(rings), float(rim), float(tint), noise(), float(slab), float(plume), 1., 1 / (cam.f * sc), float(bed), float(flow), float(fa))
     m = cov[..., None]; o = o * dim + sky(cam, sc, cov, 1. if off > 1.2 else .6) * (1 - m); return cv2.resize(o, (W, H), interpolation=cv2.INTER_AREA), cv2.resize(dep, (W, H), interpolation=cv2.INTER_NEAREST)
 if __name__ == "__main__":
     import sys, time; O = []
