@@ -274,9 +274,20 @@ def scene(t):
     i = sum(t >= c for c in CUTS); b = .22
     if i and t < CUTS[i - 1] + b: k = ez(t, CUTS[i - 1], CUTS[i - 1] + b); return SCENES[i - 1](t) * (1 - k) + SCENES[i](t) * k
     return SCENES[i](t)
+# the short dissolves between a map and a clip: (start, length, is the map the scene arriving)
+BLENDS = [(CUTS[0], .22, True), (CUTS[1], .22, False), (CUTS[2], .22, True), (CUTS[3], .22, False), (CUTS[4], .22, True), (FL, .25, False), (CUTS[5], .22, True)]
+def blend(t): return next((q for q in BLENDS if q[0] <= t < q[0] + q[1]), None)
+def halves(t, q):
+    """The two scenes of a dissolve, leaving first."""
+    if q[0] == FL: import wx; return lambda: wx.seas(t, True), lambda: shot("fogb", t - FL, .012, (.35, .45))
+    i = CUTS.index(q[0]); return lambda: SCENES[i](t), lambda: SCENES[i + 1](t)
+def dissolve(t, q, m):
+    """Finish a dissolve here from the runner's map frame m."""
+    a, b = halves(t, q); k = ez(t, q[0], q[0] + q[1]); m = m.astype(f); return dress(a() * (1 - k) + m * k if q[2] else m * (1 - k) + b() * k, t)
 def cover(): im = shot("br1", .6); text(im, (W / 2, 360), "This isn't", 150, PAPER, 1, face=T, sh=1.); text(im, (W / 2, 520), "San Francisco", 150, GOLD, 1, face=T, sh=1.); brand(im); return np.clip(im, 0, 255).astype(np.uint8)
-def frame(t):
-    im = scene(t); caption(im, t); brand(im); g = np.random.default_rng(int(t * FPS)).normal(0, 1.5, (H // 2, W // 2, 1)).astype(f); im += cv2.resize(g, (W, H), interpolation=cv2.INTER_LINEAR)[..., None]; return np.clip(im, 0, 255).astype(np.uint8)
+def frame(t): return dress(scene(t), t)
+def dress(im, t):
+    caption(im, t); brand(im); g = np.random.default_rng(int(t * FPS)).normal(0, 1.5, (H // 2, W // 2, 1)).astype(f); im += cv2.resize(g, (W, H), interpolation=cv2.INTER_LINEAR)[..., None]; return np.clip(im, 0, 255).astype(np.uint8)
 if __name__ == "__main__":
     cv2.setNumThreads(3)
     if sys.argv[1] == "--one":
@@ -284,6 +295,13 @@ if __name__ == "__main__":
     if sys.argv[1] == "--cover": Image.fromarray(cover()).save(sys.argv[2], quality=94)
     if sys.argv[1] == "--stills":
         o = [cv2.resize(frame(float(t)), (540, 960), interpolation=cv2.INTER_AREA) for t in sys.argv[3:]]; Image.fromarray(np.hstack(o)).save(sys.argv[2], quality=92)
+    if sys.argv[1] == "--blends":                             # the map side of every dissolve, for finish.py
+        import imageio_ffmpeg
+        p = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-crf", "10", "-pix_fmt", "yuv420p", sys.argv[2]], stdin=subprocess.PIPE)
+        for i in range(round(END * FPS)):
+            q = blend(i / FPS)
+            if q: p.stdin.write(np.clip(halves(i / FPS, q)[1 if q[2] else 0](), 0, 255).astype(np.uint8).tobytes()); print(i, flush=True)
+        p.stdin.close(); assert p.wait() == 0
     if sys.argv[1] == "--part":
         import imageio_ffmpeg
         i, n = int(sys.argv[2]), int(sys.argv[3]); N = round(END * FPS); a, b = N * i // n, N * (i + 1) // n
