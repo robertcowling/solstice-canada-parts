@@ -202,13 +202,13 @@ def world(t):
     # how big it is
     a = win(t, M["big"] + 1.0, M["canb"] + .25, .35, .3); title(im, (("Look how big", PAPER), ("Australia is.", GOLD)), win(t, M["look"] - .1, M["canb"] + .1, .25, .25), 280, 116, 118)
     for n, c, sd, dy, t0, z0 in (("Perth", "in Morocco", "l", -6, M["perth"], 60), ("Brisbane", "in Egypt", "r", 0, M["bris"], 60), ("Hobart", "in Bulgaria", "l", -6, M["bris"] + .9, 42), ("Darwin", "in Nigeria", "l", 0, M["bris"] + 1.1, 42)):
-        z = a * ez(t, t0 - .1, t0 + .2); x, y, _ = cam.project(*at(n)); dx = 26 if sd == "l" else -26; place(im, cam, *at(n), n, sd, GOLD, z, None, z0, 26, dy - z0 * .4, 11 if z0 > 50 else 9); text(im, (x + dx, y + dy + z0 * .62), c, int(z0 * .8), COLD, z, sd, sh=1.); e = t - t0
+        z = a * ez(t, t0 - .1, t0 + .2); x, y, _ = cam.project(*at(n)); dx = 36 if sd == "l" else -36; place(im, cam, *at(n), n, sd, GOLD, z, None, z0, 36, dy - z0 * .4, 11 if z0 > 50 else 9); text(im, (x + dx, y + dy + z0 * .62), c, int(z0 * .8), COLD, z, sd, sh=1.); e = t - t0
         if z0 > 50 and 0 < e < 1.4: ring(im, x, y, 0, a * (1 - ez(e, 0, 1.4)), 24 + 90 * e ** .7)
     # Canberra, then Sydney: both in the sea
     a = win(t, M["canb"] + .1, M["ski"] + .05, .3, .28); b = a * ez(t, M["syd"] - .1, M["syd"] + .2)
     if a > .01:
         c0, c1 = cam.project(*at("Canberra"))[:2], cam.project(*at("Sydney"))[:2]; u = (t - M["canb"]) / 6; k = a * ez(c0[1], 1050, 1110) * (1 - ez(c0[1], 1400, 1470))
-        for n, la, lo, sd in (("Rhodes", 36.2, 27.95, "l"), ("Crete", 35.2, 24.9, "m"), ("Cyprus", 35.0, 33.0, "m")): X, Y, _ = cam.project(la, lo); text(im, (X + (34 if n == "Rhodes" else 0), Y + (40 if n == "Crete" else -12)), n, 38, PAPER, k * .9 if 60 < X < 1000 and Y > 1040 else 0, sd, sh=1.)
+        for n, la, lo, sd in (("Rhodes", 36.2, 27.95, "l"), ("Cyprus", 35.0, 33.0, "m")): X, Y, _ = cam.project(la, lo); text(im, (X + (34 if n == "Rhodes" else 0), Y - 12), n, 38, PAPER, k * .9 if 60 < X < 1000 and Y > 1040 else 0, sd, sh=1.)
         card(im, ("canb", 640, 560, 900), CX[0], CY, CW, CHH, GOLD, "Canberra", a, c0, u); card(im, ("opera", 760, 330, 700), CX[1], CY, CW, CHH, GOLD, "Sydney", b, c1, u)
         for (x, y), w, q in ((c0, M["cansea"], k), (c1, M["syd"] + .15, b)):
             for d in (0, .5, 1.): e = t - w - d; (ring(im, x, y, 0, q * (1 - ez(e, 0, 1.5)), 26 + 130 * max(e, 0) ** .7) if 0 < e < 1.5 else None)
@@ -226,15 +226,15 @@ def world(t):
         elif au == "Kosciuszko": pin(im, (x0, y0), nm, "r", GOLD, a, 34); pin(im, (x1, y1), on_, "l", COLD, b, -14)
         else: pin(im, (x0, y0), nm, "r", GOLD, a); pin(im, (x1, y1), on_, "l", COLD, b)
     c = ez(t, M["cats"] - .05, M["cats"] + .2); a = win(t, M["peng"] - .05, M["big"] - .05, .25, .24); title(im, (("Athens has penguins.", PAPER),), a * (1 - c), 300, 98); text(im, (W / 2, 396), "About 1,400 live by St Kilda Pier", 38, GOLD, a * (1 - c) * ez(t, M["pier"], M["pier"] + .3), sh=1.); title(im, (("The cats", PAPER), ("have noticed.", COLD)), a * c, 278, 108, 112)
-    w = word("kosciuszko"); n = ez(t, w - .12, w + .12); a = win(t, M["kos"] - .1, M["reef"] - .05, .25, .24); title(im, (("Skiing, by the beach.", PAPER),), a * (1 - n), 320, 100); ft = font("Gloock-Regular", 116); x = W / 2 - ft.getlength("Kosciuszko.") / 2; text(im, (x + ft.getlength("Kos"), 278), "ciuszko.", 116, GOLD, a * n, "l", "Gloock-Regular", .9); text(im, (x, 278), "Kos", 116, COLD, a * n, "l", "Gloock-Regular", .9); title(im, (("By Kos.", COLD),), a * ez(t, M["fair"] - .1, M["fair"] + .15), 394, 116)
+    w = word("kosciuszko"); n = ez(t, w - .04, w + .18); n0 = ez(t, w - .3, w - .06); a = win(t, M["kos"] - .1, M["reef"] - .05, .25, .24); title(im, (("Skiing, by the beach.", PAPER),), a * (1 - n0), 320, 100); ft = font("Gloock-Regular", 116); x = W / 2 - ft.getlength("Kosciuszko.") / 2; text(im, (x + ft.getlength("Kos"), 278), "ciuszko.", 116, GOLD, a * n, "l", "Gloock-Regular", .9); text(im, (x, 278), "Kos", 116, COLD, a * n, "l", "Gloock-Regular", .9); title(im, (("By Kos.", COLD),), a * ez(t, M["fair"] - .1, M["fair"] + .15), 394, 116)
     title(im, (("Drier than usual.", PAPER),), win(t, M["dry"] + .3, M["sahara"] - .02, .25, .2), 320, 108)
     title(im, (("A coral reef,", PAPER), ("in the Sahara.", REEF)), win(t, M["sahara"] - .1, M["fits"] - .05, .25, .24), 278, 112, 114)
     a = win(t, word("greek", M["greek"]) - .2, M["every"] - .05, .25, .24); title(im, (("Already rather Greek.", PAPER),), a, 300, 96); text(im, (W / 2, 396), "171,480 people with Greek roots (2021 census)", 38, GOLD, a, sh=1.)
     # the same dive for the same cross, on the same days, half a year of weather apart
     a = win(t, M["every"] - .05, M["same"] - .02, .3, .26)
     if a > .01:
-        g = ez(t, M["epm"] - .35, M["epm"] + .3); u = (t - M["every"]) / 7; b = a * ez(t, M["epm"] - .05, M["epm"] + .3); X, Y, _ = cam.project(*REAL["Piraeus"]); w = int(round((900 + (CW - 900) * g) / 2)) * 2; h = int(round((540 + (CHH - 540) * g) / 2)) * 2
-        card(im, ("peir", 640, 520 + 40 * g, 1240 - 340 * g), W / 2 + (CX[1] - W / 2) * g, CY, w, h, COLD, "Piraeus, by Athens", a, (X, Y), u); x, y, _ = cam.project(*at("Melbourne")); x, X = min(x, 520) - 14 * g, max(X, 520) + 26 * g; card(im, ("cross", 560, 500, 900), CX[0], CY, CW, CHH, GOLD, "South Australia", b, (x, y), u)
+        g = ez(t, M["epm"] - .35, M["epm"] + .3); u = (t - M["every"]) / 7; b = a * ez(t, M["epm"] - .05, M["epm"] + .3); X, Y, _ = cam.project(*REAL["Piraeus"]); w = int(round((900 + (CW - 900) * g) / 2)) * 2; h = int(round((510 + (CHH - 510) * g) / 2)) * 2
+        card(im, ("peir", 640, 520 + 40 * g, 1240 - 340 * g), W / 2 + (CX[1] - W / 2) * g, CY + 30 * (1 - g), w, h, COLD, "Piraeus, by Athens", a, (X, Y), u); x, y, _ = cam.project(*at("Melbourne")); x, X = min(x, 520) - 14 * g, max(X, 520) + 26 * g; card(im, ("cross", 635, 434, 860), CX[0], CY, CW, CHH, GOLD, "South Australia", b, (x, y), u)
         pin(im, (X, Y), "Athens", "l", COLD, a); pin(im, (x, y), "Melbourne", "r", GOLD, b); title(im, (("Every January,", PAPER), ("a dive for the cross.", COLD)), a * (1 - g), 270, 100, 108)
         title(im, (("Melbourne does it too.", PAPER),), b, 270, 92); title(im, (("In midsummer.", GOLD),), a * ez(t, M["only"] + .5, M["only"] + .8), 382, 112)
     a = win(t, M["same"] + .3, M["summ"] - .02, .3, .2); X, Y, _ = cam.project(37.9, 23.73); parallel(im, cam, 37.9, win(t, M["same"] + .4, M["notc"] + .3, .7, .5), -45, 95, 3)
