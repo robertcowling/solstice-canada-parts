@@ -229,12 +229,12 @@ def travel(t):
 # ---------- two panels, one above the other
 PW, PH2, PY = 1040, 460, (450, 930)
 def bridges(t):
-    c0 = CUTS[1]; u = t - c0; o, ma, ri, er, no, ot, th, gr = word("international") - .1, word("same", M["bridge"]) - .5, M["right"] - .06, M["er"] - .04, word("no.", M["er"]) - .04, word("other") - .15, M["grey"] - .06, word("grey") - .05
+    c0 = CUTS[1]; u = t - c0; o, ma, ri, no, ot, gr = word("international") - .1, word("same", M["bridge"]) - .5, M["right"] - .06, M["er"] - .04, word("other") - .15, M["grey"] - .05
     e = glide(t, ot, ot + .6); low = [(clip("gold", u), -W * e)] if e < 1 else []
     if e > 0: low.append((clip("bay", t - ot), W * (1 - e)))
     im = pair(clip("top", u), low); text(im, (60, 900), "Lisbon", 44, PAPER, 1, "l", sh=1.); text(im, (W - 60 - W * e, 1030), "Golden Gate Bridge", 44, PAPER, 1 - e, "r", sh=1.); text(im, (W - 60 + W * (1 - e), 1030), "Bay Bridge", 44, PAPER, e, "r", sh=1.)
-    title(im, (("That bridge...", PAPER),), win(t, c0 + .1, o, .2, .15), 300, 124); title(im, (("International Orange.", ORANGE),), win(t, o, ma, .2, .2), 300, 116); title(im, (("Same builder...", PAPER),), win(t, ma, er, .2, .1), 250, 124); title(im, (("right?", GOLD),), win(t, ri, er, .08, .1), 382, 132)
-    title(im, (("Er...", PAPER),), win(t, er, ot, .1, .15), 250, 132); title(im, (("no.", GOLD),), win(t, no, ot, .08, .15), 382, 132); title(im, (("The other bridge.", PAPER),), win(t, ot + .15, th, .2, .12), 300, 124); title(im, (("The, um...", PAPER),), ez(t, th, th + .12), 250, 124); title(im, (("grey one.", (206, 214, 224)),), ez(t, gr, gr + .10), 382, 134); return im
+    title(im, (("That Lisbon bridge...", PAPER),), win(t, c0 + .1, o, .2, .15), 300, 116); title(im, (("International Orange.", ORANGE),), win(t, o, ma, .2, .2), 300, 116); title(im, (("Same builder...", PAPER),), win(t, ma, no, .2, .1), 250, 124); title(im, (("right?", GOLD),), win(t, ri, no, .08, .1), 382, 132)
+    title(im, (("No.", GOLD),), win(t, no, ot + .1, .06, .15), 320, 190); title(im, (("The other bridge.", PAPER),), ez(t, ot + .15, ot + .35), 250, 124); title(im, (("The grey one.", (206, 214, 224)),), ez(t, gr, gr + .10), 382, 134); return im
 # ---------- the weather, twice
 RAIN = dict(Lisbon=[95.9, 71.2, 66.7, 63.4, 50.7, 13.4, 2.9, 5.0, 35.9, 102.9, 114.6, 100.0], SF=[25.4 * v for v in (4.40, 4.37, 3.15, 1.60, .70, .20, .01, .06, .10, .94, 2.60, 4.76)])
 CL, HI, WN = M["match"] - .2, word("because", M["match"]) - .1, M["wind"] - .15
@@ -244,18 +244,22 @@ def weather(t):
 # ---------- the beach, the fog, and Karl
 def beach(t):
     a = word("and", M["beach"]) - .1; be = word("gorgeous") - .1
-    if t < a: im = shot("guin", t - CUTS[3], 0, (.35, .5)); title(im, (("Gorgeous beaches.", PAPER),), ez(t, be, be + .25), 320, 124); text(im, (W / 2, 420), "Guincho, near Lisbon", 40, PAPER, ez(t, be + .2, be + .5), sh=1.); return im
     if t >= M["sard"] - .12: return sardines(t)
+    if t < a: u = t - CUTS[3]; im = pair(clip("guinw", u), clip("bch", u)); title(im, (("Gorgeous beaches.", PAPER),), ez(t, be, be + .25), 300, 124); text(im, (60, 900), "Guincho, near Lisbon", 44, PAPER, 1, "l", sh=1.); text(im, (W - 60, 1030), "San Francisco", 44, PAPER, 1, "r", sh=1.); return im
     im = shot("suits", t - a, 0, (.40, .5)); title(im, (("And an awful lot", PAPER), ("of wetsuits.", GOLD)), ez(t, a, a + .2), 270, 118, 128); return im
 def sardines(t):
-    """Who loves that cold water? A hard cut to the answer; then Lisbon's grill above California's street of canneries."""
-    s0, sa, ju, ca, wh, ti = M["sard"] - .12, word("sardines") - .04, M["june"] - .12, word("california", M["june"]) - .12, word("whole", M["june"]) - .1, word("just", M["june"]) - .08
+    """Cold water, sardines, Portugal's tins, the war, California's canneries, and who was packing there."""
+    s0, sa, ti, wa, ca, wh, tn, po, an = M["sard"] - .12, word("sardines") - .04, M["tins"] - .12, M["war"] - .12, word("california", M["war"]) - .12, word("whole", M["war"]) - .1, word("just", M["war"]) - .08, M["port"] - .12, word("portuguese") - .24
     if t < sa: im = shot("ride2", t - s0, 0, (.42, .5)); title(im, (("Who loves that", PAPER), ("cold water?", COLD)), ez(t, word("who", M["sard"]) - .1, word("who", M["sard"]) + .1), 290, 130, 134); return im
-    if t < ju: im = shot("fish", t - sa, .03, (.55, .5)); title(im, (("Sardines.", GOLD),), 1, 380, 200); return im
-    e = glide(t, ca, ca + .55); g = pic("sard", 482, 424, 950 - 9 * (t - ju), W, 960); low = [(clip("fishw", t - ju + 1), -W * e)] if e < 1 else []
-    if e > 0: low.append((pic("cannery", 1515, 1958 - (1984 - 9 * (t - ca)) * 4 / 9, 1984 - 9 * (t - ca), W, 960), W * (1 - e)))
-    im = pair(g, low); text(im, (60, 900), "Portugal", 44, PAPER, 1, "l", sh=1.); text(im, (W - 60 + W * (1 - e), 1024), "Cannery Row, Monterey", 44, PAPER, e, "r", sh=1.)
-    title(im, (("Every June in Lisbon...", PAPER),), win(t, ju, wh, .15, .15), 300, 108); title(im, (("A whole street...", PAPER),), ez(t, wh, wh + .15), 250, 124); title(im, (("just for tins.", GOLD),), ez(t, ti, ti + .1), 382, 132); return im
+    if t < ti: im = shot("fish", t - sa, .03, (.55, .5)); title(im, (("Sardines.", GOLD),), 1, 380, 200); return im
+    if t < wa: im = full("tins", 960, 926, 1040 - 14 * (t - ti), (.62, .60)); title(im, (("Portugal tinned them", PAPER), ("for the world.", GOLD)), ez(t, ti, ti + .2), 290, 112, 124); return im
+    if t >= an: im = shot("hill2", t - an, .02, (.5, .5)); title(im, (("The Portuguese!", GOLD),), 1, 350, 140); return im
+    e = glide(t, ca, ca + .55); k = t - ca; can = lambda: cv2.resize(pic("cannery", 1515, 1896 - (1984 - 9 * k) * 914 / 2160, 1984 - 9 * k, W, 914), (W, 960), interpolation=cv2.INTER_CUBIC)
+    if t >= po: im = pair(pic("pack", 590, 324, 715 - 8 * (t - po), W, 960), can()); text(im, (60, 900), "A sardine cannery, 1899", 40, PAPER, 1, "l", sh=1.); text(im, (W - 60, 1024), "Cannery Row, Monterey", 44, PAPER, 1, "r", sh=1.); title(im, (("Guess who helped", PAPER), ("to pack them?", GOLD)), ez(t, po, po + .15), 250, 118, 128); return im
+    low = [(pic("tins", 960, 926, 1300, W, 960), -W * e)] if e < 1 else []
+    if e > 0: low.append((can(), W * (1 - e)))
+    im = pair(pic("army", 640, 505, 1010 - 10 * (t - wa), W, 960), low); text(im, (60, 900), "US Army canteen, France", 40, PAPER, 1, "l", sh=1.); text(im, (W - 60 - W * e, 1024), "Portugal", 44, PAPER, 1 - e, "r", sh=1.); text(im, (W - 60 + W * (1 - e), 1024), "Cannery Row, Monterey", 44, PAPER, e, "r", sh=1.)
+    title(im, (("Then the First World War", PAPER), ("cut off the sardines.", GOLD)), win(t, wa, ca + .1, .15, .15), 250, 100, 118); title(im, (("So: a whole street...", PAPER),), ez(t, wh - .3, wh - .1), 250, 116); title(im, (("to tin its own.", GOLD),), ez(t, tn, tn + .1), 382, 130); return im
 FL, PA, RE, KA = word("cold", word("colder") + .3) - .15, M["part"] - .15, M["rev"] - .18, M["karl"] - .15
 def karl(t):
     K = word("karl") - .02; TH = word("three", M["foll"]) - .08
@@ -263,7 +267,7 @@ def karl(t):
     def pour(): im = shot("fogb", t - FL, .012, (.35, .45)); title(im, (("Summer fog.", PAPER),), ez(t, FL + .1, FL + .4), 320, 130); return im
     def rev(): im = shot("br2", t - RE + .3, .012, (.35, .5)); k = word("revolution") - .25; title(im, (("Ponte", PAPER), ("25 de Abril", GOLD)), ez(t, RE + .35, RE + .7), 270, 146, 142); text(im, (W / 2, 536), "Named after a revolution", 42, PAPER, ez(t, k, k + .3), sh=1.); return im
     def part():                                                # the two halves really do part company
-        g = ez(t, RE, RE + .42); q = pair(clip("top", t - PA + 11), clip("gold", t - PA + 7), -W * 1.02 * g, W * 1.02 * g); title(q, (("Where they", PAPER), ("part company.", GOLD)), win(t, PA + .1, RE + .1, .25, .2), 270, 116)
+        g = ez(t, RE, RE + .42); q = pair(clip("top", t - PA + 11), clip("gold", t - PA + 7), -W * 1.02 * g, W * 1.02 * g); title(q, (("One big", PAPER), ("difference.", GOLD)), win(t, PA + .1, RE + .1, .25, .2), 270, 116)
         if g > 0: r = rev(); m = np.zeros((H, W, 1), f); d = int(W * 1.02 * g); m[:960, max(W - d, 0):] = 1; m[960:, :d] = 1; q = q * (1 - m) + r * m
         return q
     def fogk(): im = shot("karl", t - KA, .006, (.12, .45)); title(im, (("Karl", PAPER),), ez(t, K, K + .16), 380, 300); text(im, (W / 2, 610), "@karlthefog", 50, PAPER, ez(t, M["foll"] - .1, M["foll"] + .2), sh=1.); text(im, (W / 2, 678), "300,000+ followers", 50, GOLD, ez(t, TH, TH + .25), sh=1.); return im
@@ -271,13 +275,10 @@ def karl(t):
     if t < RE + .45: return mixf(pour, part, ez(t, PA, PA + .25))
     return mixf(rev, fogk, ez(t, KA, KA + .3))
 def bye(t):
-    c0 = CUTS[5]; ci, br, on = word("two", M["bye"]) - .1, word("two", word("cities")) - .1, word("one", M["bye"]) - .1; z = .40 - .02 * ez(t, c0, END); cy = 960; cn = G.Cam(39.4, -9.4, z, 42, cy); a = earth(t, cn); portugal(a, cn, 0., 1., .62); cs = G.Cam(39.4, -122.7, z, 42, cy); b = earth(t, cs); paint(b, cs, "ca", BLUE, .42); line(b, cs, shape("ca"), IC, 1)
-    im = np.empty_like(a); im[:, :W // 2] = a[:, 270:810]; im[:, W // 2:] = b[:, 270:810]; bar(im); x, y, _ = cn.project(*LIS); pin(im, (x - 270, y), "Lisbon", "r", GOLD, 1, -34, 42); x, y, _ = cs.project(*SF); dot(im, x + 270, y, 11, COLD, 1); text(im, (x + 238, y - 24), "San", 42, COLD, 1, "r", sh=1.); text(im, (x + 238, y + 24), "Francisco", 42, COLD, 1, "r", sh=1.)
-    fog(im, t, .80 * ez(t, on, on + 1.0) + .2 * ez(t, M["day"] - .5, M["day"] + .3), 1020, 380 + 700 * ez(t, M["day"] - .6, M["day"] + .5), (222, 227, 238)); scrim(im, 330, 270, .60)
-    title(im, (("Two cities.", PAPER),), win(t, ci, M["day"], .2, .3), 262, 112); title(im, (("Two red bridges.", ORANGE),), win(t, br, M["day"], .2, .3), 382, 112); title(im, (("One Karl.", COLD),), win(t, on, M["day"], .2, .3), 502, 112); title(im, (("And that revolution?", GOLD),), ez(t, M["day"], M["day"] + .3), 360, 108); return im
-def bar(im): im *= 1 - np.exp(-((np.arange(W, dtype=f) - W / 2) / 5) ** 2)[None, :, None] * .9
-CUTS = [C_NO, M["bridge"] - .2, CL, M["beach"] - .15, M["fog"] - .15, M["bye"] - .18]; END = word("this", M["day"]) + .1
-LOCAL = [(0, C_NO + .24), (CUTS[1] - .02, CUTS[2] + .24), (CUTS[3] - .02, CUTS[4] + .24), (FL - .02, CUTS[5] + .24)]          # stretches that use filmed clips
+    """Back to Lisbon's bridge for the question, then the print answers it."""
+    im = shot("br3", t - CUTS[5], .015, (.45, .5)); title(im, (("And that", PAPER), ("revolution?", GOLD)), ez(t, M["day"] - .05, M["day"] + .15), 290, 140, 146); return im
+CUTS = [C_NO, M["bridge"] - .2, CL, M["beach"] - .15, M["fog"] - .15, M["day"] - .18]; END = word("this", M["day"]) + .1
+LOCAL = [(0, C_NO + .24), (CUTS[1] - .02, CUTS[2] + .24), (CUTS[3] - .02, CUTS[4] + .24), (FL - .02, END + 1)]          # stretches that use filmed clips
 def filmed(t): return any(a <= t < b for a, b in LOCAL)
 SCENES = [hook, travel, bridges, weather, beach, karl, bye]
 def scene(t):
@@ -285,7 +286,7 @@ def scene(t):
     if i and t < CUTS[i - 1] + b: k = ez(t, CUTS[i - 1], CUTS[i - 1] + b); return SCENES[i - 1](t) * (1 - k) + SCENES[i](t) * k
     return SCENES[i](t)
 # the short dissolves between a map and a clip: (start, length, is the map the scene arriving)
-BLENDS = [(CUTS[0], .22, True), (CUTS[1], .22, False), (CUTS[2], .22, True), (CUTS[3], .22, False), (CUTS[4], .22, True), (FL, .25, False), (CUTS[5], .22, True)]
+BLENDS = [(CUTS[0], .22, True), (CUTS[1], .22, False), (CUTS[2], .22, True), (CUTS[3], .22, False), (CUTS[4], .22, True), (FL, .25, False)]
 def blend(t): return next((q for q in BLENDS if q[0] <= t < q[0] + q[1]), None)
 def halves(t, q):
     """The two scenes of a dissolve, leaving first."""
