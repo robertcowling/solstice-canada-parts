@@ -177,7 +177,10 @@ CAM = [(X0, 25.5, 12.17, 1.12, 1085, 0), (M["long"] + .3, *CLOSE, .0235, 960, 0)
 def camkeys(t):
     """Between the globe and the ground the height changes a hundredfold, so it is moved by its logarithm."""
     if t < X0: return follow(t)
-    k = hold([(q[0], q[1], q[2], math.log(q[3]), q[4], q[5]) for q in CAM], t); return (k[0], k[1], math.exp(k[2]), k[3], k[4])
+    k = hold([(q[0], q[1], q[2], math.log(q[3]), q[4], q[5]) for q in CAM], t); d = math.exp(k[2])
+    for a, b in zip(CAM, CAM[1:]):
+        if a[0] <= t < b[0] and abs(math.log(b[3] / a[3])) > 1.5: u = (a[3] - d) / (a[3] - b[3]); return (a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u, d, k[3], k[4])     # a dive goes straight at its target
+    return (k[0], k[1], d, k[3], k[4])
 CX, CY, CW, CHH = (285, 795), 720, 490, 470
 STOPS = [  # Australia: from, place, name, photo, tag / the other: from, place, name, photo, tag / until
     (M["ski"] + .25, "Kosciuszko", "Kosciuszko", ("ski", 820, 560, 700), "Thredbo, Australia", M["kos"] - .1, "Kos", "Kos", ("kos", 520, 400, 680), "Kos, Greece", M["pyr"] - .15),
@@ -196,10 +199,10 @@ def outline_glow(t): return .12 + .20 * (1 - ez(t, X0, X0 + .7)) + .16 * win(t, 
 ATT = (22.2, 39.6, 1150.)
 def ground(im, cam, k):
     """Sentinel-2 ground, dimmed to the film's dusk, coming in as the camera drops."""
-    a = 1 - ez(k, .05, .16)
+    a = 1 - ez(k, .07, .22)
     if a <= .01: return im
     la, lo, h = grid(cam); q = (k * .768 / W * 57.3) * ATT[2]; p = photo("attica"); p = cv2.GaussianBlur(p, (0, 0), .45 * q) if q > 1.3 else p; g = cv2.remap(p, ((lo - ATT[0]) * ATT[2]).astype(f), ((ATT[1] - la) * ATT[2]).astype(f), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
-    m = G.S(lo, 22.2, 22.5) * (1 - G.S(lo, 25.2, 25.5)) * G.S(la, 36.5, 36.8) * (1 - G.S(la, 39.3, 39.6)) * h * a; lum = g.mean(-1, keepdims=True); sea = np.clip((g[..., 2:] - g[..., :1] - 14) / 14, 0, 1); land = np.clip((g - 20) * 1.18, 0, 255) * A(.86, .84, .88) + A(8, 7, 20); wat = lum * A(.42, .62, 1.35) + A(18, 32, 82); g = land * (1 - sea) + wat * sea; m = m[..., None].astype(f); return im * (1 - m) + g * m
+    m = G.S(lo, 22.2, 23.1) * (1 - G.S(lo, 24.5, 25.5)) * G.S(la, 36.5, 37.05) * (1 - G.S(la, 38.95, 39.6)) * h * a; lum = g.mean(-1, keepdims=True); sea = np.clip((g[..., 2:] - g[..., :1] - 14) / 14, 0, 1); land = np.clip((g - 20) * 1.18, 0, 255) * A(.86, .84, .88) + A(8, 7, 20); wat = lum * A(.42, .62, 1.35) + A(18, 32, 82); g = land * (1 - sea) + wat * sea; m = m[..., None].astype(f); return im * (1 - m) + g * m
 @lru_cache(None)
 def bay(): d = np.load(f"{HERE}/data/bay.npz")["line"].astype(float); return [p[~np.isnan(p[:, 0])] for p in np.split(d, np.flatnonzero(np.isnan(d[:, 0]))) if len(p) > 8]
 def bayline(im, cam, a):
@@ -222,13 +225,13 @@ def marathon(im, cam, t, k):
     a = win(t, M["long"] - .5, M["big"] + .1, .5, .35) * (1 - ez(k[2], .04, .1))
     if a <= .01: return
     bayline(im, cam, a * (.5 + .4 * ez(t, M["what"], M["fr1"]))); mw = word("marathon.", M["long"]); fr, fr2 = M["fr1"], M["fr2"]
-    run(im, cam, t, RUN1, mw + .1, M["what"] - .1, COLD, a * (1 - .35 * ez(t, M["y78"], M["guess"]))); run(im, cam, t, RUN2, fr2 + .05, M["greek"] + 1.2, GOLD, a)
+    run(im, cam, t, RUN1, mw + .1, M["what"] - .1, COLD, a * (1 - .35 * ez(t, M["y78"], M["guess"]))); run(im, cam, t, RUN2, fr2 + .3, M["ranto_end"] + .25, GOLD, a)
     (ax, ay, _), (mx, my, _), (fx, fy, _), (bx, by, _) = (cam.project(*p) for p in (REAL["Athens"], REAL["Marathon"], at("Frankston"), at("Melbourne")))
     pin(im, (ax, ay), "Athens", "r", COLD, a); q = a * ez(t, mw - .06, mw + .12); dot(im, mx, my, 14, COLD, q); text(im, (mx + 34, my), "Marathon", 60, COLD, q, "l", sh=1.); boom(im, mx, my, t - mw, a)
     q = a * ez(t, fr - .05, fr + .1); dot(im, fx, fy, 14, GOLD, q); text(im, (fx - 34, fy), "Frankston", 60, GOLD, q, "r", sh=1.); boom(im, fx, fy, t - fr, a, 230); boom(im, fx, fy, t - fr2, a, 230); q = a * ez(t, M["sub"], M["sub"] + .3); pin(im, (bx, by), "Melbourne", "l", GOLD, q)
     x, y, _ = cam.project(38.262, 23.66); text(im, (x, y), "Melbourne\u2019s bay", 38, GOLD, .85 * a * ez(t, M["what"] - .2, M["what"] + .2), sh=1.)
-    what = M["what"]; T_ = [(M["odd"] - .05, M["long"] - .05, (("It gets stranger.", PAPER),), 325, 116), (mw - .1, what - .05, (("The first marathon,", PAPER), ("they say.", COLD)), 275, 108), (what - .02, fr - .06, (("What lands", PAPER), ("on Marathon?", COLD)), 275, 118), (fr - .04, M["y78"] - .05, (("Frankston.", GOLD),), 320, 150), (M["y78"] - .02, M["guess"] - .05, (("Melbourne\u2019s first", PAPER), ("marathon, 1978.", GOLD)), 275, 112), (M["guess"] - .02, fr2 - .06, (("It started in...", PAPER),), 325, 122), (fr2 - .04, M["greek"] - .05, (("Frankston.", GOLD),), 320, 160), (M["greek"] + .1, M["big"] - .05, (("And already", PAPER), ("rather Greek.", COLD)), 275, 116)]
-    for b, e, L, y, z in T_: title(im, L, win(t, b, e, .14, .14), y, z, z + 2)
+    what = M["what"]; T_ = [(M["odd"] - .05, M["long"] - .05, (("It gets stranger.", PAPER),), 325, 116), (mw - .1, what - .05, (("The first marathon,", PAPER), ("they say.", COLD)), 275, 108), (what - .02, fr - .06, (("What lands", PAPER), ("on Marathon?", COLD)), 275, 118), (fr - .04, M["y78"] - .05, (("Frankston.", GOLD),), 320, 150), (M["y78"] - .02, M["guess"] - .05, (("Victoria\u2019s first", PAPER), ("marathon, 1909.", GOLD)), 275, 112), (M["guess"] - .02, fr2 - .06, (("It started in...", PAPER),), 325, 122), (fr2 - .04, M["ranto"] - .05, (("Frankston.", GOLD),), 320, 160), (M["ranto"] - .02, M["greek"] - .05, (("And they ran", PAPER), ("to Melbourne.", GOLD)), 275, 116), (M["greek"] + .1, M["big"] - .05, (("And already", PAPER), ("rather Greek.", COLD)), 275, 116)]
+    for b, e, L, y, z in T_[1:]: title(im, L, win(t, b, e, .14, .14), y, z, z + 2)
     text(im, (W / 2, 420), "A suburb of Melbourne", 44, PAPER, win(t, M["sub"], M["y78"] - .05, .2, .14), sh=1.); text(im, (W / 2, 505), "171,480 people with Greek roots (2021 census)", 38, GOLD, win(t, M["greek"] + .5, M["big"] - .05, .2, .14), sh=1.)
 # ---------- the pyramids, and what arrives beside them
 @lru_cache(None)
@@ -265,7 +268,7 @@ def world(t):
     dot(im, X, Y, 10, COLD, q * V * nz); text(im, (X + 28, Y - 30), "Athens", 50, COLD, q * V * nz, "l", sh=1.); dot(im, x, y, 13, GOLD, q * v); text(im, (x - 30, y + 26 * nz), "Melbourne", 54, GOLD, q * v * nm, "r", sh=1.)
     if t < LAND: p = (t * .8) % 1; ring(im, x, y, 0, v * (1 - p) * .9, 20 + 60 * p)
     if LAND <= t < LAND + 1.2: g = t - LAND; r = 30 + 380 * g ** .6; Yg, Xg = np.mgrid[:H, :W].astype(f); im += (np.exp(-((np.hypot(Xg - X, (Yg - Y) / .92) - r) / (20 + 44 * g)) ** 2) * 90 * (1 - ez(g, 0, 1.15)))[..., None] * A(1, .80, .56)
-    marathon(im, cam, t, k)
+    title(im, (("It gets stranger.", PAPER),), win(t, M["odd"] - .05, M["long"] - .05, .2, .2), 325, 116); marathon(im, cam, t, k)
     # how big it is
     a = win(t, M["big"] + .9, M["canb"] + .25, .35, .3); title(im, (("Look how big", PAPER), ("Australia is.", GOLD)), win(t, M["big"] + .1, M["canb"] - .05, .25, .2), 280, 116, 118)
     z = a * ez(t, M["perth"] - .1, M["perth"] + .2); x, y, _ = cam.project(*at("Perth")); place(im, cam, *at("Perth"), "Perth", "l", GOLD, z, None, 64, 36, -32, 11); text(im, (x + 36, y + 32), "in Morocco", 50, COLD, z, "l", sh=1.); boom(im, x, y, t - M["perth"], a, 90)
@@ -388,11 +391,11 @@ def change(t):
     w = ez(t, CUTS[1] + .3, CUTS[1] + 1.4); im = cover_air(im, c, mean()["jan_t2m"], 1., field(h, "day"), w); im = coast(im, c, (-60, -10, 110, 180), 3); im = streaks(im, c, t, h, 1, .5 * ez(w)) if w > .05 else im; im = front(im, c, h, win(t, M["off"] - .2, END + 1, .6, .3))
     x, y, _ = c.project(*AU["Melbourne"]); up = CUTS[1] + TURN
     # the wind: off the desert, then the whole arrow swings round and it is off the ocean
-    fl = M["flip"]; sw = glide(t, word("flips.", fl) - .1, M["off"] + .25); ws = ez(sw); col = tuple(p * (1 - ws) + r * ws for p, r in zip((255, 146, 74), (120, 190, 255))); aa = win(t, M["blow"] - .1, END + 1, .3, .3); wind_arrow(im, x, y, -8 + 188 * sw, 620 - 130 * math.sin(math.pi * sw), col, aa, t, ez(t, M["blow"] - .1, M["blow"] + 1.1))
+    fl = M["flip"]; sw = glide(t, word("flips.", fl) - .1, M["off"] + .25); ws = ez(sw); col = tuple(p * (1 - ws) + r * ws for p, r in zip((255, 146, 74), (120, 190, 255))); aa = win(t, M["blow"] - .1, END + 1, .3, .3); wind_arrow(im, x, y, -8 - 172 * sw, 620 - 130 * math.sin(math.pi * sw), col, aa, t, ez(t, M["blow"] - .1, M["blow"] + 1.1))
     if t < up:                                               # Australia goes back the right way up, like a card turning
         q = math.cos(math.pi * glide(t, CUTS[1], up)); s = max(abs(q), .02); src = im[::-1] if q > 0 else im; cy = H / 2; mt = np.float32([[1, 0, 0], [0, s, cy * (1 - s)]]); im = cv2.warpAffine(src.copy(), mt, (W, H), flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REPLICATE); y = (H - y if q > 0 else y) * s + cy * (1 - s)
     scrim(im, 340, 330, .62); dot(im, x, y, 14, PAPER, 1); ring(im, x, y, t, 1.); text(im, (x + 46, y - 6), "Melbourne", 58, PAPER, 1, "l", sh=1.); place(im, c, -35.28, 149.13, "Canberra", "l", PAPER, ez(t, M["blow"], M["blow"] + .4), None, 40, 24, -4, 8)
-    q = win(t, M["blow"] + .3, M["off"] + .1, .3, .3); big_label(im, (285, 800), "Hot desert", 74, PAPER, q); q = win(t, M["off"] - .1, END + 1, .3, .3); X, Y, _ = c.project(-42.3, 139.5); big_label(im, (max(X, 280), Y), "Cold ocean", 74, PAPER, q)
+    q = win(t, M["blow"] + .3, word("flips.", fl) + .1, .3, .25); big_label(im, (285, 800), "Hot desert", 74, PAPER, q); q = win(t, M["off"] - .1, END + 1, .3, .3); X, Y, _ = c.project(-42.3, 139.5); big_label(im, (262, Y), "Cold ocean", 74, PAPER, q)
     ho = word("forty-two", M["hot"]); title(im, (("One day in", PAPER), ("January 2019.", GOLD)), win(t, M["back"] + .5, M["blow"] - .02, .25, .2), 280, 116, 118); title(im, (("Wind off", PAPER), ("the desert.", WARM)), win(t, M["blow"], ho - .12, .22, .15), 280, 120, 122)
     a = ez(t, ho - .1, ho + .1); u = ez(t, HIT, NINE); v = 42.3 - 11.5 * u; s = ez(u); col = tuple(p * (1 - s) + r * s for p, r in zip(WARM, COLD)); text(im, (W / 2, 330), f"{v:.1f}\u00b0C", 208, col, a, sh=1.); text(im, (W / 2, 480), f"2.{int(round(9 * u)):02d}pm", 84, PAPER, a, sh=1.); text(im, (W / 2, 556), "Melbourne city, 25 January 2019", 38, PAPER, a, sh=1.); return im
 def scene(t):
