@@ -59,7 +59,7 @@ def phrases():
     o, cur = [], []
     for a, b, w in WORDS:
         cur.append((a, b, w))
-        if (w in ("than", "lands", "built", "sits") or w == "thousand" and left(b) > 1) or re.search(r"[.?!,]$", w) and (len(cur) > 1 or w[-1] != ",") and w != "coast,"  or len(cur) >= 4 and w.lower() not in ("for", "as", "a", "the", "from", "an", "in", "of", "to", "and", "half", "behind", "than", "three", "one", "those,") and left(b) >= 3 and (len(cur) >= 5 or len(" ".join(x[2] for x in cur)) > 24): o.append(cur); cur = []
+        if (w in ("know", "than", "lands", "built", "sits") or w == "thousand" and left(b) > 1) or re.search(r"[.?!,]$", w) and (len(cur) > 1 or w[-1] != ",") and w != "coast,"  or len(cur) >= 4 and w.lower() not in ("for", "as", "a", "the", "from", "an", "in", "of", "to", "and", "half", "behind", "than", "three", "one", "those,") and left(b) >= 3 and (len(cur) >= 5 or len(" ".join(x[2] for x in cur)) > 24): o.append(cur); cur = []
     if cur: o.append(cur)
     return [(p[0][0], (o[i + 1][0][0] if i + 1 < len(o) else p[-1][1] + .5), p[-1][1], " ".join(w for _, _, w in p)) for i, p in enumerate(o)]
 PH = phrases(); QUIET = [(M["sf"] - .1, M["apart"] - .1), (M["right"] - .1, M["other"] - .1), (M["grey"] - .1, M["match"] - .1), (M["karl_end"] - .6, M["karl_end"] + .1)]
@@ -245,7 +245,17 @@ def weather(t):
 def beach(t):
     a = word("and", M["beach"]) - .1; be = word("gorgeous") - .1
     if t < a: im = shot("guin", t - CUTS[3], 0, (.35, .5)); title(im, (("Gorgeous beaches.", PAPER),), ez(t, be, be + .25), 320, 124); text(im, (W / 2, 420), "Guincho, near Lisbon", 40, PAPER, ez(t, be + .2, be + .5), sh=1.); return im
+    if t >= M["sard"] - .12: return sardines(t)
     im = shot("suits", t - a, 0, (.40, .5)); title(im, (("And an awful lot", PAPER), ("of wetsuits.", GOLD)), ez(t, a, a + .2), 270, 118, 128); return im
+def sardines(t):
+    """Who loves that cold water? A hard cut to the answer; then Lisbon's grill above California's street of canneries."""
+    s0, sa, ju, ca, wh, ti = M["sard"] - .12, word("sardines") - .04, M["june"] - .12, word("california", M["june"]) - .12, word("whole", M["june"]) - .1, word("just", M["june"]) - .08
+    if t < sa: im = shot("ride2", t - s0, 0, (.42, .5)); title(im, (("Who loves that", PAPER), ("cold water?", COLD)), ez(t, word("who", M["sard"]) - .1, word("who", M["sard"]) + .1), 290, 130, 134); return im
+    if t < ju: im = shot("fish", t - sa, .03, (.55, .5)); title(im, (("Sardines.", GOLD),), 1, 380, 200); return im
+    e = glide(t, ca, ca + .55); g = pic("sard", 482, 424, 950 - 9 * (t - ju), W, 960); low = [(clip("fishw", t - ju + 1), -W * e)] if e < 1 else []
+    if e > 0: low.append((pic("cannery", 1515, 1958 - (1984 - 9 * (t - ca)) * 4 / 9, 1984 - 9 * (t - ca), W, 960), W * (1 - e)))
+    im = pair(g, low); text(im, (60, 900), "Portugal", 44, PAPER, 1, "l", sh=1.); text(im, (W - 60 + W * (1 - e), 1024), "Cannery Row, Monterey", 44, PAPER, e, "r", sh=1.)
+    title(im, (("Every June in Lisbon...", PAPER),), win(t, ju, wh, .15, .15), 300, 108); title(im, (("A whole street...", PAPER),), ez(t, wh, wh + .15), 250, 124); title(im, (("just for tins.", GOLD),), ez(t, ti, ti + .1), 382, 132); return im
 FL, PA, RE, KA = word("cold", word("colder") + .3) - .15, M["part"] - .15, M["rev"] - .18, M["karl"] - .15
 def karl(t):
     K = word("karl") - .02; TH = word("three", M["foll"]) - .08
