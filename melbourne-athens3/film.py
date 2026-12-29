@@ -161,15 +161,16 @@ def coast(im, c, box, w=2, a=.9):
 AU = {"Melbourne": (-37.81, 144.96), "St Kilda Pier": (-37.865, 144.965), "Sydney": (-33.857, 151.215), "Kosciuszko": (-36.456, 148.263), "Reef": (-19.76, 149.13), "Perth": (-31.95, 115.86), "Brisbane": (-27.47, 153.03), "Hobart": (-42.88, 147.33), "Darwin": (-12.46, 130.84), "Canberra": (-35.281, 149.128)}
 REAL = {"Athens": (37.98, 23.73), "Kos": (36.85, 27.24), "Piraeus": (37.94, 23.64), "Sahara": (22.6, 25.6)}
 def at(n): la, lo = AU[n]; return -la, lo + SL
-QUIET += [(M["hook"] - .1, M["slide"] - .1), (M["land"] - .1, M["pier"] - .1), (M["cats"] - .1, M["big"] - .1), (M["look"] - .1, M["perth"] - .1), (M["why"] - .1, M["wind"] - .1), (M["notc"] - .1, M["athn"] - .1), (M["none"] - .1, M["ocean"] - .1)]
+QUIET += [(M["twin"] - .1, M["pier"] - .1), (M["cats"] - .1, M["big"] - .1), (M["look"] - .1, M["perth"] - .1), (M["why"] - .1, M["wind"] - .1), (M["notc"] - .1, M["athn"] - .1), (M["none"] - .1, M["ocean"] - .1)]
 # ---------- the opening: Australia whole, then over the equator and across to Europe, the camera staying with it
-FLIP, OVER, GO, LAND = -.2, M["slide"] - .55, M["slide"] + .02, word("athens") + .12     # over; a held beat, upside down; then along the same latitude
-def theta(t): return math.pi * glide(t, FLIP, OVER)
+FLIP, OVER, GO, LAND = M["hook"] - .1, M["slide"] - .55, M["slide"] + .02, word("athens", M["land"]) + .12     # over; a held beat, upside down; then along the same latitude
+HINT = .20     # from the first frame it is already lifting, as if about to turn
+def theta(t): return HINT * glide(t, -.9, FLIP) + (math.pi - HINT) * glide(t, FLIP, OVER)
 def shift(t): return SL * glide(t, GO, LAND)
 def follow(t):
     """The camera keeps the continent in the middle while the Earth goes by beneath it, and stands still for the beat between the two moves."""
     th, s = theta(t), shift(t); u, v = (min(max((t - a) / (b - a), 0), 1) for a, b in ((FLIP, OVER), (GO, LAND))); b = .55 * math.sin(math.pi * u) ** 2 + math.sin(math.pi * v) ** 2
-    return (-25.5 * math.cos(th), 133.4 + s, 1.12 + .40 * b, 1085 + 10 * b, 0.)
+    return (-25.5 * math.cos(th), 133.4 + s, 1.12 + .09 * (1 - glide(t, -.9, FLIP)) + .40 * b, 1085 + 10 * b, 0.)
 X0 = LAND + .45
 CAM = [(X0, 25.5, 12.17, 1.12, 1085, 0), (M["peng"] + .55, 37.7, 24.2, .30, 1235, 6), (M["cats_end"], 37.75, 24.2, .275, 1235, 6), (M["big"] + 1.6, 25.8, 12.0, 1.10, 1050, 0), (M["bris_end"] + .35, 25.8, 12.3, 1.05, 1050, 0), (M["canb"] + 1.3, 34.75, 28.9, .33, 1240, 6), (M["syd_end"] + .1, 34.7, 28.95, .305, 1240, 6), (M["ski"] + .9, 36.6, 26.9, .20, 1235, 6), (M["fair_end"], 36.62, 26.95, .18, 1235, 6),
        (M["reef"] + 1.15, 21.6, 25.4, .60, 1235, 4), (M["sahara_end"] + .2, 21.6, 25.6, .55, 1235, 4), (M["fits"] + 1.2, 37.8, 24.1, .30, 1235, 6), (M["only_end"], 37.85, 24.1, .255, 1235, 6), (M["sun"] + .3, 47., 23.73, 1.24, 1010, 0), (M["cont"], 47.5, 23.73, 1.20, 1010, 0), (M["change"], 48., 23.73, 1.16, 1010, 0)]
@@ -195,9 +196,11 @@ def world(t):
     th, s = theta(t), shift(t); k = camkeys(t); cam = G.Cam(k[0], k[1], k[2], 42, k[3], k[4]); G.SUN = SUN_N; im = G.earth(t, cam); parallel(im, cam, 0, 1 - ez(t, LAND - .8, LAND), -20, 179, 2.2, (196, 204, 255)); continent(im, cam, th, s, 1., outline_glow(t))
     reef(im, cam, t, win(t, M["reef"] + .3, M["fits"] + .2, .2, .4)); on = max(win(t, S[0] - .1, S[10], .3, .24) for S in STOPS); on = max(on, win(t, M["canb"], M["ski"], .3, .3), win(t, M["every"] - .1, M["same"], .3, .3)); scrim(im, 300, 270, .34 + .32 * on)
     # the hook
-    parallel(im, cam, 37.85, win(t, OVER + .1, LAND + .2, .4, .5), -20, 178, 3.4, COLD); a = 1 - ez(t, M["land_end"] + .35, M["land_end"] + .65); title(im, (("Flip Australia over.", PAPER), ("Melbourne lands", PAPER), ("on Athens.", GOLD)), a, y=262, size=112, step=114)
+    parallel(im, cam, 37.85, win(t, OVER + .1, LAND + .2, .4, .5), -20, 178, 3.4, COLD); e = M["land_end"] + .6; title(im, (("Athens has a twin.", PAPER), ("It\u2019s upside down.", GOLD)), 1 - ez(t, M["mel"] - .22, M["mel"] - .02), y=285, size=114, step=118); title(im, (("It\u2019s Melbourne.", GOLD),), win(t, M["mel"] - .02, M["hook"] - .02, .2, .2), y=325, size=126)
+    title(im, (("Flip Australia over...", PAPER),), win(t, M["hook"] - .02, M["slide"] - .1, .2, .2), y=325, size=104); title(im, (("...slide it along the", PAPER), ("same latitude...", COLD)), win(t, M["slide"] - .05, M["land"] - .05, .25, .2), y=285, size=106, step=114); title(im, (("...and it lands", PAPER), ("right on Athens.", GOLD)), win(t, M["land"] - .02, e, .22, .25), y=285, size=114, step=118)
     q = 1 - ez(t, M["peng"] - .1, M["peng"] + .1); la, up = -37.81 * math.cos(th), .42 * math.radians(37.81) * math.sin(th); x, y, v = cam.project(la, 144.96 + s, up); X, Y, V = cam.project(*REAL["Athens"]); z = ez(t, LAND - .25, LAND + .15); nz = ez(t, LAND - .12, LAND + .15)
-    dot(im, X, Y, 10, COLD, q * V * nz); text(im, (X + 28, Y - 30), "Athens", 50, COLD, q * V * nz, "l", sh=1.); dot(im, x, y, 12, GOLD, q * v); text(im, (x - 30, y + 26 * z), "Melbourne", 52, GOLD, q * v, "r", sh=1.)
+    dot(im, X, Y, 10, COLD, q * V * nz); text(im, (X + 28, Y - 30), "Athens", 50, COLD, q * V * nz, "l", sh=1.); z0 = ez(t, M["mel"] - .05, M["mel"] + .2); dot(im, x, y, 12, GOLD, q * v * z0); text(im, (x - 30, y + 26 * z), "Melbourne", 52, GOLD, q * v * z0, "r", sh=1.)
+    for d in (0, .45): e = t - M["mel"] - d; (ring(im, x, y, 0, 1 - ez(e, 0, 1.3), 24 + 120 * e ** .7) if 0 < e < 1.3 else None)
     if LAND <= t < LAND + 1.2: g = t - LAND; r = 30 + 380 * g ** .6; Yg, Xg = np.mgrid[:H, :W].astype(f); im += (np.exp(-((np.hypot(Xg - X, (Yg - Y) / .92) - r) / (20 + 44 * g)) ** 2) * 90 * (1 - ez(g, 0, 1.15)))[..., None] * A(1, .80, .56)
     # how big it is
     a = win(t, M["big"] + 1.0, M["canb"] + .25, .35, .3); title(im, (("Look how big", PAPER), ("Australia is.", GOLD)), win(t, M["look"] - .1, M["canb"] + .1, .25, .25), 280, 116, 118)
@@ -335,7 +338,7 @@ def change(t):
     a = ez(t, M["jan"] - .02, M["jan"] + .25); u = ez(t, HIT, NINE - .1); v = 42.3 - 11.5 * u; s = ez(u); col = tuple(p * (1 - s) + r * s for p, r in zip(WARM, COLD)); text(im, (W / 2, 330), f"{v:.1f}\u00b0C", 200, col, a, sh=1.); text(im, (W / 2, 476), f"2.{int(round(9 * u)):02d}pm", 78, PAPER, a, sh=1.); text(im, (W / 2, 548), "Melbourne city, 25 January 2019", 38, PAPER, a, sh=1.); return im
 def scene(t): return world(t) if t < CUTS[0] else why(t) if t < CUTS[1] else change(t)
 def cover():
-    G.SUN = SUN_N; cam = G.Cam(22.5, 14., .98, 42, 1130, 0); im = G.earth(4., cam); continent(im, cam, math.pi, SL, 1., .26); scrim(im, 420, 300, .5); title(im, (("Flip Australia over.", PAPER), ("Melbourne lands", PAPER), ("on Athens.", GOLD)), 1, 350, 112, 116); X, Y, _ = cam.project(37.9, 23.73)
+    G.SUN = SUN_N; cam = G.Cam(22.5, 14., .98, 42, 1130, 0); im = G.earth(4., cam); continent(im, cam, math.pi, SL, 1., .26); scrim(im, 420, 300, .5); title(im, (("Athens has a twin.", PAPER), ("It\u2019s upside down.", GOLD)), 1, 385, 114, 122); X, Y, _ = cam.project(37.9, 23.73)
     cx, cy = 300, 1330; strokes(im, [([(cx + 60, cy - 180), (X, Y + 14)], [1, 1], 3, GOLD)], 4, .9); card(im, ("peng", 740, 400, 760), cx, cy, 400, 384, GOLD, "New in Athens", 1, (cx, 0), 0)
     dot(im, X, Y, 14, GOLD, 1); text(im, (X + 34, Y - 30), "Athens", 54, COLD, 1, "l", sh=1.); text(im, (X - 34, Y - 10), "Melbourne", 54, GOLD, 1, "r", sh=1.); brand(im); return im
 def frame(t):
