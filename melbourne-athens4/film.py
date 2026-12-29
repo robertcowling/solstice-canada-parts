@@ -132,7 +132,10 @@ def card(im, src, cx, cy, w, h, col, tag, a, xy, live=0.):
     strokes(im, [([(cx, top + h), (cx, top + h + 26), (x, y - 16)], [a * ez(y, 1050, 1110)] * 2, 3, col)], 4, .9)
     m = round_mask(w, h); sh = np.zeros((H, W), f); sh[top:top + h, lft:lft + w] = m; sh = cv2.GaussianBlur(sh, (0, 0), 20); im *= 1 - sh[..., None] * .55 * a
     e = round_mask(w + 8, h + 8, 30)[..., None] * a; r = im[top - 4:top + h + 4, lft - 4:lft + w + 4]; r *= 1 - e; r += e * A(*col)
-    p = pic(src[0], src[1], src[2], src[3] * (1 - .035 * live), w, h); g = np.linspace(0, 1, h, dtype=f)[:, None, None]; p = np.clip(p * (1 - .55 * np.clip((g - .74) / .26, 0, 1)), 0, 255); k = m[..., None] * a; r = im[top:top + h, lft:lft + w]; r *= 1 - k; r += k * p
+    p = pic(src[0], src[1], src[2], src[3] * (1 - .035 * live), w, h)
+    if len(src) > 4 and src[4]:      # turned about its middle, always filling the frame
+        q = math.radians(src[4]); z = abs(math.cos(q)) + max(w / h, h / w) * abs(math.sin(q)); p = cv2.warpAffine(p, cv2.getRotationMatrix2D(((w - 1) / 2, (h - 1) / 2), src[4], z), (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
+    g = np.linspace(0, 1, h, dtype=f)[:, None, None]; p = np.clip(p * (1 - .55 * np.clip((g - .74) / .26, 0, 1)), 0, 255); k = m[..., None] * a; r = im[top:top + h, lft:lft + w]; r *= 1 - k; r += k * p
     text(im, (cx, top + h - 40), tag, 38, col, a, sh=1.)
 def pin(im, xy, name, side, col, a, dy=0):
     if a <= .01: return
@@ -158,10 +161,10 @@ def coast(im, c, box, w=2, a=.9):
         for i in np.flatnonzero(v[:-1] & v[1:]): cv2.line(l, tuple(map(int, k[i])), tuple(map(int, k[i + 1])), 255, w, cv2.LINE_AA, 4)
     l = l.astype(f)[..., None] / 255 * a; im *= 1 - cv2.GaussianBlur(l, (0, 0), 4)[..., None] * .5; return im * (1 - l) + l * A(255, 240, 214)
 # ---------- places
-AU = {"Melbourne": (-37.81, 144.96), "Frankston": (-38.144, 145.126), "Sydney": (-33.857, 151.215), "Kosciuszko": (-36.456, 148.263), "Reef": (-19.76, 149.13), "Perth": (-31.95, 115.86), "Canberra": (-35.281, 149.128)}
+AU = {"Melbourne": (-37.81, 144.96), "Frankston": (-38.144, 145.126), "Sydney": (-33.857, 151.215), "Kosciuszko": (-36.456, 148.263), "Reef": (-19.76, 149.13), "Perth": (-31.95, 115.86), "Canberra": (-35.281, 149.128), "Banana": (-30.274, 153.134)}
 REAL = {"Athens": (37.98, 23.73), "Marathon": (38.153, 23.963), "Kos": (36.85, 27.24), "Sahara": (22.6, 25.6)}
 def at(n): la, lo = AU[n]; return -la, lo + SL
-QUIET += [(-1., M["greek"] - .1), (M["big"] - .1, M["perth"] - .1), (M["canb"] - .1, M["ski"] - .1), (M["pyr"] - .1, M["reef"] - .1), (M["same"] - .1, M["athn"] - .1), (M["why"] - .1, M["cont"] - .1), (M["swap"] - .1, M["ocean"] - .1), (M["flip"] - .1, M["off"] - .1), (M["t31"] - .1, M["nobody"])]
+QUIET += [(-1., M["greek"] - .1), (M["big"] - .1, M["perth"] - .1), (M["canb"] - .1, M["ski"] - .1), (M["pyr"] - .1, M["reef"] - .1), (M["lat"] - .1, M["why"] - .1), (M["same"] - .1, M["athn"] - .1), (M["why"] - .1, M["cont"] - .1), (M["swap"] - .1, M["ocean"] - .1), (M["flip"] - .1, M["off"] - .1), (M["t31"] - .1, M["nobody"])]
 # ---------- the opening: Australia whole, then over the equator and across towards Greenwich, the camera staying with it
 FLIP, OVER, GO, LAND = -.9, M["slide"] - .32, M["slide"] + .02, word("athens", M["land"]) + .12     # over; a held beat, upside down; then along the same latitude
 def theta(t): return math.pi * glide(t, FLIP, OVER)     # already turning over on the first frame
@@ -170,15 +173,15 @@ def follow(t):
     """The camera keeps the continent in the middle while the Earth goes by beneath it, and stands still for the beat between the two moves."""
     th, s = theta(t), shift(t); u, v = (min(max((t - a) / (b - a), 0), 1) for a, b in ((FLIP, OVER), (GO, LAND))); b = .55 * math.sin(math.pi * u) ** 2 + math.sin(math.pi * v) ** 2
     return (-25.5 * math.cos(th), 133.4 + s, 1.12 + .40 * b, 1085 + 10 * b, 0.)
-X0 = LAND + .30; CLOSE = (38.03, 23.86)
-CAM = [(X0, 25.5, 12.17, 1.12, 1085, 0), (M["fr1"] - .1, *CLOSE, .0235, 960, 0), (M["sub_end"], 38.02, 23.86, .0208, 960, 0), (M["greek_end"] - .45, 38.01, 23.85, .0215, 960, 0), (M["big"] + 1.5, 25.8, 12.0, 1.10, 1050, 0), (M["perth_end"] + .15, 25.8, 12.3, 1.05, 1050, 0), (M["canb"] + 1.15, 34.75, 28.9, .33, 1240, 6), (M["cansea_end"] + .1, 34.7, 28.95, .30, 1240, 6), (M["ski"] + .9, 36.6, 26.9, .20, 1235, 6), (M["fair_end"], 36.62, 26.95, .18, 1235, 6),
-       (M["fair_end"] + .8, 26., 26., .62, 1235, 4), (M["pyr"] + .5, 21.6, 25.4, .62, 1235, 4), (M["reef"] + .5, 21.6, 25.4, .60, 1235, 4), (M["sahara_end"] + .2, 21.6, 25.6, .55, 1235, 4), (M["same"] + 1.5, 36., 15.5, 1.16, 1030, 0), (M["why"], 36.5, 15.5, 1.14, 1030, 0), (M["back"], 37.5, 16.0, 1.10, 1030, 0)]
+X0 = LAND + .30
+CAM = [(X0, 25.5, 12.17, 1.12, 1085, 0), (M["odd"] + 1.0, 36.6, 23.9, .30, 1240, 4), (M["greek_end"] - .5, 36.7, 23.9, .27, 1240, 4), (M["big"] + 1.5, 25.8, 12.0, 1.10, 1050, 0), (M["perth_end"] + .15, 25.8, 12.3, 1.05, 1050, 0), (M["canb"] + 1.15, 34.75, 28.9, .33, 1240, 6), (M["cansea_end"] + .1, 34.7, 28.95, .30, 1240, 6), (M["ski"] + .9, 36.6, 26.9, .20, 1235, 6), (M["fair_end"], 36.62, 26.95, .18, 1235, 6),
+       (M["pyr"] + .55, 30.15, 31.5, .098, 1360, 0), (M["beach"] - .2, 30.15, 31.5, .090, 1360, 0), (M["beach"] + 1.0, 28.45, 31.5, .158, 1000, 0), (M["nile_end"] + .35, 28.35, 31.4, .150, 1000, 0), (M["reef"] + .75, 21.6, 25.4, .60, 1235, 4), (M["sahara_end"] + .2, 21.6, 25.6, .55, 1235, 4), (M["same"] + 1.5, 36., 15.5, 1.16, 1030, 0), (M["why"], 36.5, 15.5, 1.14, 1030, 0), (M["back"], 37.5, 16.0, 1.10, 1030, 0)]
 def camkeys(t):
     """Between the globe and the ground the height changes a hundredfold, so it is moved by its logarithm."""
     if t < X0: return follow(t)
     k = hold([(q[0], q[1], q[2], math.log(q[3]), q[4], q[5]) for q in CAM], t); d = math.exp(k[2])
     for a, b in zip(CAM, CAM[1:]):
-        if a[0] <= t < b[0] and abs(math.log(b[3] / a[3])) > 1.5: u = (a[3] - d) / (a[3] - b[3]); return (a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u, d, k[3], k[4])     # a dive goes straight at its target
+        if a[0] <= t < b[0] and abs(math.log(b[3] / a[3])) > 1.2: u = (a[3] - d) / (a[3] - b[3]); return (a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u, d, k[3], k[4])     # a dive goes straight at its target
     return (k[0], k[1], d, k[3], k[4])
 CX, CY, CW, CHH = (285, 795), 720, 490, 470
 STOPS = [  # Australia: from, place, name, photo, tag / the other: from, place, name, photo, tag / until
@@ -194,66 +197,85 @@ def reef(im, cam, t, a):
     for j in range(7): o = r.normal(0, .28, (150, 2)); o = cv2.GaussianBlur(o, (1, 0), sigmaX=.01, sigmaY=2.2) * 2.2; q = [cam.project(-p + o[i, 0], z + SL + o[i, 1])[:2] for i, (p, z) in enumerate(zip(la[:n], lo[:n]))]; L.append((q, [x * (.45 + .4 * math.sin(i * .7 + j * 2 + t * 2) ** 2) for i, x in enumerate(al)], 3.2, REEF))
     strokes(im, L, 9, a)
 def outline_glow(t): return .12 + .20 * (1 - ez(t, X0, X0 + .7)) + .16 * win(t, M["big"] + .5, M["canb"] + .5, .8, .5) + .10 * ez(t, M["same"], M["same"] + 1)
-# ---------- close over Athens: real ground, Melbourne's own bay in gold on top of it, and two marathons
-ATT = (22.2, 39.6, 1150.)
-def ground(im, cam, k):
-    """Sentinel-2 ground, dimmed to the film's dusk, coming in as the camera drops."""
-    a = 1 - ez(k, .07, .22)
-    if a <= .01: return im
-    la, lo, h = grid(cam); q = (k * .768 / W * 57.3) * ATT[2]; p = photo("attica"); p = cv2.GaussianBlur(p, (0, 0), .45 * q) if q > 1.3 else p; g = cv2.remap(p, ((lo - ATT[0]) * ATT[2]).astype(f), ((ATT[1] - la) * ATT[2]).astype(f), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
-    m = G.S(lo, 22.2, 23.1) * (1 - G.S(lo, 24.5, 25.5)) * G.S(la, 36.5, 37.05) * (1 - G.S(la, 38.95, 39.6)) * h * a; lum = g.mean(-1, keepdims=True); sea = np.clip((g[..., 2:] - g[..., :1] - 14) / 14, 0, 1); land = np.clip((g - 20) * 1.18, 0, 255) * A(.86, .84, .88) + A(8, 7, 20); wat = lum * A(.42, .62, 1.35) + A(18, 32, 82); g = land * (1 - sea) + wat * sea; m = m[..., None].astype(f); return im * (1 - m) + g * m
-@lru_cache(None)
-def bay(): d = np.load(f"{HERE}/data/bay.npz")["line"].astype(float); return [p[~np.isnan(p[:, 0])] for p in np.split(d, np.flatnonzero(np.isnan(d[:, 0]))) if len(p) > 8]
-def bayline(im, cam, a):
+# ---------- two cities, two Olympics
+def olympics(im, cam, t):
+    a0, me, fr, gr, bg = M["odd"], M["mel"], M["fr1"], M["greek"], M["big"]; a = win(t, a0 + .1, bg + .1, .3, .3); b = win(t, me, bg + .1, .28, .3)
+    ti = lambda L, b, e, y, z: title(im, L, win(t, b, e, .12, .12), y, z, z + 2); ti((("The first modern", PAPER), ("Olympics.", COLD)), a0 - .02, me - .04, 270, 112); ti((("And Melbourne?", GOLD),), me - .02, fr - .04, 320, 122); ti((("The first one", PAPER), ("upside down.", GOLD)), fr - .02, gr - .04, 270, 118); ti((("And already", PAPER), ("rather Greek.", COLD)), gr - .02, bg - .05, 270, 116)
     if a <= .01: return
-    L = []
-    for p in bay(): x, y, v = projv(cam, -p[:, 0], p[:, 1] + SL, np.zeros(len(p))); L.append((list(zip(x, y)), [.85 * z for z in v], 2.6, GOLD))
-    strokes(im, L, 7, a)
-RUN1 = [(38.153, 23.963), (38.120, 23.972), (38.085, 23.976), (38.045, 23.985), (38.018, 23.975), (38.003, 23.905), (38.010, 23.850), (38.018, 23.800), (37.995, 23.765), (37.98, 23.73)]     # near enough the road from Marathon
-RUN2 = [(-a, b + SL) for a, b in ((-38.144, 145.126), (-38.100, 145.128), (-38.052, 145.116), (-38.005, 145.087), (-37.950, 145.045), (-37.885, 145.000), (-37.845, 144.978), (-37.81, 144.96))]     # Nepean Highway and St Kilda Road
-def run(im, cam, t, pts, t0, t1, col, a):
-    """A runner's trail: a line of light that grows along the road, with a bright head and small footfalls behind it."""
-    from scipy.interpolate import PchipInterpolator
-    if a <= .01 or t < t0: return
-    d = np.r_[0, np.cumsum(np.hypot(*np.diff(np.array(pts), axis=0).T))]; d /= d[-1]; g = min((t - t0) / (t1 - t0), 1); g = g * g * (3 - 2 * g); u = np.linspace(0, g, max(3, int(130 * g))); C = [PchipInterpolator(d, [p[j] for p in pts])(u) for j in (0, 1)]; q = [cam.project(*p)[:2] for p in zip(*C)]
-    strokes(im, [(q, [.75] * len(q), 7, col), (q, [min(1, max(0, 1 - (g - v) * 7)) for v in u], 13, col), (q, [min(1, max(0, 1 - (g - v) * 12)) for v in u], 5, (255, 255, 255))], 11, a)
-    if g < 1: dot(im, *q[-1], 15 + 3 * abs(math.sin(t * 9)), (255, 255, 255), a)
+    x, y, _ = cam.project(*REAL["Athens"]); u = (t - a0) / (bg - a0); up = word("upside", fr); r = 180 * ez(t, up - .05, up + .6)
+    card(im, ("ath96", 455, 310, 560), CX[0], CY, CW, CHH, COLD, "Athens, 1896", a, (x, y), u); card(im, ("mcg", 610, 440, 800, r), CX[1], CY, CW, CHH, GOLD, "Melbourne, 1956", b, (x, y), u)
+    k = a * ez(y, 1050, 1110); dot(im, x, y, 13, PAPER, k); text(im, (x - 30, y + 4), "Athens", 54, COLD, k, "r", sh=1.); text(im, (x + 30, y + 4), "Melbourne", 54, GOLD, k, "l", sh=1.); boom(im, x, y, t - up, k, 200)
+    text(im, (W / 2, 1290), "The first in the southern hemisphere", 42, PAPER, win(t, up + .2, gr - .04, .2, .14), sh=1.); text(im, (W / 2, 1290), "171,480 people with Greek roots (2021 census)", 38, GOLD, win(t, gr + .3, bg - .05, .2, .14), sh=1.)
 def boom(im, x, y, e, a=1., r=150):
     for d in (0, .28): (ring(im, x, y, 0, a * 1.3 * (1 - ez(e - d, 0, 1.1)), 24 + r * (e - d) ** .6) if 0 < e - d < 1.1 else None)
-def marathon(im, cam, t, k):
-    """Marathon and Frankston, side by side: said once, shown once."""
-    ti = lambda L, b, e, y, z: title(im, L, win(t, b, e, .12, .12), y, z, z + 2); fr, sub, gr, bg = M["fr1"], M["sub"], M["greek"], M["big"]; ti((("And Marathon?", COLD),), M["odd"] - .02, fr - .04, 320, 134); ti((("Frankston.", GOLD),), fr - .02, sub - .04, 320, 160); ti((("Victoria\u2019s first", PAPER), ("marathon, 1909.", GOLD)), sub - .02, gr - .04, 275, 112); ti((("And already", PAPER), ("rather Greek.", COLD)), gr - .02, bg - .05, 275, 116); text(im, (W / 2, 505), "171,480 people with Greek roots (2021 census)", 38, GOLD, win(t, gr + .3, bg - .05, .2, .14), sh=1.)
-    a = win(t, M["odd"], bg + .1, .3, .35) * (1 - ez(k[2], .05, .14))
+# ---------- Egypt: real ground, the Nile, and Australia's east coast beside it
+EGY = (27.6, 32.6, 320.)
+def ground(im, cam, k):
+    """Sentinel-2 ground, dimmed to the film's dusk, coming in as the camera drops over Egypt."""
+    a = 1 - ez(k, .17, .25)
+    if a <= .01: return im
+    la, lo, h = grid(cam); m = G.S(lo, 27.6, 28.4) * (1 - G.S(lo, 34.4, 35.4)) * G.S(la, 22.6, 23.4) * (1 - G.S(la, 31.9, 32.6)) * h * a
+    if m.max() < .01: return im
+    q = (k * .768 / W * 57.3) * EGY[2]; p = photo("egypt"); p = cv2.GaussianBlur(p, (0, 0), .45 * q) if q > 1.3 else p; g = cv2.remap(p, ((lo - EGY[0]) * EGY[2]).astype(f), ((EGY[1] - la) * EGY[2]).astype(f), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); g = np.clip(g, 0, 255)
+    lum = g.mean(-1, keepdims=True); sea = np.clip((g[..., 2:] - g[..., :1] - 14) / 14, 0, 1); land = (g / 255) ** 1.5 * 176 * A(.92, .84, .98) + A(12, 9, 22); wat = lum * A(.42, .62, 1.25) + A(16, 28, 76); g = land * (1 - sea) + wat * sea; m = m[..., None].astype(f); return im * (1 - m) + g * m
+@lru_cache(None)
+def lines(n): d = np.load(f"{HERE}/data/{n}.npz")["line"].astype(float); return [p[~np.isnan(p[:, 0])] for p in np.split(d, np.flatnonzero(np.isnan(d[:, 0]))) if len(p) > 5]
+def egypt(im, cam, t):
+    """The river and the coast light up together, from the sea towards Luxor."""
+    a = win(t, M["pyr"] - .1, M["reef"] + .75, .3, .55)
     if a <= .01: return
-    bayline(im, cam, a * .9); fw = word("frankston.", fr); run(im, cam, t, RUN1, M["asin"] + .35, fr + .35, COLD, a); run(im, cam, t, RUN2, sub + .05, gr + .1, GOLD, a)
-    (ax, ay, _), (mx, my, _), (fx, fy, _), (bx, by, _) = (cam.project(*p) for p in (REAL["Athens"], REAL["Marathon"], at("Frankston"), at("Melbourne")))
-    pin(im, (ax, ay), "Athens", "r", COLD, a); dot(im, mx, my, 14, COLD, a); text(im, (mx + 34, my), "Marathon", 60, COLD, a, "l", sh=1.)
-    q = a * ez(t, fw - .05, fw + .1); dot(im, fx, fy, 14, GOLD, q); text(im, (fx - 34, fy), "Frankston", 60, GOLD, q, "r", sh=1.); boom(im, fx, fy, t - fw, a, 230); pin(im, (bx, by), "Melbourne", "l", GOLD, a * ez(t, sub, sub + .3)); x, y, _ = cam.project(38.262, 23.66); text(im, (x, y), "Melbourne\u2019s bay", 38, GOLD, .85 * a, sh=1.)
+    hl = 33.4 - 9.2 * glide(t, M["beach"] + .35, M["nile_end"] + .25); on = lambda la: np.clip((la - hl) / .5, 0, 1)
+    for n, col, base, w in (("nile", (40, 120, 255), .0, 8), ("east", GOLD, .62, 4.5)):
+        L = []
+        for p in lines(n): x, y, v = projv(cam, p[:, 0], p[:, 1], np.zeros(len(p))); L.append((list(zip(x, y)), list(v * (base + (1 - base) * on(p[:, 0])) * np.clip((y - 500) / 90, 0, 1)), w, col))
+        strokes(im, L, 10, a * (.62 if n == "nile" else 1))
+    b = a * ez(t, M["beach"] + .4, M["beach"] + .8) * (1 - ez(t, M["nile_end"] + .35, M["nile_end"] + .7))
+    for n, la, lo, sd, col in (("Byron Bay", 28.64, 32.38, "l", GOLD), ("Gold Coast", 28.0, 32.20, "l", GOLD), ("Sunshine Coast", 26.65, 31.87, "l", GOLD), ("Cairo", 30.04, 31.24, "r", COLD), ("Luxor", 25.69, 32.64, "l", COLD)): X, Y, _ = cam.project(la, lo); q = b * float(on(la)); dot(im, X, Y, 9, col, q); text(im, (X + (28 if sd == "l" else -28), Y), n, 44, col, q, sd, sh=1.)
+    X, Y, _ = cam.project(28.35, 30.75); text(im, (X - 40, Y), "The Nile", 62, COLD, b * float(on(28.35)), "r", "Gloock-Regular", 1.)
 # ---------- the pyramids, and what arrives beside them
 @lru_cache(None)
 def banana(): b = cv2.imread(f"{HERE}/data/banana.png", -1).astype(f); return b[..., 2::-1], b[..., 3:] / 255
 @lru_cache(None)
 def desert():
-    """Giza, tall: the photograph's own sky carried on upwards, its own sand carried on down."""
-    p = photo("giza"); h, w = p.shape[:2]; s = .86; y0 = 330; q = cv2.warpAffine(p, np.float32([[s, 0, W / 2 + 30 - s * w * .60], [0, s, y0]]), (W, H + 200), flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REFLECT); top = q[y0 + 6:y0 + 16].mean((0, 1)); y = np.arange(H + 200, dtype=f)[:, None, None]; sky = top * (1 - .45 * np.clip((y0 + 60 - y) / 390, 0, 1)); m = np.clip((y - y0 - 6) / 60, 0, 1); q = sky * (1 - m) + q * m
-    yb = int(y0 + s * h) - 6; z = np.clip((y - yb + 70) / 90, 0, 1); src = q[yb - 90:yb - 20].mean(0, keepdims=True).mean(1, keepdims=True); tex = cv2.GaussianBlur(cv2.resize(q[yb - 230:yb - 10], (W, H + 200 - yb + 80)), (0, 0), 5); full = q.copy(); full[yb - 80:] = tex; q = q * (1 - z) + full * z; return q * A(1.05, .95, .88)
+    """Giza across the top half: the photograph's own sky carried on upwards, its own sand carried on down."""
+    p = photo("giza"); h, w = p.shape[:2]; s = .62; y0 = 236; q = cv2.warpAffine(cv2.GaussianBlur(p, (0, 0), .6), np.float32([[s, 0, W / 2 - s * w * .53], [0, s, y0]]), (W, H), flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REFLECT); top = q[y0 + 6:y0 + 16].mean((0, 1)); y = np.arange(H, dtype=f)[:, None, None]; sky = top * (1 - .45 * np.clip((y0 + 40 - y) / 280, 0, 1)); m = np.clip((y - y0 - 6) / 50, 0, 1); return (sky * (1 - m) + q * m) * A(1.05, .95, .88)
 DROP = M["ban"] + .62
-def pyramids(t):
-    u = (t - M["pyr"]) / (M["reef"] - M["pyr"]); z = 1.0 + .07 * u; e = t - DROP; sk = 16 * math.exp(-e * 6) * math.sin(e * 46) if e > 0 else 0; im = cv2.warpAffine(desert(), np.float32([[z, 0, W / 2 * (1 - z)], [0, z, 1000 * (1 - z) - 40 + sk]]), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT).copy()
+SEAM = 985
+def pyramids(im, t):
+    """The top half: Giza, with the banana dropping in. It lifts away when the map takes over."""
+    a = ez(t, M["pyr"] - .12, M["pyr"] + .12); off = 1100 * ez(t, M["beach"] - .22, M["beach"] + .42)
+    if a <= .01 or off > 1090: return im
+    u = (t - M["pyr"]) / (M["beach"] - M["pyr"]); z = 1.0 + .05 * u; e = t - DROP; sk = 12 * math.exp(-e * 6) * math.sin(e * 46) if e > 0 else 0; p = cv2.warpAffine(desert(), np.float32([[z, 0, W / 2 * (1 - z)], [0, z, 800 * (1 - z) + sk]]), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT).copy(); Y, X = np.mgrid[:H, :W].astype(f)
     if t > DROP - .55:
-        fall = min(max((t - DROP + .55) / .55, 0), 1) ** 2; hop = 46 * abs(math.sin(math.pi * min(e / .42, 1))) * (1 - min(e / .42, 1)) if e > 0 else 0; rgb, al = banana(); bh, bw = al.shape[:2]; s = 860 / bw * z; base = 1392 + sk; x, y = W / 2 + 10, base - (1 - fall) * 1500 - hop; r = -4 + 9 * (1 - fall) + (3 * math.exp(-e * 5) * math.sin(e * 22) if e > 0 else 0)
-        Y, X = np.mgrid[:H, :W].astype(f); hgt = min((base - y) / 900, 1); im *= 1 - (np.exp(-((X - x - 26) / (430 - 120 * hgt)) ** 4 - ((Y - base + 26) / (44 + 30 * hgt)) ** 2) * .62 * (1 - hgt))[..., None]
-        T_ = cv2.getRotationMatrix2D((bw / 2, bh * .9), r, s); T_[:, 2] += (x - bw / 2, y - bh * .9); a = cv2.warpAffine(al, T_, (W, H), flags=cv2.INTER_AREA)[..., None]; c = cv2.warpAffine(rgb, T_, (W, H), flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REPLICATE)
-        if e > -.02: edge = base + 6 * np.sin(X[0] * .021) + 4 * np.sin(X[0] * .057 + 1) - 14 + 34 * np.clip(np.abs(X[0] - x) / 430, 0, 1) ** 2 * -1; a = a * np.clip((edge[None] - Y) / 5 + .5, 0, 1)[..., None]      # it settles a little way into the sand
-        im = im * (1 - a) + c * A(1.0, .97, .92) * a
+        fall = min(max((t - DROP + .55) / .55, 0), 1) ** 2; hop = 34 * abs(math.sin(math.pi * min(e / .42, 1))) * (1 - min(e / .42, 1)) if e > 0 else 0; rgb, al = banana(); bh, bw = al.shape[:2]; s = 640 / bw * z; base = 925 + sk; x, y = W / 2 + 130, base - (1 - fall) * 1150 - hop; r = -4 + 9 * (1 - fall) + (3 * math.exp(-e * 5) * math.sin(e * 22) if e > 0 else 0)
+        hgt = min((base - y) / 700, 1); p *= 1 - (np.exp(-((X - x - 18) / (320 - 90 * hgt)) ** 4 - ((Y - base + 18) / (32 + 24 * hgt)) ** 2) * .62 * (1 - hgt))[..., None]
+        T_ = cv2.getRotationMatrix2D((bw / 2, bh * .9), r, s); T_[:, 2] += (x - bw / 2, y - bh * .9); k = cv2.warpAffine(al, T_, (W, H), flags=cv2.INTER_AREA)[..., None]; c = cv2.warpAffine(rgb, T_, (W, H), flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REPLICATE)
+        if e > -.02: edge = base + 4 * np.sin(X[0] * .028) + 3 * np.sin(X[0] * .07 + 1) - 10 - 24 * np.clip(np.abs(X[0] - x) / 320, 0, 1) ** 2; k = k * np.clip((edge[None] - Y) / 5 + .5, 0, 1)[..., None]      # it settles a little way into the sand
+        p = p * (1 - k) + c * A(1.0, .97, .92) * k
         if 0 < e < 1.6:                                      # sand thrown up
             r_ = np.random.default_rng(5); d = np.zeros((H, W), f)
-            for i in range(46): vx, vy, o, w_ = r_.normal(0, 430), r_.uniform(60, 330), r_.uniform(-400, 400), r_.uniform(26, 70); px, py = x + o + vx * (1 - math.exp(-e * 2.6)) / 2.6, base - 10 - vy * (1 - math.exp(-e * 3)) / 3; cv2.circle(d, (int(px), int(py)), int(w_ * (1 + e)), float(.24 * (1 - ez(e, .1, 1.6))), -1, cv2.LINE_AA)
-            d = np.clip(cv2.GaussianBlur(d, (0, 0), 24) * 1.5, 0, .8)[..., None]; im = im * (1 - d) + A(232, 200, 152) * d
-    scrim(im, 280, 260, .46); scrim(im, 1600, 240, .35); n = ez(t, DROP - .1, DROP + .08); title(im, (("The pyramids have", PAPER), ("a new neighbour.", PAPER)), win(t, M["pyr"] - .02, M["reef"], .2, .2) * (1 - n), 275, 108, 114); title(im, (("Australia\u2019s", PAPER), ("Big Banana.", GOLD)), n * (1 - ez(t, M["reef"] - .2, M["reef"])), 265, 128, 128); text(im, (W / 2, 505), "On this map, 80 km (50 miles) apart", 40, PAPER, n * ez(t, DROP + .3, DROP + .6) * (1 - ez(t, M["reef"] - .2, M["reef"])), sh=1.); return im
+            for i in range(46): vx, vy, o, w_ = r_.normal(0, 320), r_.uniform(40, 230), r_.uniform(-300, 300), r_.uniform(20, 52); px, py = x + o + vx * (1 - math.exp(-e * 2.6)) / 2.6, base - 8 - vy * (1 - math.exp(-e * 3)) / 3; cv2.circle(d, (int(px), int(py)), int(w_ * (1 + e)), float(.24 * (1 - ez(e, .1, 1.6))), -1, cv2.LINE_AA)
+            d = np.clip(cv2.GaussianBlur(d, (0, 0), 18) * 1.5, 0, .8)[..., None]; p = p * (1 - d) + A(232, 200, 152) * d
+    m = (np.clip((SEAM - Y) / 44 + .5, 0, 1) * a)[..., None]
+    if off > .5: S_ = np.float32([[1, 0, 0], [0, 1, -off]]); p, m = cv2.warpAffine(p, S_, (W, H), borderMode=cv2.BORDER_REPLICATE), cv2.warpAffine(m, S_, (W, H))[..., None]
+    im = im * (1 - m) + p * m; g = np.exp(-((Y - SEAM + off) / 5) ** 2)[..., None] * a; im = im * (1 - .8 * g) + A(*GOLD) * .8 * g
+    n = ez(t, DROP - .1, DROP + .08); o = 1 - ez(t, M["beach"] - .22, M["beach"] - .02); scrim(im, 290, 170, .30 * a * o); title(im, (("The pyramids have", PAPER), ("a new neighbour.", PAPER)), a * o * (1 - n), 256, 92, 94); title(im, (("Australia\u2019s", PAPER), ("Big Banana.", GOLD)), n * o, 252, 102, 100)
+    return im
+def neighbours(im, cam, t):
+    """The bottom half: where both of them are on the map."""
+    a = win(t, M["pyr"] + .25, M["beach"] + .15, .3, .25); n = a * ez(t, DROP - .02, DROP + .14)
+    if a <= .01: return
+    x, y, _ = cam.project(29.98, 31.13); X, Y, _ = cam.project(-AU["Banana"][0], AU["Banana"][1] + SL); strokes(im, [([(x, y), (X, Y)], [.8, .8], 4, PAPER)], 6, n); pin(im, (x, y), "Pyramids", "r", COLD, a); pin(im, (X, Y), "Big Banana", "l", GOLD, n); boom(im, X, Y, t - DROP, a, 190); text(im, (W / 2, 1500), "80 km (50 miles) apart", 46, PAPER, a * ez(t, DROP + .25, DROP + .5), sh=1.)
+def wet(im, t, w, a):
+    """The sea comes up the front of the card."""
+    q = a * ez(t, w + .05, w + .25)
+    if q <= .01: return
+    x0, x1, y1 = int(W / 2 - 450), int(W / 2 + 450), int(CY + 255); X = np.arange(x0, x1, dtype=f); lv = y1 - 240 * (1 - math.exp(-(t - w) * 2.2)) + 13 * np.sin(X * .016 + t * 4.2) + 7 * np.sin(X * .037 - t * 5.5); Y = np.arange(CY - 255, y1, dtype=f)[:, None]; m = round_mask(900, 510) * q; d = Y - lv; k = (np.clip(d / 3 + .5, 0, 1) * m)[..., None]; r = im[CY - 255:y1, x0:x1]; r[:] = r * (1 - .66 * k) + A(26, 88, 190) * .66 * k; r += (np.exp(-(d / 5) ** 2) * 120 * m)[..., None] * A(.8, .95, 1)
+def egypt_title(im, t):
+    ti = lambda L, b, e, y, z: title(im, L, win(t, b, e, .14, .14), y, z, z + 2); ti((("And all those", PAPER), ("famous beaches?", GOLD)), M["beach"] + .12, M["nile"] - .04, 270, 114); ti((("They follow", PAPER), ("the Nile.", COLD)), M["nile"] - .02, M["reef"] - .05, 270, 126)
 def world(t):
     """One unbroken shot: Australia turns over, lands, and every place is pinned to the map."""
-    th, s = theta(t), shift(t); k = camkeys(t); cam = G.Cam(k[0], k[1], k[2], 42, k[3], k[4]); G.SUN = SUN_N; im = G.earth(t, cam); im = ground(im, cam, k[2]); parallel(im, cam, 0, 1 - ez(t, LAND - .8, LAND), -20, 179, 2.2, (196, 204, 255)); continent(im, cam, th, s, ez(k[2], .035, .10), outline_glow(t))
+    th, s = theta(t), shift(t); k = camkeys(t); cam = G.Cam(k[0], k[1], k[2], 42, k[3], k[4]); G.SUN = SUN_N; im = G.earth(t, cam); im = ground(im, cam, k[2]); parallel(im, cam, 0, 1 - ez(t, LAND - .8, LAND), -20, 179, 2.2, (196, 204, 255)); continent(im, cam, th, s, 1 - .97 * win(t, M["pyr"] + .1, M["reef"] + .75, .35, .5), outline_glow(t)); egypt(im, cam, t); neighbours(im, cam, t)
     reef(im, cam, t, win(t, M["reef"] + .1, M["same"] + .2, .2, .4)); on = max(win(t, S[0] - .1, S[10], .3, .24) for S in STOPS); on = max(on, win(t, M["canb"], M["ski"], .3, .3), win(t, M["odd"], M["big"], .3, .3)); scrim(im, 300, 270, .34 + .32 * on)
     # the hook
     e = M["odd"] - .04; z = win(t, GO - .1, LAND + .3, .4, .5)
@@ -264,7 +286,7 @@ def world(t):
     dot(im, X, Y, 10, COLD, q * V * nz); text(im, (X + 28, Y - 30), "Athens", 50, COLD, q * V * nz, "l", sh=1.); dot(im, x, y, 13, GOLD, q * v); text(im, (x - 30, y + 26 * nz), "Melbourne", 54, GOLD, q * v * nm, "r", sh=1.)
     if t < LAND: p = (t * .8) % 1; ring(im, x, y, 0, v * (1 - p) * .9, 20 + 60 * p)
     if LAND <= t < LAND + 1.2: g = t - LAND; r = 30 + 380 * g ** .6; Yg, Xg = np.mgrid[:H, :W].astype(f); im += (np.exp(-((np.hypot(Xg - X, (Yg - Y) / .92) - r) / (20 + 44 * g)) ** 2) * 90 * (1 - ez(g, 0, 1.15)))[..., None] * A(1, .80, .56)
-    marathon(im, cam, t, k)
+    olympics(im, cam, t); egypt_title(im, t)
     # how big it is
     a = win(t, M["big"] + .9, M["canb"] + .25, .35, .3); title(im, (("Look how big", PAPER), ("Australia is.", GOLD)), win(t, M["big"] + .1, M["canb"] - .05, .25, .2), 280, 116, 118)
     z = a * ez(t, M["perth"] - .1, M["perth"] + .2); x, y, _ = cam.project(*at("Perth")); place(im, cam, *at("Perth"), "Perth", "l", GOLD, z, None, 64, 36, -32, 11); text(im, (x + 36, y + 32), "in Morocco", 50, COLD, z, "l", sh=1.); boom(im, x, y, t - M["perth"], a, 90)
@@ -273,8 +295,8 @@ def world(t):
     if a > .01:
         c0 = cam.project(*at("Canberra"))[:2]; k_ = a * ez(c0[1], 1050, 1110) * (1 - ez(c0[1], 1400, 1470))
         for n, la, lo, sd in (("Rhodes", 36.2, 27.95, "l"), ("Cyprus", 35.0, 33.0, "m")): X, Y, _ = cam.project(la, lo); text(im, (X + (34 if n == "Rhodes" else 0), Y - 12), n, 38, PAPER, k_ * .9 if 60 < X < 1000 and Y > 1040 else 0, sd, sh=1.)
-        card(im, ("canb", 640, 560, 1240), W / 2, CY, 900, 510, GOLD, "Parliament House, Canberra", a, c0, (t - M["canb"]) / 6); boom(im, *c0, t - w, k_, 210); pin(im, c0, "Canberra", "r", GOLD, k_, 8); er = M["erm"]
-        title(im, (("And Canberra?", PAPER),), a * (1 - ez(t, er - .15, er)), 320, 118); title(im, (("Erm...", PAPER),), a * ez(t, er - .04, er + .1) * (1 - ez(t, w - .12, w)), 320, 128); title(im, (("In the sea.", COLD),), a * ez(t, w + .1, w + .3), 320, 136)
+        card(im, ("canb", 640, 560, 1240), W / 2, CY, 900, 510, GOLD, "Parliament House, Canberra", a, c0, (t - M["canb"]) / 6); boom(im, *c0, t - w, k_, 210); wet(im, t, w, a); pin(im, c0, "Canberra", "r", GOLD, k_, 8); er = M["erm"]
+        title(im, (("And Canberra?", PAPER),), a * (1 - ez(t, er - .15, er)), 320, 118); title(im, (("Erm...", PAPER),), a * ez(t, er - .04, er + .1) * (1 - ez(t, w - .12, w)), 320, 128); title(im, (("A bit wet.", COLD),), a * ez(t, w + .1, w + .3), 320, 136)
     # the pairs
     for a0, au, nm, pa, ta, b0, ot, on_, pb, tb, e in STOPS:
         a = win(t, a0, e, .3, .24); b = win(t, b0, e, .3, .24)
@@ -286,7 +308,7 @@ def world(t):
         else: pin(im, (x0, y0), nm, "r", GOLD, a, 34); pin(im, (x1, y1), on_, "l", COLD, b, -14)
     w = word("kosciuszko"); n = ez(t, w - .04, w + .18); n0 = ez(t, w - .3, w - .06); a = win(t, M["kos"] - .1, M["pyr"] - .15, .25, .24); title(im, (("Skiing, by the beach.", PAPER),), a * (1 - n0), 320, 100); ft = font("Gloock-Regular", 116); x = W / 2 - ft.getlength("Kosciuszko.") / 2; text(im, (x + ft.getlength("Kos"), 278), "ciuszko.", 116, GOLD, a * n, "l", "Gloock-Regular", .9); text(im, (x, 278), "Kos", 116, COLD, a * n, "l", "Gloock-Regular", .9); title(im, (("By Kos.", COLD),), a * ez(t, M["fair"] - .1, M["fair"] + .15), 394, 116)
     title(im, (("Drier than usual.", PAPER),), win(t, M["dry"] + .1, M["sahara"] - .02, .25, .2), 320, 108); title(im, (("A coral reef,", PAPER), ("in the Sahara.", REEF)), win(t, M["sahara"] - .1, M["same"] - .05, .25, .24), 278, 112, 114)
-    return im
+    return pyramids(im, t)
 SUN_N, SUN_S = G.SUN, G.SUN * np.array([1, 1, 1.])
 # ---------- why: one globe. First what lies beyond Athens, then, spreading out from the city, what really lies beyond Melbourne
 @lru_cache(None)
@@ -354,9 +376,10 @@ def why(t):
     else: im = a.copy()
     continent(im, cam, math.pi, SL, 1., .14); scrim(im, 330, 330, .62); scrim(im, 1470, 90, .30); n, sw, no, oc, e = M["notc"], M["swap"], M["none"], M["ocean"], CUTS[1] + .02
     # the two cities, one place; their summers up in the dark, clear of the map
-    p = ez(t, WHY0, WHY0 + .3); fa = 1 - g; dot(im, X, Y, 13, PAPER, p); text(im, (X + 30, Y - 6), "Athens", 50, COLD, p * fa, "l", sh=1.); text(im, (X - 30, Y - 6), "Melbourne", 50, GOLD, p, "r", sh=1.)
+    p = ez(t, WHY0, WHY0 + .3); fa = 1 - g; dot(im, X, Y, 13, PAPER, p); text(im, (X + 30, Y - 6 + 52 * ez(t, M["lat"] - .1, M["lat"] + .15)), "Athens", 50, COLD, p * fa, "l", sh=1.); text(im, (X - 30, Y - 6 + 52 * ez(t, M["lat"] - .1, M["lat"] + .15)), "Melbourne", 50, GOLD, p, "r", sh=1.)
     for x, w0, s, n_, m_, c in ((300, word("twenty-eight"), "28\u00b0C", "Athens", "in July", WARM), (780, word("twenty.", M["meln"]), "20\u00b0C", "Melbourne", "in January", COLD)):
         q = win(t, w0 - .1, M["why"] - .05, .16, .2); text(im, (x, 296), n_, 52, PAPER, q, sh=1.); text(im, (x, 416 - 14 * math.exp(-max(t - w0, 0) * 7)), s, 170, c, q, sh=1.); text(im, (x, 530), m_, 42, PAPER, q, sh=1.)
+    q = win(t, M["lat"] - .05, M["why"] - .05, .2, .2); parallel(im, cam, 37.9, q, -25, 60, 4.5, PAPER); text(im, (W / 2, 640), "Same latitude", 72, PAPER, q, face="Gloock-Regular", sh=1.)
     title(im, (("Same summer?", PAPER),), win(t, M["same"] + .5, M["athn"] + .15, .25, .2), 280, 124); title(im, (("Not even close.", GOLD),), win(t, n - .05, M["athn"] + .15, .2, .2), 402, 112)
     title(im, (("Well, why?", PAPER),), win(t, M["why"] - .05, M["cont"] - .05, .2, .2), 330, 140); title(im, (("Next to Athens:", PAPER), ("a warm continent.", WARM)), win(t, M["cont"] - .02, sw - .05, .22, .2), 280, 108, 116); title(im, (("Next to", PAPER), ("Melbourne?", GOLD)), win(t, sw - .02, no - .06, .2, .15), 280, 124, 124); title(im, (("Nothing.", PAPER),), win(t, no - .05, e, .12, .2), 290, 150); title(im, (("Just cold ocean.", COLD),), win(t, oc - .02, e, .25, .2), 425, 106)
     q = win(t, M["cont"] + .4, SW + .4, .4, .3); x, y, _ = cam.project(50, 20.); big_label(im, (x, y), "Europe", 92, PAPER, q); q = win(t, oc + .1, e, .35, .2); x, y, _ = cam.project(52, 20.); big_label(im, (x, y), "Southern Ocean", 72, PAPER, q); q = win(t, word("antarctica") - .25, e, .3, .2); x, y, _ = cam.project(74, 20.); big_label(im, (x, y), "Antarctica", 68, PAPER, q); return im
@@ -393,11 +416,8 @@ def change(t):
     scrim(im, 340, 330, .62); dot(im, x, y, 14, PAPER, 1); ring(im, x, y, t, 1.); text(im, (x + 46, y - 6), "Melbourne", 58, PAPER, 1, "l", sh=1.); place(im, c, -35.28, 149.13, "Canberra", "l", PAPER, ez(t, M["blow"], M["blow"] + .4), None, 40, 24, -4, 8)
     q = win(t, M["blow"] + .3, word("flips.", fl) + .1, .3, .25); big_label(im, (285, 800), "Hot desert", 74, PAPER, q); q = win(t, M["off"] - .1, END + 1, .3, .3); X, Y, _ = c.project(-42.3, 139.5); big_label(im, (262, Y), "Cold ocean", 74, PAPER, q)
     ho = word("forty-two", M["hot"]); title(im, (("One day in", PAPER), ("January 2019.", GOLD)), win(t, M["back"] + .5, M["blow"] - .02, .25, .2), 280, 116, 118); title(im, (("Wind off", PAPER), ("the desert.", WARM)), win(t, M["blow"], ho - .12, .22, .15), 280, 120, 122)
-    a = ez(t, ho - .1, ho + .1); u = ez(t, HIT, NINE); v = 42.3 - 11.5 * u; s = ez(u); col = tuple(p * (1 - s) + r * s for p, r in zip(WARM, COLD)); text(im, (W / 2, 330), f"{v:.1f}\u00b0C", 208, col, a, sh=1.); text(im, (W / 2, 480), f"2.{int(round(9 * u)):02d}pm", 84, PAPER, a, sh=1.); text(im, (W / 2, 556), "Melbourne city, 25 January 2019", 38, PAPER, a, sh=1.); return im
-def scene(t):
-    if M["pyr"] - .12 <= t < M["reef"] + .1:
-        a, b = ez(t, M["pyr"] - .12, M["pyr"] + .12), ez(t, M["reef"] - .12, M["reef"] + .1); p = pyramids(t); return p if a >= 1 and b <= 0 else world(t) * (1 - a * (1 - b)) + p * a * (1 - b)
-    return world(t) if t < CUTS[0] else why(t) if t < CUTS[1] else change(t)
+    a = ez(t, ho - .1, ho + .1); u = ez(t, HIT, NINE); v = 42.3 - 11.5 * u; s = ez(u); col = tuple(p * (1 - s) + r * s for p, r in zip(WARM, COLD)); text(im, (W / 2, 330), f"{v:.1f}\u00b0C", 208, col, a, sh=1.); text(im, (W / 2, 480), f"2.{int(round(9 * u)):02d}pm", 84, PAPER, a, sh=1.); text(im, (W / 2, 556), "Melbourne city, 25 January 2019", 38, PAPER, a, sh=1.); text(im, (W / 2, 690), "11.5\u00b0C colder, in nine minutes", 58, COLD, win(t, NINE - .05, END + 1, .2, .3), sh=1.); return im
+def scene(t): return world(t) if t < CUTS[0] else why(t) if t < CUTS[1] else change(t)
 def cover():
     G.SUN = SUN_N; cam = G.Cam(22.5, 14., .98, 42, 1130, 0); im = G.earth(4., cam); continent(im, cam, math.pi, SL, 1., .30); scrim(im, 420, 300, .5); title(im, (("Athens has a twin.", PAPER), ("It\u2019s upside down.", GOLD)), 1, 385, 114, 122); X, Y, _ = cam.project(37.9, 23.73)
     dot(im, X, Y, 17, GOLD, 1); ring(im, X, Y, 0, 1.2, 46); ring(im, X, Y, 0, .7, 78); text(im, (X + 40, Y - 34), "Athens", 58, COLD, 1, "l", sh=1.); text(im, (X - 40, Y - 14), "Melbourne", 58, GOLD, 1, "r", sh=1.); brand(im); return im
