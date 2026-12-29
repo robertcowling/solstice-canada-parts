@@ -1,4 +1,4 @@
-"""film.py: "A big red bridge. Very steep hills. San Francisco? No. Lisbon." Portugal slides along its own latitude onto California.
+"""film.py: "A big red bridge. Very steep hills. San Francisco? Nope. Lisbon." Portugal slides along its own latitude onto California.
 py film.py --one OUT.jpg t | --stills OUT.jpg t t t | --part i n OUT.mp4 | --cover OUT.jpg"""
 import json, math, os, re, subprocess, sys
 from functools import lru_cache
@@ -59,10 +59,10 @@ def phrases():
     o, cur = [], []
     for a, b, w in WORDS:
         cur.append((a, b, w))
-        if (w in ("than", "lands", "built", "sits") or w == "thousand") or re.search(r"[.?!,]$", w) and (len(cur) > 1 or w[-1] != ",")  or len(cur) >= 4 and w.lower() not in ("for", "as", "a", "the", "from", "an", "in", "of", "to", "and", "half", "behind", "than", "three", "one", "those,") and left(b) >= 3 and (len(cur) >= 5 or len(" ".join(x[2] for x in cur)) > 24): o.append(cur); cur = []
+        if (w in ("than", "lands", "built", "sits") or w == "thousand" and left(b) > 1) or re.search(r"[.?!,]$", w) and (len(cur) > 1 or w[-1] != ",") and w != "coast,"  or len(cur) >= 4 and w.lower() not in ("for", "as", "a", "the", "from", "an", "in", "of", "to", "and", "half", "behind", "than", "three", "one", "those,") and left(b) >= 3 and (len(cur) >= 5 or len(" ".join(x[2] for x in cur)) > 24): o.append(cur); cur = []
     if cur: o.append(cur)
     return [(p[0][0], (o[i + 1][0][0] if i + 1 < len(o) else p[-1][1] + .5), p[-1][1], " ".join(w for _, _, w in p)) for i, p in enumerate(o)]
-PH = phrases(); QUIET = [(M["sf"] - .1, M["apart"] - .1), (M["karl_end"] - .6, M["karl_end"] + .1)]
+PH = phrases(); QUIET = [(M["sf"] - .1, M["apart"] - .1), (M["right"] - .1, M["other"] - .1), (M["grey"] - .1, M["match"] - .1), (M["karl_end"] - .6, M["karl_end"] + .1)]
 def caption(im, t, y=1470):
     for a, n, e, s in PH:
         b = min(n, e + .5)
@@ -169,18 +169,43 @@ def fog(im, t, a, y=1000., h=900., tint=(226, 230, 240)):
     if a <= .01: return
     X, Y = np.meshgrid(np.arange(0, W, 4, dtype=f), np.arange(0, H, 4, dtype=f)); n = fogtex(); g = lambda sx, sp, o: cv2.remap(n, np.mod(X * sx - t * sp + o, 2047).astype(f), np.mod(Y * sx * 1.7 + o, 1023).astype(f), cv2.INTER_LINEAR)
     k = np.clip(.5 + .30 * g(.75, 34, 0) + .22 * g(1.3, 62, 500), 0, 1) * np.exp(-((Y - y) / h) ** 2); k = cv2.resize(k.astype(f), (W, H), interpolation=cv2.INTER_CUBIC)[..., None] * a; im *= 1 - k; im += k * A(*tint)
+# ---------- filmed clips (clips/use, cut by clips.sh; they stay on this PC, so runners leave those stretches black)
+CLIPS = os.path.isdir(f"{HERE}/clips/use"); _cap = {}
+def clip(n, u):
+    """The clip's frame u seconds in; holds its last frame."""
+    k = max(int(round(u * 30)), 0); c = _cap.get(n)
+    if c is None: v = cv2.VideoCapture(f"{HERE}/clips/use/{n}.mp4"); assert v.isOpened(), n; c = _cap[n] = [v, -1, None, int(v.get(cv2.CAP_PROP_FRAME_COUNT))]
+    k = min(k, c[3] - 1)
+    if k != c[1]:
+        if k != c[1] + 1: c[0].set(cv2.CAP_PROP_POS_FRAMES, k)
+        ok, m = c[0].read(); assert ok, (n, k); c[1], c[2] = k, m[..., ::-1].astype(f)
+    return c[2]
+def shot(n, u, push=0., g=(.42, .55)):
+    """A clip filling the screen, with a slow push in, shaded a little behind the words."""
+    p = clip(n, u)
+    if push: z = 1 + push * u; p = cv2.warpAffine(p, np.float32([[z, 0, W / 2 * (1 - z)], [0, z, H / 2 * (1 - z)]]), (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
+    Y = np.arange(H, dtype=f)[:, None, None]; return np.clip(p * (1 - g[0] * np.exp(-((Y - 330) / 280) ** 2)) * (1 - g[1] * np.exp(-((Y - 1520) / 210) ** 2)), 0, 255)
+def pair(a, b, da=0., db=0.):
+    """Two clips, one above the other, each filling the width; da and db slide them sideways."""
+    im = np.zeros((H, W, 3), f) + A(20, 18, 40)
+    for i, (p, d) in enumerate(((a, da), (b, db))):
+        for q, d in (p if isinstance(p, list) else [(p, d)]):
+            d = int(round(d)); x0, x1 = max(d, 0), min(W + d, W)
+            if x1 > x0: im[i * 960:i * 960 + 960, x0:x1] = q[:, x0 - d:x1 - d]
+    im[957:963] = A(20, 18, 40); Y = np.arange(H, dtype=f)[:, None, None]; return im * (1 - .45 * np.exp(-((Y - 290) / 200) ** 2)) * (1 - .40 * np.exp(-((Y - 1520) / 170) ** 2))
 # ---------- the riddle
 C_ST, C_SU, C_Q, C_NO = word("very") - .12, word("and") - .12, M["sf"] - .14, M["lisbon"] - .16
+C_SL = word("shockingly") + .12
 def hook(t):
-    if t < C_ST: im = full("bridge", 1215 + 14 * t, 960, 1010 - 26 * t); title(im, (("Where is this?", PAPER),), 1, 330, 136); return im
-    if t < C_SU: u = t - C_ST; im = full("street", 800, 1080, 1230 - 26 * u); title(im, (("Where is this?", PAPER),), 1, 330, 136); return im
-    if t < C_Q: u = t - C_SU; im = full("surf", 1075, 838, 935 - 26 * u); title(im, (("Where is this?", PAPER),), 1, 330, 136); return im
-    im = full("bridge", 1190, 850, 960 - 20 * (t - C_Q), (.55, .55)); n = word("no", M["no"] - .2) - .04; k = ez(t, C_Q, C_Q + .2); title(im, (("San Francisco?", GOLD if t < n else (206, 206, 214)),), k, 300, 140)
-    e = ez(t, n, n + .22)
-    if e > 0: w = 470; lay = np.zeros((H, W), np.uint8); cv2.line(lay, (int((W / 2 - w) * 16), 312 * 16), (int((W / 2 - w + 2 * w * e) * 16), int((312 - 14 * e) * 16)), 255, 13, cv2.LINE_AA, 4); m = lay.astype(f)[..., None] / 255; im *= 1 - m; im += m * A(255, 92, 72); title(im, (("No.", PAPER),), e, 452, 130)
+    if t < C_Q:
+        im = shot("br1", t, .02) if t < C_ST else shot("hill", t - C_ST, .035) if t < C_SU else shot("ride", t - C_SU, .05) if t < C_SL else shot("slap", t - C_SL, 0, (.12, .5))
+        title(im, (("Where is this?", PAPER),), 1 - ez(t, C_SL - .05, C_SL + .1), 330, 136); return im
+    im = shot("br2", t - C_Q, .015, (.35, .5)); n = word("nope") - .04; k = ez(t, C_Q, C_Q + .2); title(im, (("San Francisco?", GOLD if t < n else (206, 206, 214)),), k, 300, 140)
+    e = ez(t, n, n + .16)
+    if e > 0: w = 470; lay = np.zeros((H, W), np.uint8); cv2.line(lay, (int((W / 2 - w) * 16), 312 * 16), (int((W / 2 - w + 2 * w * e) * 16), int((312 - 14 * e) * 16)), 255, 13, cv2.LINE_AA, 4); m = lay.astype(f)[..., None] / 255; im *= 1 - m; im += m * A(255, 92, 72); title(im, (("Nope.", PAPER),), e, 452, 130)
     return im
 # ---------- Portugal goes west
-GO, LAND = word("slide") - .1, word("california") + .55; FITS, NEAT = word("fits") - .1, word("neatly") - .08; NAPA = M["napa"] - .1; WINE, CORK, PAIR = word("wine", M["napa"]) - .1, word("portugal", M["wine"]) - .1, M["wine"] - .14
+GO, LAND = word("slide") - .1, word("california") + .55; FITS, NEAT = word("fits") - .1, word("perfectly") - .06; NAPA = M["napa"] - .1; WINE, CORK, PAIR = word("wine", M["napa"]) - .1, word("portugal", M["napa"]) - .1, word("napa", word("because") - .1) - .14
 def travel(t):
     s = SL * glide(t, GO, LAND); c0 = C_NO; ap = M["apart"]
     la, lo, z = path(((c0, 38.75, -9.2, .115), (ap - .15, 39.7, -8.9, .33), (ap + 1.9, 38, -65.8, 1.80), (GO, 38, -67, 1.78), ((GO + LAND) / 2, 39.5, -78, 1.12), (LAND, 39.2, -121.3, .44), (NEAT, 39.4, -121.3, .40), (NAPA + .1, 39.2, -121.5, .385), (WINE, 38.45, -122.35, .165), (CUTS[1] + .3, 38.42, -122.35, .150)), t); cam = G.Cam(la, lo, z, 42, 1060 + 130 * ez(t, WINE - .4, WINE + .7), 0); im = earth(t, cam)
@@ -193,144 +218,48 @@ def travel(t):
     pin(im, Q[:2], "San Francisco", "r", COLD, near * Q[2], 30, 44); dot(im, *Q[:2], 11, COLD, wide * Q[2]); text(im, (max(Q[0] - 8, 60), Q[1] - 44), "San Francisco", 46, COLD, wide * Q[2], "l", sh=1.)
     if t < ap: title(im, (("Lisbon.", GOLD),), win(t, c0 + .05, ap - .02, .15, .2), 360, 190)
     title(im, (("5,680 miles apart", PAPER),), win(t, ap + .6, GO + .05, .25, .2), 320, 116); text(im, (W / 2, 416), "9,140 km", 50, PAPER, win(t, ap + .6, GO + .05, .25, .2), sh=1.)
-    title(im, (("Now slide Portugal", PAPER), ("straight across...", GOLD)), win(t, GO, FITS, .25, .2), 290, 108); title(im, (("It fits.", PAPER),), win(t, FITS, NAPA, .15, .2), 300, 140); title(im, (("Neatly.", GOLD),), win(t, NEAT, NAPA, .15, .2), 440, 140)
-    hd = word("handy") - .5; title(im, (("Lisbon lands in", PAPER), ("Napa wine country.", GOLD)), win(t, NAPA + .1, PAIR + .05, .25, .2), 280, 108)
+    title(im, (("Now slide Portugal", PAPER), ("straight across...", GOLD)), win(t, GO, FITS, .25, .2), 290, 108); mo = M["more"] - .1; title(im, (("It fits.", PAPER),), win(t, FITS, mo, .15, .2), 300, 140); title(im, (("Perfectly!", GOLD),), win(t, NEAT, mo, .12, .2), 440, 140); title(im, (("And the similarities", PAPER), ("continue...", GOLD)), win(t, mo, NAPA + .12, .2, .15), 280, 108)
+    title(im, (("Lisbon lands in", PAPER), ("Napa wine country.", GOLD)), win(t, NAPA + .1, PAIR + .05, .25, .2), 280, 108)
     L, R = CX; b = CUTS[1] + .3
     if t > PAIR:
-        a0, a1 = win(t, PAIR, b, .3, .2), win(t, CORK, b, .25, .2); u = (t - PAIR) / (b - PAIR); card(im, ("wine", 1700, 1050, 2350), L, 755, CW, CHH, COLD, "Napa, California", a0, Q[:2] if False else P[:2], u); card(im, ("corkb", 1500, 1400, 2300), R, 755, CW, CHH, GOLD, "Cork oaks, Portugal", a1, P[:2], u)
+        a0, a1 = win(t, PAIR, b, .3, .2), win(t, CORK, b, .25, .2); u = (t - PAIR) / (b - PAIR); card(im, ("wine", 1700, 1050, 2350), L, 755, CW, CHH, COLD, "Napa", a0, Q[:2] if False else P[:2], u); card(im, ("corkpop", 360, 352, 700), R, 755, CW, CHH, GOLD, "Portugal", a1, P[:2], u)
         title(im, (("Napa makes the wine.", COLD),), a0, 270, 100); title(im, (("Portugal, the corks.", GOLD),), a1, 385, 100); dot(im, *P[:2], 11, GOLD, 1)
     if 0 < t - LAND < 1.2: g = t - LAND; x, y, _ = cam.project(39.6, -121.4); rr = 60 + 620 * g ** .6; yy, xx = np.mgrid[:H, :W].astype(f); im += (np.exp(-((np.hypot(xx - x, yy - y) - rr) / (24 + 50 * g)) ** 2) * 80 * (1 - ez(g, 0, 1.15)))[..., None] * A(1, .80, .56)
     return im
 # ---------- two panels, one above the other
 PW, PH2, PY = 1040, 460, (450, 930)
-@lru_cache(None)
-def back():
-    y = np.linspace(0, 1, H, dtype=f)[:, None, None]; return (A(24, 22, 52) * (1 - y) + A(48, 40, 84) * y) * np.ones((1, W, 1), f)
-def panel(im, p, i, col, tag, a=1., dx=0., side="l"):
-    x0 = int(round(20 + dx)); y0 = PY[i]; l, r = max(x0, 0), min(x0 + PW, W)
-    if r <= l or a <= .01: return
-    m = round_mask(PW, PH2)[..., None][:, l - x0:r - x0] * a; q = im[y0:y0 + PH2, l:r]; q *= 1 - m; q += m * p[:, l - x0:r - x0]
-    if tag: text(im, (x0 + (36 if side == "l" else PW - 36), y0 + 48), tag, 40, col, a, side, sh=1.)
 def bridges(t):
-    im = back().copy(); c0 = CUTS[1]; u = t - c0; o, ma, no, ot, gr = word("international") - .1, word("same", M["bridge"]) - .5, word("isn't") - .22, word("other") - .1, word("grey") - .12
-    panel(im, pic("bridge", 1330 - 5 * u, 888, 1500 - 10 * u, PW, PH2), 0, PAPER, "Lisbon"); e = glide(t, ot, ot + .7)
-    if e < 1: panel(im, pic("golden", 1430 - 5 * u, 1080, 2800 - 18 * u, PW, PH2), 1, PAPER, "Golden Gate Bridge", 1, -1100 * e, "r")
-    if e > 0: panel(im, pic("bay2", 1533 - 5 * u, 900, 2780 - 12 * u, PW, PH2), 1, PAPER, "Bay Bridge", 1, 1100 * (1 - e))
-    title(im, (("That bridge...", PAPER),), win(t, c0 + .1, o, .2, .15), 320, 124); title(im, (("International Orange.", ORANGE),), win(t, o, ma, .2, .2), 320, 116); title(im, (("Same builders?", PAPER),), win(t, ma, no, .2, .12), 320, 124); title(im, (("No.", GOLD),), win(t, no, ot, .12, .15), 320, 150); title(im, (("The other bridge.", PAPER),), win(t, ot, gr, .2, .12), 320, 124); title(im, (("The grey one.", (204, 212, 222)),), ez(t, gr, gr + .15), 320, 134); return im
+    c0 = CUTS[1]; u = t - c0; o, ma, ri, er, no, ot, th, gr = word("international") - .1, word("same", M["bridge"]) - .5, M["right"] - .06, M["er"] - .04, word("no.", M["er"]) - .04, word("other") - .15, M["grey"] - .06, word("grey") - .05
+    e = glide(t, ot, ot + .6); low = [(clip("gold", u), -W * e)] if e < 1 else []
+    if e > 0: low.append((clip("bay", t - ot), W * (1 - e)))
+    im = pair(clip("top", u), low); text(im, (60, 900), "Lisbon", 44, PAPER, 1, "l", sh=1.); text(im, (W - 60 - W * e, 1030), "Golden Gate Bridge", 44, PAPER, 1 - e, "r", sh=1.); text(im, (W - 60 + W * (1 - e), 1030), "Bay Bridge", 44, PAPER, e, "r", sh=1.)
+    title(im, (("That bridge...", PAPER),), win(t, c0 + .1, o, .2, .15), 300, 124); title(im, (("International Orange.", ORANGE),), win(t, o, ma, .2, .2), 300, 116); title(im, (("Same builder...", PAPER),), win(t, ma, er, .2, .1), 250, 124); title(im, (("right?", GOLD),), win(t, ri, er, .08, .1), 382, 132)
+    title(im, (("Er...", PAPER),), win(t, er, ot, .1, .15), 250, 132); title(im, (("no.", GOLD),), win(t, no, ot, .08, .15), 382, 132); title(im, (("The other bridge.", PAPER),), win(t, ot + .15, th, .2, .12), 300, 124); title(im, (("The, um...", PAPER),), ez(t, th, th + .12), 250, 124); title(im, (("grey one.", (206, 214, 224)),), ez(t, gr, gr + .10), 382, 134); return im
 # ---------- the weather, twice
 RAIN = dict(Lisbon=[95.9, 71.2, 66.7, 63.4, 50.7, 13.4, 2.9, 5.0, 35.9, 102.9, 114.6, 100.0], SF=[25.4 * v for v in (4.40, 4.37, 3.15, 1.60, .70, .20, .01, .06, .10, .94, 2.60, 4.76)])
-@lru_cache(None)
-def flat(): z = np.load(f"{HERE}/data/flat.npz"); return {k: z[k].astype(f) for k in z.files}
-def geo(n, la, lo): x0, q, top, qy = flat()[n + "_geo"]; return (lo - x0) * q, (top - la) * qy
-def bands(v, lv, cols):
-    """Filled bands with a soft line of light between them."""
-    i = np.searchsorted(lv, v).clip(0, len(cols) - 1); return np.array(cols, f)[i]
-def soft(a, s=.7): return cv2.GaussianBlur(a, (0, 0), s)
-@lru_cache(None)
-def msl(n):
-    d = flat(); v = d[n + "_msl"]; lv = np.arange(1008, 1027, 2.); cols = [(96, 134, 206), (116, 156, 216), (142, 180, 224), (172, 202, 230), (204, 220, 232), (236, 226, 208), (244, 208, 164), (246, 188, 124), (246, 168, 92), (244, 150, 74), (240, 136, 64)]; c = np.repeat(np.repeat(v, 1, 0), 1, 1); im = soft(bands(c, lv, cols)); gy, gx = np.gradient(v); g = np.hypot(gx, gy) + 1e-4; land = d[n + "_land"][..., None] / 255; im = im * (1 - land * .30) + A(250, 250, 244) * land * .30
-    for L in lv: k = np.exp(-(((v - L) / g) / 1.35) ** 2)[..., None] * .85; im = im * (1 - k) + A(70, 58, 88) * k
-    k = d[n + "_line"][..., None] / 255; im = im * (1 - k * .95) + A(28, 26, 60) * k * .95; return im
-TOP = dict(pw=(-34, 36), cw=(-148, 37.5))
-@lru_cache(None)
-def high(n): v = flat()[n + "_msl"]; w = v.copy(); X, Y = np.meshgrid(np.arange(PW), np.arange(PH2)); w[(X < 60) | (X > (620 if n == "pw" else 700)) | (Y < 60) | (Y > PH2 - 60)] = 0; y, x = np.unravel_index(w.argmax(), w.shape); return x, y, v[y, x]
-def ptext(p, xy, s, size, col, a=1., face="Inter-Bold", anchor="m", sh=.9):
-    """Words on a panel: drawn on a full sheet, then cut back."""
-    z = np.zeros((H, W, 3), f); z[:PH2, :PW] = p; text(z, xy, s, size, col, a, anchor + "m", face, sh); p[:] = z[:PH2, :PW]
-def streaks(p, L, a, blur=2.):
-    lay = np.zeros((PH2 * 2, PW * 2), np.uint8)
-    for pts, al, w in L:
-        for (x0, y0), (x1, y1), k in zip(pts, pts[1:], al):
-            if k > .02: cv2.line(lay, (int(x0 * 32), int(y0 * 32)), (int(x1 * 32), int(y1 * 32)), int(255 * min(k, 1)), max(1, int(round(w * 2))), cv2.LINE_AA, 4)
-    return cv2.resize(lay, (PW, PH2), interpolation=cv2.INTER_AREA).astype(f)[..., None] / 255 * a
-@lru_cache(None)
-def seeds(): return np.random.default_rng(21).random((260, 5))
-def rainflow(p, n, t, a):
-    """Rain comes in from the west and is steered up and over the top of the high."""
-    if a <= .01: return
-    hx, hy, _ = high(n); L = []
-    for g in seeds()[:120]:
-        def at(q): x = -120 + q * (PW + 240); return x, 40 + 150 * g[0] + 215 * math.exp(-((x + 150) / 260) ** 2) * (.25 + .75 * g[0]) - 14 * math.sin(x / 170 + g[3])
-        u = (g[1] + t * .16 * (.8 + .4 * g[2])) % 1.1; q = np.linspace(max(0, u - .035), u, 7); L.append(([at(v) for v in q], [(.35 + .6 * j / 6) for j in range(6)], 3.2 + 2.5 * g[4]))
-    k = streaks(p, L, a); h = soft(k[..., 0], 5)[..., None] * .8; p *= 1 - h; p += h * A(120, 170, 250); p *= 1 - k; p += k * A(22, 84, 214)
-SB = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]; SC = [(66, 52, 140), (62, 72, 172), (58, 96, 196), (58, 124, 208), (68, 152, 212), (88, 178, 208), (118, 198, 196), (158, 212, 178), (202, 220, 156), (238, 214, 134), (246, 192, 112), (246, 166, 96), (242, 140, 86), (236, 118, 80)]
-@lru_cache(None)
-def coastdist(n): from scipy.ndimage import distance_transform_edt as D; return D(flat()[n + "_land"] < 128).astype(f)
-def calif(n):
-    """California's own border, for the flat map."""
-    m = np.zeros((PH2, PW), np.uint8)
-    for p in shape("ca"): x, y = geo(n, p[:, 0], p[:, 1]); cv2.polylines(m, [np.round(np.stack([x, y], 1) * 16).astype(np.int32)], False, 255, 2, cv2.LINE_AA, 4)
-    return m.astype(f)[..., None] / 255 * .8
-CAL = lru_cache(None)(calif)
-def seamap(n, t, u):
-    """The August sea in one-degree bands. u 0: warm everywhere; 1: as it really is, with the cold strip by the coast."""
-    d = flat(); v = d[n + "_sst"]; w = np.maximum(v, 20.5 if n == "pc" else 18.5); k = np.clip(u * 1.6 - coastdist(n) / 700, 0, 1); k = k * k * (3 - 2 * k); im = soft(bands(w + (v - w) * k, SB, SC)); land = d[n + "_land"][..., None] / 255; im = im * (1 - land) + A(244, 238, 222) * land; l = d[n + "_line"][..., None] / 255; l = np.maximum(l, CAL(n)) if n == "cc" else l; return im * (1 - l * .95) + A(28, 26, 60) * l * .95
-@lru_cache(None)
-def tracks(n):
-    """Paths along the real average August wind, over the sea."""
-    d = flat(); U, V = d[n + "_u"], d[n + "_v"]; o = []
-    for g in seeds():
-        x, y = g[0] * PW, g[1] * PH2 * 1.5 - PH2 * .45; q = [(x, y)]
-        for _ in range(46): i, j = int(np.clip(y, 0, PH2 - 1)), int(np.clip(x, 0, PW - 1)); s = math.hypot(U[i, j], V[i, j]) + .5; x += U[i, j] / s * 7; y -= V[i, j] / s * 7; q.append((x, y))
-        o.append(q)
-    return o
-def silk(p, n, t, a):
-    if a <= .01: return
-    L = []
-    for g, q in zip(seeds(), tracks(n)):
-        u = (g[2] + t * .42 * (.8 + .4 * g[3])) % 1 * 60; al = [max(0., 1 - abs((u - j) / 9 - .5) * 2) * .95 for j in range(46)]; L.append((q, al, 1.6 + 1.8 * g[4]))
-    k = streaks(p, L, a); land = flat()[n + "_land"][..., None] / 255; k = k * (1 - .75 * land); s = soft(k[..., 0], 3)[..., None] * .5; p *= 1 - s; p += s * A(30, 40, 90); p *= 1 - k; p += k * A(255, 255, 255)
-def push(p, n, t, a):
-    """Warm water sliding away from the shore."""
-    if a <= .01: return
-    for i in range(4):
-        la = (38.0, 39.2, 40.4, 41.5)[i] if n == "pc" else (35.9, 37.2, 38.6, 40.0)[i]; row = int(np.clip(geo(n, la, 0)[1], 0, PH2 - 1)); c = np.flatnonzero(flat()[n + "_land"][row] > 128)[0]; u = (t * .55 + i * .23) % 1; x = c - 26 - 150 * u; k = a * math.sin(math.pi * u); col = A(255, 120, 70); lay = np.zeros((PH2, PW), np.uint8); q = lambda a_, b_: (int(a_ * 16), int(b_ * 16)); cv2.arrowedLine(lay, q(x, row), q(x - 88, row + 10), 255, 9, cv2.LINE_AA, 4, .34); m = lay.astype(f)[..., None] / 255 * k; h = soft(m[..., 0], 4)[..., None] * .7; p *= 1 - h; p += h * A(60, 20, 30); p *= 1 - m; p += m * col
-def rainbars(n, t, t0, ju):
-    y = np.linspace(0, 1, PH2, dtype=f)[:, None, None]; p = (A(34, 48, 108) * (1 - y) + A(62, 70, 134) * y) * np.ones((1, PW, 1), f); v = RAIN[n]; base = 392
-    for i, r in enumerate(v):
-        x = 74 + i * 81; h = r / 125 * 285 * ez(t, t0 + .05 * i, t0 + .5 + .05 * i); hot = i == 6; k = ez(t, ju, ju + .25) if hot else 0; c = A(112, 184, 255) * (1 - k) + A(*GOLD) * k; x0, x1 = x - 27, x + 27; y0 = base - max(h, 3); iy = int(y0); p[iy:base, x0:x1] = c * (.86 + .14 * np.linspace(1, 0, base - iy, dtype=f)[:, None, None]); ptext(p, (x, 422), "JFMAMJJASOND"[i], 34, GOLD if hot else PAPER, 1, sh=.5)
-    return p
-CL, HI, WN, CO = M["match"] - .2, M["high"] - .2, M["wind"] - .15, word("cold", M["wind"]) - .1
+CL, HI, WN = M["match"] - .2, word("because", M["match"]) - .1, M["wind"] - .15
 def weather(t):
-    im = back().copy(); ju = word("july") - .15
-    def rain():
-        z = im.copy()
-        for i, (n, tag) in enumerate((("Lisbon", "Lisbon"), ("SF", "San Francisco"))): p = rainbars(n, t, word("wet") - .35, ju); k = ez(t, ju + .05, ju + .3); ptext(p, (74 + 6 * 81, 318), "3 mm" if i == 0 else "0.3 mm", 42, GOLD, k); ptext(p, (74 + 6 * 81, 356), "0.1 inches" if i == 0 else "0.01 inches", 27, GOLD, k); panel(z, p, i, PAPER, tag); text(z, (1024, PY[i] + 48), "Rain each month", 32, COLD, 1, "r", sh=.6)
-        title(z, (("Even the weather", PAPER), ("matches.", GOLD)), win(t, CL + .1, word("wet") - .1, .25, .15), 270, 108, 112); title(z, (("Wet winters.", COLD),), win(t, word("wet") - .1, HI, .2, .2), 246, 104); title(z, (("Dry summers.", GOLD),), win(t, word("hardly") - .1, HI, .2, .2), 356, 104); return z
-    def pres():
-        z = im.copy(); st = word("steers") - .4
-        for i, (n, tag) in enumerate((("pw", "Portugal"), ("cw", "California"))):
-            p = msl(n).copy(); rainflow(p, n, t, ez(t, HI + .5, HI + 1.1)); x, y, v = high(n); k = ez(t, HI + .35, HI + .7); ptext(p, (x, y - 10), "H", int(120 + 5 * math.sin(t * 3)), (196, 44, 40), k, T, sh=.0); ptext(p, (x, y + 62), "High pressure", 34, (150, 30, 34), k, sh=0.)
-            q = geo(n, *(LIS if i == 0 else SF)); zz = np.zeros((H, W, 3), f); zz[:PH2, :PW] = p; dot(zz, *q, 9, GOLD if i == 0 else (120, 170, 255), 1); text(zz, (q[0] + (-22 if i == 0 else 22), q[1] + (34 if i == 0 else 30)), "Lisbon" if i == 0 else "San Francisco", 32, PAPER, 1, "r" if i == 0 else "l", sh=1.); p = zz[:PH2, :PW]; panel(z, p, i, PAPER, None)
-        title(z, (("Summer high pressure", PAPER),), ez(t, HI + .1, HI + .35), 246, 104); title(z, (("steers the rain away.", GOLD),), ez(t, st, st + .25), 356, 104); text(z, (W / 2, 910 + 10), "Average pressure in August", 27, PAPER, 1, sh=.6) if False else None; return z
-    def upw():
-        z = im.copy(); pu = word("pushing") - .1; u = ez(t, CO - .3, CO + 1.5)
-        for i, (n, tag) in enumerate((("pc", "Portugal"), ("cc", "California"))):
-            p = seamap(n, t, u); push(p, n, t, win(t, pu, CO + .9, .3, .5)); silk(p, n, t, ez(t, WN, WN + .5)); q = geo(n, *(LIS if i == 0 else SF)); zz = np.zeros((H, W, 3), f); zz[:PH2, :PW] = p; dot(zz, *q, 10, (255, 170, 60), 1); text(zz, (q[0] + 26, q[1] + 4), "Lisbon" if i == 0 else "San Francisco", 36, PAPER, 1, "l", sh=1.); p = zz[:PH2, :PW]; panel(z, p, i, PAPER, tag)
-            c = ez(t, CO + .7, CO + 1.1); text(z, (190 + 130, PY[i] + 400), "Cold water rises", 38, (214, 236, 255), 0, sh=1.)
-        title(z, (("A wind down the coast", PAPER),), win(t, WN + .1, pu, .2, .15), 320, 108); title(z, (("Warm water out.", ORANGE),), win(t, pu, CUTS[3], .2, .15), 246, 108); title(z, (("Cold water up.", COLD),), win(t, CO, CUTS[3], .2, .15), 358, 108); return z
-    if t < HI + .3: return mixf(rain, pres, ez(t, HI, HI + .25))
-    return mixf(pres, upw, ez(t, WN, WN + .25))
+    import wx
+    return mixf(lambda: wx.rains(t), lambda: wx.seas(t), ez(t, WN, WN + .35))
 # ---------- the beach, the fog, and Karl
 def beach(t):
-    a = word("and", M["beach"]) - .1; b = CUTS[4]; so = M["beach"]
-    def one(): u = t - CUTS[3]; im = full("beach", 2700 + 25 * u, 1100, 1225 - 12 * u, (.35, .5)); title(im, (("Beautiful beaches.", PAPER),), ez(t, word("beautiful") - .1, word("beautiful") + .2), 320, 124); text(im, (W / 2, 420), "Guincho, near Lisbon", 40, PAPER, ez(t, word("beautiful") + .1, word("beautiful") + .4), sh=1.); return im
-    def two(): u = t - a; im = full("suits", 1700, 1100, 1225 - 34 * u, (.62, .55)); title(im, (("And a lot of", PAPER), ("wetsuits.", GOLD)), ez(t, a, a + .2), 290, 124, 136); return im
-    return one() if t < a else two()
+    a = word("and", M["beach"]) - .1; be = word("gorgeous") - .1
+    if t < a: im = shot("guin", t - CUTS[3], 0, (.35, .5)); title(im, (("Gorgeous beaches.", PAPER),), ez(t, be, be + .25), 320, 124); text(im, (W / 2, 420), "Guincho, near Lisbon", 40, PAPER, ez(t, be + .2, be + .5), sh=1.); return im
+    im = shot("suits", t - a, 0, (.40, .5)); title(im, (("And an awful lot", PAPER), ("of wetsuits.", GOLD)), ez(t, a, a + .2), 270, 118, 128); return im
+FL, PA, RE, KA = word("cold", word("colder") + .3) - .15, M["part"] - .15, M["rev"] - .18, M["karl"] - .15
 def karl(t):
-    c0 = CUTS[4]; fl = word("cold", word("colder") + .3) - .15; pa, re, ka = M["part"] - .15, M["rev"] - .15, M["karl"] - .15; K = M["karl_end"] - .42; N = M["insta"]
-    def sea():
-        im = back().copy()
-        for i, (n, tag, c, fh) in enumerate((("pc", "Lisbon", "19\u00b0C", "66\u00b0F"), ("cc", "San Francisco", "14\u00b0C", "58\u00b0F"))):
-            p = seamap(n, t, 1.); silk(p, n, t, .55); q = geo(n, *(LIS if i == 0 else SF)); zz = np.zeros((H, W, 3), f); zz[:PH2, :PW] = p; dot(zz, *q, 10, (255, 170, 60), 1); text(zz, (q[0] + 26, q[1] + 4), tag, 36, PAPER, 1, "l", sh=1.); text(zz, (235, 215), c, 128, PAPER, 1, face=T, sh=1.); text(zz, (235, 312), fh, 54, PAPER, 1, sh=1.); panel(im, zz[:PH2, :PW], i, PAPER, None)
-        title(im, (("The sea in August", PAPER),), ez(t, c0 + .1, c0 + .3), 262, 108); k = word("colder") - .1; title(im, (("Colder still.", COLD),), ez(t, k, k + .2), 376, 108); return im
-    def pour(): u = t - fl; im = full("fog2", 1330 + 26 * u, 1100, 1235 - 14 * u, (.35, .45)); fog(im, t, .62 * ez(t, fl, fl + 2.), 1330, 420); title(im, (("Summer fog.", PAPER),), ez(t, fl + .1, fl + .4), 320, 130); return im
-    def part(): u = t - pa; im = full("bridge", 1190, 960, 1040 - 10 * u, (.5, .5)); title(im, (("Where they", PAPER), ("part company.", GOLD)), win(t, pa + .1, re, .25, .2), 290, 116); k = word("revolution") - .25; title(im, (("Ponte", PAPER), ("25 de Abril", GOLD)), ez(t, re + .15, re + .5), 270, 146, 142); text(im, (W / 2, 536), "Named after a revolution", 42, PAPER, ez(t, k, k + .3), sh=1.); return im
-    def fogk():
-        u = t - ka; im = full("karl", 1900 + 14 * u, 1100, 1235 - 9 * u, (.15, .45)); fog(im, t, .50, 1150, 620, (206, 214, 228)); k = ez(t, K, K + .7); title(im, (("Karl", PAPER),), k, 430, 330); text(im, (W / 2, 640), "@karlthefog", 50, PAPER, ez(t, N + .1, N + .4), sh=1.); return im
-    if t < pa: return mixf(sea, pour, ez(t, fl, fl + .3))
-    if t < ka: return mixf(pour, part, ez(t, pa, pa + .3))
-    return mixf(part, fogk, ez(t, ka, ka + .35))
+    K = word("karl") - .02; TH = word("three", M["foll"]) - .08
+    def sea(): import wx; return wx.seas(t, True)
+    def pour(): im = shot("fogb", t - FL, .012, (.35, .45)); title(im, (("Summer fog.", PAPER),), ez(t, FL + .1, FL + .4), 320, 130); return im
+    def rev(): im = shot("br2", t - RE + .3, .012, (.35, .5)); k = word("revolution") - .25; title(im, (("Ponte", PAPER), ("25 de Abril", GOLD)), ez(t, RE + .35, RE + .7), 270, 146, 142); text(im, (W / 2, 536), "Named after a revolution", 42, PAPER, ez(t, k, k + .3), sh=1.); return im
+    def part():                                                # the two halves really do part company
+        g = ez(t, RE, RE + .42); q = pair(clip("top", t - PA + 11), clip("gold", t - PA + 7), -W * 1.02 * g, W * 1.02 * g); title(q, (("Where they", PAPER), ("part company.", GOLD)), win(t, PA + .1, RE + .1, .25, .2), 270, 116)
+        if g > 0: r = rev(); m = np.zeros((H, W, 1), f); d = int(W * 1.02 * g); m[:960, max(W - d, 0):] = 1; m[960:, :d] = 1; q = q * (1 - m) + r * m
+        return q
+    def fogk(): im = shot("karl", t - KA, .006, (.12, .45)); title(im, (("Karl", PAPER),), ez(t, K, K + .16), 380, 300); text(im, (W / 2, 610), "@karlthefog", 50, PAPER, ez(t, M["foll"] - .1, M["foll"] + .2), sh=1.); text(im, (W / 2, 678), "300,000+ followers", 50, GOLD, ez(t, TH, TH + .25), sh=1.); return im
+    if t < PA: return mixf(sea, pour, ez(t, FL, FL + .25))
+    if t < RE + .45: return mixf(pour, part, ez(t, PA, PA + .25))
+    return mixf(rev, fogk, ez(t, KA, KA + .3))
 def bye(t):
     c0 = CUTS[5]; ci, br, on = word("two", M["bye"]) - .1, word("two", word("cities")) - .1, word("one", M["bye"]) - .1; z = .40 - .02 * ez(t, c0, END); cy = 960; cn = G.Cam(39.4, -9.4, z, 42, cy); a = earth(t, cn); portugal(a, cn, 0., 1., .62); cs = G.Cam(39.4, -122.7, z, 42, cy); b = earth(t, cs); paint(b, cs, "ca", BLUE, .42); line(b, cs, shape("ca"), IC, 1)
     im = np.empty_like(a); im[:, :W // 2] = a[:, 270:810]; im[:, W // 2:] = b[:, 270:810]; bar(im); x, y, _ = cn.project(*LIS); pin(im, (x - 270, y), "Lisbon", "r", GOLD, 1, -34, 42); x, y, _ = cs.project(*SF); dot(im, x + 270, y, 11, COLD, 1); text(im, (x + 238, y - 24), "San", 42, COLD, 1, "r", sh=1.); text(im, (x + 238, y + 24), "Francisco", 42, COLD, 1, "r", sh=1.)
@@ -338,12 +267,14 @@ def bye(t):
     title(im, (("Two cities.", PAPER),), win(t, ci, M["day"], .2, .3), 262, 112); title(im, (("Two red bridges.", ORANGE),), win(t, br, M["day"], .2, .3), 382, 112); title(im, (("One Karl.", COLD),), win(t, on, M["day"], .2, .3), 502, 112); title(im, (("And that revolution?", GOLD),), ez(t, M["day"], M["day"] + .3), 360, 108); return im
 def bar(im): im *= 1 - np.exp(-((np.arange(W, dtype=f) - W / 2) / 5) ** 2)[None, :, None] * .9
 CUTS = [C_NO, M["bridge"] - .2, CL, M["beach"] - .15, M["fog"] - .15, M["bye"] - .18]; END = word("this", M["day"]) + .1
+LOCAL = [(0, C_NO + .24), (CUTS[1] - .02, CUTS[2] + .24), (CUTS[3] - .02, CUTS[4] + .24), (FL - .02, CUTS[5] + .24)]          # stretches that use filmed clips
+def filmed(t): return any(a <= t < b for a, b in LOCAL)
 SCENES = [hook, travel, bridges, weather, beach, karl, bye]
 def scene(t):
     i = sum(t >= c for c in CUTS); b = .22
     if i and t < CUTS[i - 1] + b: k = ez(t, CUTS[i - 1], CUTS[i - 1] + b); return SCENES[i - 1](t) * (1 - k) + SCENES[i](t) * k
     return SCENES[i](t)
-def cover(): im = full("bridge", 1215, 960, 1010); text(im, (W / 2, 360), "This isn't", 150, PAPER, 1, face=T, sh=1.); text(im, (W / 2, 520), "San Francisco", 150, GOLD, 1, face=T, sh=1.); brand(im); return np.clip(im, 0, 255).astype(np.uint8)
+def cover(): im = shot("br1", .6); text(im, (W / 2, 360), "This isn't", 150, PAPER, 1, face=T, sh=1.); text(im, (W / 2, 520), "San Francisco", 150, GOLD, 1, face=T, sh=1.); brand(im); return np.clip(im, 0, 255).astype(np.uint8)
 def frame(t):
     im = scene(t); caption(im, t); brand(im); g = np.random.default_rng(int(t * FPS)).normal(0, 1.5, (H // 2, W // 2, 1)).astype(f); im += cv2.resize(g, (W, H), interpolation=cv2.INTER_LINEAR)[..., None]; return np.clip(im, 0, 255).astype(np.uint8)
 if __name__ == "__main__":
@@ -357,5 +288,5 @@ if __name__ == "__main__":
         import imageio_ffmpeg
         i, n = int(sys.argv[2]), int(sys.argv[3]); N = round(END * FPS); a, b = N * i // n, N * (i + 1) // n
         p = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "14", "-pix_fmt", "yuv420p", sys.argv[4]], stdin=subprocess.PIPE)
-        for k in range(a, b): p.stdin.write(frame(k / FPS).tobytes()); print(k, flush=True)
+        for k in range(a, b): p.stdin.write((frame(k / FPS) if CLIPS or not filmed(k / FPS) else np.zeros((H, W, 3), np.uint8)).tobytes()); print(k, flush=True)
         p.stdin.close(); assert p.wait() == 0

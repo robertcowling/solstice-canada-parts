@@ -14,6 +14,5 @@ jobs:
       - run: |
           mkdir -p out
           python lisb/film.py --part ${{ matrix.i }} 20 "out/part_$(printf %02d ${{ matrix.i }}).mp4" > /dev/null
-          if [ ${{ matrix.i }} = 0 ]; then SS=2 python lisb/film.py --cover out/cover.jpg; fi
       - uses: actions/upload-artifact@v4
         with: {name: 'part-${{ matrix.i }}', path: 'out/*', retention-days: 3}
