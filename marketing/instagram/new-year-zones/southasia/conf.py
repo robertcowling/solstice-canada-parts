@@ -27,7 +27,7 @@ def big(num, col, lines, sub):
     return rows + ([(462 + 72 * len(lines) + 6, sub, "i", 34, col)] if sub else [])
 def cards(AT):
     g = .3
-    return [(-1, AT["one"] - .1, [(306, "India", "g", 270, W_), (466, "four midnights in one hour", "g", 82, G)]),
+    return [(-1, AT["one"] - .1, [(306, "India", "g", 270, W_), (466, "four midnights in one hour", "g", 76, G)]),
             (AT["one"], AT["two"] - g, big("1", COL[1], ["Bangladesh and Bhutan", "go first"], "6pm GMT")),
             (AT["two"], AT["border"] - g, big("2", COL[2], ["Nepal, with a quarter", "hour all of its own"], "6:15pm GMT")),
             (AT["border"], AT["three"] - g, big("2", COL[2], ["Walk into India here and", "have midnight twice"], None)),
