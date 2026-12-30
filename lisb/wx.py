@@ -114,7 +114,7 @@ def rains(t):
         city(im, n, i, 1, 40); v = F.RAIN["Lisbon" if i == 0 else "SF"]; j = min(int(m), 5); k = min(m - j, 1); mm = v[j] * (1 - k) + v[j + 1] * k; x, y = (235, 640) if i == 0 else (235, 1190)
         F.text(im, (x, y), f"{mm:.0f} mm" if mm >= 2.95 or i == 0 else f"{mm:.1f} mm", 104, F.PAPER, q * F.ez(t, F.CL + .3, F.CL + .7), face=F.T, sh=1.); F.text(im, (x, y + 74), f"{mm / 25.4:.1f} in" if mm > 2 else f"{mm / 25.4:.2f} in", 40, F.COLD, q * F.ez(t, F.CL + .3, F.CL + .7), sh=1.)
         if pa > .01: x, y, _ = high(n); y += i * P; F.text(im, (x, y - 14), "H", int(170 * (.8 + .2 * pa) + 5 * math.sin(t * 2.6)), (255, 186, 110), pa, face=F.T, sh=1.); F.text(im, (x, y + 84), "High pressure", 36, F.PAPER, pa, sh=1.)
-    F.title(im, (("Even the weather", F.PAPER), ("matches.", F.GOLD)), F.win(t, F.CL + .1, w("wet") - .1, .25, .15), 250, 112, 114); F.title(im, ((f"Rain in {MON[mi]}", F.COLD if mi < 5 else F.GOLD),), F.win(t, w("wet") - .1, hp + .02, .2, .2), 290, 116)
+    F.title(im, (("Surely not", F.PAPER), ("the weather?", F.GOLD)), F.win(t, F.CL + .1, M["match"] - .05, .25, .12), 250, 124, 128); F.title(im, (("Oh yes.", F.GOLD),), F.win(t, M["match"] - .05, w("wet") - .08, .1, .12), 310, 170); F.title(im, ((f"Rain in {MON[mi]}", F.COLD if mi < 5 else F.GOLD),), F.win(t, w("wet") - .1, hp + .02, .2, .2), 290, 116)
     F.title(im, (("Summer high pressure", F.PAPER),), F.win(t, hp, F.WN + .1, .25, .2), 246, 104); F.title(im, (("steers the rain away.", F.GOLD),), F.win(t, sw, F.WN + .1, .25, .2), 356, 104); return im
 def seas(t, temps=False):
     """Closer in: the wind runs down both coasts, the warm water leaves and the cold comes up."""
@@ -123,6 +123,4 @@ def seas(t, temps=False):
     im = stack(*L)
     for i, n in enumerate(("pc", "cc")):
         city(im, n, i, 1, 42)
-        if temps: c, fh = (("19\u00b0C", "66\u00b0F"), ("14\u00b0C", "58\u00b0F"))[i]; x, y = 235, (650, 1190)[i]; F.text(im, (x, y), c, 150, F.PAPER, 1, face=F.T, sh=1.); F.text(im, (x, y + 100), fh, 56, F.PAPER, 1, sh=1.)
-    if temps: c0 = F.CUTS[4]; k = w("colder") - .1; F.title(im, (("The sea in August", F.PAPER),), F.ez(t, c0 + .1, c0 + .3), 250, 108); F.title(im, (("Colder still.", F.COLD),), F.ez(t, k, k + .2), 364, 108); return im
     F.title(im, (("A wind down the coasts", F.PAPER),), F.win(t, WN + .1, pu, .2, .15), 300, 108); F.title(im, (("Warm water out.", F.ORANGE),), F.win(t, pu, F.CUTS[3], .2, .15), 246, 108); F.title(im, (("Cold water up.", F.COLD),), F.win(t, CO, F.CUTS[3], .2, .15), 358, 108); return im
