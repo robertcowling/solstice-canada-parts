@@ -125,4 +125,4 @@ def seas(t, temps=False):
         city(im, n, i, 1, 42)
         if temps: c, fh = (("19\u00b0C", "66\u00b0F"), ("14\u00b0C", "58\u00b0F"))[i]; x, y = 235, (650, 1190)[i]; F.text(im, (x, y), c, 150, F.PAPER, 1, face=F.T, sh=1.); F.text(im, (x, y + 100), fh, 56, F.PAPER, 1, sh=1.)
     if temps: c0 = F.CUTS[4]; k = w("colder") - .1; F.title(im, (("The sea in August", F.PAPER),), F.ez(t, c0 + .1, c0 + .3), 250, 108); F.title(im, (("Colder still.", F.COLD),), F.ez(t, k, k + .2), 364, 108); return im
-    F.title(im, (("A wind down the coast", F.PAPER),), F.win(t, WN + .1, pu, .2, .15), 300, 108); F.title(im, (("Warm water out.", F.ORANGE),), F.win(t, pu, F.CUTS[3], .2, .15), 246, 108); F.title(im, (("Cold water up.", F.COLD),), F.win(t, CO, F.CUTS[3], .2, .15), 358, 108); return im
+    F.title(im, (("A wind down the coasts", F.PAPER),), F.win(t, WN + .1, pu, .2, .15), 300, 108); F.title(im, (("Warm water out.", F.ORANGE),), F.win(t, pu, F.CUTS[3], .2, .15), 246, 108); F.title(im, (("Cold water up.", F.COLD),), F.win(t, CO, F.CUTS[3], .2, .15), 358, 108); return im
