@@ -134,7 +134,7 @@ def grid(c): X, Y = np.meshgrid((np.arange(W, dtype=f) + .5 - W / 2) / c.f, (c.c
 AU = {"Sydney": (-33.868, 151.209), "Gold Coast": (-27.968, 153.409), "Bathurst": (-33.447, 149.558), "Marree": (-29.533, 137.466), "Hobart": (-42.807, 147.258), "Tasmania": (-42.1, 146.5)}
 REAL = {"Atlanta": (33.749, -84.388), "Oz": (37.5, -94.95), "Sydney FL": (27.963, -82.207), "Talladega": (33.567, -86.066), "Randolph": (29.530, -98.279), "Burlington": (42.678, -88.276), "Chicago": (41.88, -87.68)}
 def at(n): la, lo = AU[n]; return -la, lo + SL - 360
-QUIET += [(-1., M["flip"] - .1), (M["coin"] - .1, 999)]             # the big titles already say it
+QUIET += [(-1., M["flip"] - .1), (M["errm"] - .1, M["looking"] - .06), (M["coin"] - .1, 999)]             # the big titles already say it
 CHOC = (240, 178, 122); CUT = M["flip"] - .14                 # from the beach to Australia at home
 FLIP, OVER, GO, LAND = CUT - .1, M["slide"] - .05, M["slide"] + .02, word("lands.", M["lands"]) + .12
 def theta(t): return math.pi * glide(t, FLIP, OVER)
@@ -145,7 +145,8 @@ def follow(t):
     return (-25.5 * math.cos(th), 133.4 + s, 1.02 + .40 * b, 1085 + 10 * b)
 X0 = LAND + .1; B = M["where"]
 # when, latitude, longitude, distance, screen centre. Never closer than several states across, and never a dash.
-CAM = [(X0, 25.5, 257.8, 1.02, 1085), (M["oz"] - .1, 33.6, 265.6, .66, 1110), (M["oz"] + 1.5, 35.4, 265.4, .42, 1130), (M["gold"] - .1, 35.4, 265.6, .405, 1130), (M["gold"] + 1.6, 29.9, 272.6, .41, 1120), (M["looking"], 29.9, 272.8, .395, 1120), (M["bath"] + 1.1, 33.7, 272.0, .41, 1235), (M["choc"] - .1, 33.8, 272.0, .39, 1235), (M["choc"] + 1.6, 41.5, 270.0, .425, 1235), (M["canb"] + .2, 41.5, 270.1, .405, 1235), (M["chi"] + .2, 41.5, 270.1, .40, 1235), (M["aus"] + .1, 41.0, 270.9, .375, 1150), (M["him"] + .9, 40.6, 270.9, .37, 1150), (B - .4, 31.0, 264.6, .50, 1150), (M["coin"] - .5, 31.2, 264.8, .47, 1150), (M["coin"] + 1.7, 34.4, 270.2, .66, 1120), (M["nobody"] + .4, 34.4, 270.2, .64, 1120)]
+# A gentle push in on the two Sydneys, the racetracks and the base, then back out to the wide map (Rob, 31 Dec).
+CAM = [(X0, 25.5, 257.8, 1.02, 1085), (X0 + 1.5, 32.0, 269.6, .49, 1120), (X0 + 2.0, 32.2, 269.6, .48, 1120), (M["oz"] - .1, 33.6, 265.6, .66, 1110), (M["oz"] + 1.5, 35.4, 265.4, .42, 1130), (M["gold"] - .1, 35.4, 265.6, .405, 1130), (M["gold"] + 1.6, 29.9, 272.6, .41, 1120), (M["fla"] + 1.3, 29.6, 273.4, .40, 1120), (M["sydfl"] + .15, 28.3, 276.6, .21, 1120), (M["insyd"] + .1, 28.3, 276.6, .205, 1120), (M["insyd"] + 1.6, 30.0, 276.0, .30, 1130), (M["looking"] - .1, 30.0, 276.0, .285, 1130), (M["looking"] + 1.1, 30.8, 272.6, .40, 1150), (M["bath"] + 1.1, 33.7, 272.0, .41, 1235), (M["tala"] + .3, 33.7, 272.2, .40, 1235), (M["tala"] + 1.5, 33.5, 273.3, .21, 1235), (M["ttw"] + .7, 33.5, 273.3, .20, 1235), (M["choc"] + 1.6, 41.5, 270.0, .425, 1235), (M["ctw"] + .6, 41.5, 270.1, .40, 1235), (M["him"] + 1.0, 40.6, 270.7, .38, 1150), (B - .4, 31.0, 264.6, .50, 1150), (M["base"] - .1, 31.0, 264.4, .48, 1150), (M["base"] + 1.35, 29.9, 262.4, .22, 1190), (M["coin"] - .35, 29.9, 262.4, .21, 1190), (M["coin"] + 1.7, 34.4, 270.2, .66, 1120), (M["nobody"] + .4, 34.4, 270.2, .64, 1120)]
 def camkeys(t):
     if t < X0: return follow(t)
     for a, b in zip(CAM, CAM[1:]):
@@ -203,7 +204,7 @@ def beach(t):
     X_, Y_, _ = cam.project(*REAL["Atlanta"]); boom(im, X_ + 70, Y_, t - HIT, .8, 330); scrim(im, 320, 300, .5); pin(im, (X_, Y_), "Atlanta", "r", COLD, 1., 0); q = win(t, M["its"] + .05, 9, .2, .2); text(im, (X_ + 352, Y_ + 214), "Sydney\u2019s coast", 52, GOLD, q, sh=1.)
     a = 1 - ez(t, M["its"] - .14, M["its"] + .02); title(im, (("Atlanta just got", PAPER), ("a beach.", GOLD)), a, 290, 124, 128); title(im, (("It\u2019s Sydney\u2019s.", GOLD),), ez(t, M["its"] - .04, M["its"] + .12), 340, 140); return im
 # ---------- the pins: each lands with a ring, then stays lit while the map fills up
-PINS = [("Sydney", LAND, REAL["Atlanta"]), ("Oz", word("kansas.", M["oz"]), REAL["Oz"]), ("Sydney", M["sydfl"], REAL["Sydney FL"]), ("Racetracks", word("talladega.", M["tala"]), REAL["Talladega"]), ("Chocolate", M["city"], REAL["Burlington"]), ("Chicago", M["aus"], REAL["Chicago"]), ("The giant", word("us", M["base"]), REAL["Randolph"])]
+PINS = [("Sydney", LAND, REAL["Atlanta"]), ("Oz", word("kansas.", M["oz"]), REAL["Oz"]), ("Sydney", M["sydfl"], REAL["Sydney FL"]), ("Racetracks", word("talladega.", M["tala"]), REAL["Talladega"]), ("Chocolate", M["city"], REAL["Burlington"]), ("The giant", word("us", M["base"]), REAL["Randolph"])]
 def pins(im, cam, t):
     last = M["coin"]
     for i, (n, w, xy) in enumerate(PINS):
@@ -217,20 +218,25 @@ def label(im, cam, xy, a, s, col, k, dy=0, size=54, s2=None, c2=None):
     if k <= .01: return
     x, y, _ = cam.project(*xy); j = 1 if a == "l" else -1; text(im, (x + 34 * j, y + dy - (31 if s2 else 0)), s, size, col, k, a, sh=1.)
     if s2: text(im, (x + 34 * j, y + dy + 31), s2, size, c2, k, a, sh=1.)
-ST = {"Florida": (29.0, -81.7), "Georgia": (32.6, -83.3), "Alabama": (32.0, -87.0), "Tennessee": (35.85, -87.3), "Texas": (31.9, -99.6), "Kansas": (38.6, -98.4), "Wisconsin": (44.8, -90.0), "Illinois": (39.6, -89.2), "Louisiana": (31.9, -92.5), "Missouri": (38.3, -92.6)}
+ST = {"Florida": (29.0, -81.7), "Georgia": (32.75, -83.0), "Alabama": (32.0, -87.0), "Tennessee": (35.85, -87.3), "Texas": (31.9, -99.6), "West Texas": (30.6, -102.2), "Kansas": (38.6, -98.4), "Wisconsin": (44.8, -90.0), "Illinois": (39.6, -89.2), "Louisiana": (31.9, -92.5), "Missouri": (38.3, -92.6)}
 def state(im, cam, n, k):
-    x, y, v = cam.project(*ST[n]); text(im, (x, y), n, 46, (210, 216, 248), .95 * k * v, sh=1.) if v else None
+    x, y, v = cam.project(*ST[n]); text(im, (x, y), n.replace("West ", ""), 46, (210, 216, 248), .95 * k * v, sh=1.) if v else None
 # ---------- the matches
 def oz(im, cam, t):
     a = win(t, M["oz"] + .5, M["gold"] + .5, .4, .4); q = word("kansas.", M["oz"]); k = ez(t, q - .15, q + .25)
     if a > .01: poly(im, cam, "kansas", (225, 232, 255), 0, a * .9, 4, 6); poly(im, cam, "corner", OZ, .75, a * k, 5, 16, t); state(im, cam, "Kansas", a); label(im, cam, REAL["Oz"], "l", "Oz", OZ, a * k, 0, 92)
     title(im, (("Oz is", OZ), ("in Kansas.", PAPER)), win(t, word("oz", M["oz"]) - .06, M["course"] - .06, .16, .14), 285, 132, 132); title(im, (("Of course it is.", PAPER),), win(t, M["course"] - .03, M["corner"] - .06, .12, .12), 330, 122); title(im, (("Just the corner.", OZ),), win(t, M["corner"] - .02, M["gold"] - .04, .12, .14), 330, 122)
 def coast_gold(im, cam, t):
-    e = M["hang"] - .04; w = M["sydfl"]; g = word("gold", M["gold"]); x, y, _ = cam.project(*REAL["Sydney FL"]); a = win(t, g - .15, w - .02, .3, .16); card(im, ("gc2", 640, 290, 900), W / 2, CY, 960, CHH, GOLD, "Gold Coast, Australia", a, (x, y), (t - M["gold"]) / 4)
-    dot(im, x, y, 13, GOLD, a); label(im, cam, REAL["Sydney FL"], "r", "Gold Coast", GOLD, win(t, g, M["hang"] - .02, .3, .2), -34 * ez(t, w, w + .15)); label(im, cam, REAL["Sydney FL"], "r", "Sydney, Florida", COLD, win(t, w - .02, M["bath"] - .1, .1, .3), 34)
+    e = M["insyd"] - .04; w = M["sydfl"]; g = word("gold", M["gold"]); x, y, _ = cam.project(*REAL["Sydney FL"]); a = win(t, g - .15, w - .02, .3, .16); card(im, ("gc2", 640, 290, 900), W / 2, CY, 960, CHH, GOLD, "Gold Coast, Australia", a, (x, y), (t - M["gold"]) / 4)
+    dot(im, x, y, 13, GOLD, a); label(im, cam, REAL["Sydney FL"], "r", "Gold Coast", GOLD, win(t, g, M["looking"] - .05, .3, .2), -34 * ez(t, w, w + .15)); label(im, cam, REAL["Sydney FL"], "r", "Sydney, Florida", COLD, win(t, w - .02, M["bath"] - .1, .1, .3), 34)
     title(im, (("Under the", PAPER), ("Gold Coast...", GOLD)), win(t, M["gold"] + .02, word("little") - .12, .16, .14), 262, 108, 116); title(im, (("...a little place", PAPER), ("in Florida.", PAPER)), win(t, word("little") - .1, word("called") - .05, .14, .14), 262, 108, 116); title(im, (("Called...", PAPER),), win(t, word("called") - .02, w - .05, .14, .1), 330, 122)
     q = win(t, w - .02, e, .08, .14); s = 1 + .10 * math.exp(-max(t - w, 0) * 7); text(im, (W / 2, 470), "Sydney.", int(230 * s), COLD, q, face="Gloock-Regular", sh=1.); text(im, (W / 2, 650), "Florida", 84, PAPER, q * ez(t, w + .3, w + .55), face="Gloock-Regular", sh=1.)
-    title(im, (("Hang on.", PAPER),), win(t, M["hang"] - .02, M["what"] - .03, .08, .06), 330, 150); s = 1 + .12 * math.exp(-max(t - M["what"], 0) * 8); text(im, (W / 2, 400), "What?", int(250 * s), GOLD, win(t, M["what"] - .02, M["looking"] - .05, .06, .14), face="Gloock-Regular", sh=1.); title(im, (("So we kept", PAPER), ("looking.", GOLD)), win(t, M["looking"] - .02, M["bath"] - .08, .14, .14), 285, 124, 130)
+    a, b, c, d, z = M["insyd"], M["gcin"], M["syd2"], M["errm"], M["looking"] - .05        # the "Errm": both Sydneys in view, blinking at each other
+    X, Y, _ = cam.project(*REAL["Atlanta"]); label(im, cam, REAL["Atlanta"], "r", "Sydney", GOLD, win(t, a + .1, z, .3, .2), 0, 54, "Atlanta", COLD)
+    title(im, (("So Sydney\u2019s", GOLD), ("in Atlanta.", COLD)), win(t, a - .02, b - .05, .12, .12), 285, 124, 130); title(im, (("And the Gold Coast", GOLD), ("is in...", PAPER)), win(t, b - .02, c - .05, .12, .1), 285, 104, 120)
+    s = 1 + .10 * math.exp(-max(t - c, 0) * 7); text(im, (W / 2, 400), "Sydney.", int(230 * s), COLD, win(t, c - .02, d - .12, .08, .12), face="Gloock-Regular", sh=1.); text(im, (W / 2, 400), "Errm...", 230, PAPER, win(t, d - .02, z, .10, .12), face="Gloock-Regular", sh=1.)
+    for q, (px, py) in ((d + .15, (X, Y)), (d + .55, (x, y)), (d + .95, (X, Y))): boom(im, px, py, t - q, .9, 120); dot(im, px, py, 20, GOLD, max(0, 1 - abs(t - q - .1) / .2))
+    title(im, (("So we kept", PAPER), ("looking.", GOLD)), win(t, M["looking"] - .02, M["bath"] - .08, .14, .14), 285, 124, 130)
 @lru_cache(None)
 def cutout(n, w): a = cv2.imread(f"{HERE}/data/{n}_cut.png", -1).astype(f); k = w / a.shape[1]; a = cv2.resize(cv2.GaussianBlur(a, (0, 0), .4 / k) if k < .7 else a, None, fx=k, fy=k, interpolation=cv2.INTER_AREA); return np.pad(a, ((70, 70), (70, 70), (0, 0)))
 def car(im, n, cx, cy, w, a):
@@ -243,24 +249,14 @@ def tracks(im, cam, t):
     if t < M["bath"] - .2 or t > e + .3: return
     o = 1 - ez(t, e - .22, e + .08); u, v = slam(t, M["bath"] + .35, .8), slam(t, tl - .35, .8); car(im, "oz", 345 - 900 * (1 - u) + 5 * (t - M["bath"]), 610, 610, o * (u > 0)); car(im, "nas", 715 + 900 * (1 - v) - 5 * (t - tl), 870, 650, o * (v > 0))
     text(im, (842, 610), "Bathurst", 54, GOLD, o * ez(t, M["bath"] + .9, M["bath"] + 1.2), sh=1.); text(im, (212, 880), "Talladega", 54, COLD, o * ez(t, tl + .1, tl + .4), sh=1.)
-    label(im, cam, REAL["Talladega"], "r", "Bathurst", GOLD, o * ez(t, tl, tl + .25), 0, 50, "Talladega", COLD); state(im, cam, "Louisiana", win(t, M["bath"] + .6, e, .4, .3))
+    label(im, cam, REAL["Talladega"], "r", "Bathurst", GOLD, o * ez(t, tl, tl + .25), 0, 50, "Talladega", COLD); state(im, cam, "Georgia", win(t, M["bath"] + .6, e, .4, .3))
     title(im, (("Australia\u2019s most", PAPER), ("famous racetrack?", GOLD)), win(t, word("most", M["bath"]) - .15, M["tala"] - .05, .16, .14), 262, 98, 106); title(im, (("It lands by", PAPER), ("Talladega.", COLD)), win(t, M["tala"] - .02, M["nas"] - .05, .12, .12), 262, 104, 112); title(im, (("NASCAR\u2019s biggest.", PAPER),), win(t, M["nas"] - .02, M["ttw"] - .05, .12, .12), 320, 112); title(im, (("Racetrack", GOLD), ("twins.", COLD)), win(t, M["ttw"] - .02, e, .08, .14), 255, 128, 122)
 def chocolate(im, cam, t):
-    e = M["canb"] - .04; c = M["city"]; h = M["chips"]
+    e = M["him"] - .04; c = M["city"]; h = M["chips"]
     if t < M["choc"] - .1 or t > e + .3: return
     f1 = word("chocolate", M["choc"]); a, b, b0 = win(t, f1 - .1, e, .3, .24), win(t, word("chips", h) - .3, e, .3, .24), win(t, word("town", M["town"]) - .1, word("chips", h) + .05, .3, .3); x, y, _ = cam.project(*REAL["Burlington"]); card(im, ("cad21", 300, 185, 370), CX[0] + 0, CY, CW, CHH, GOLD, "Hobart, Tasmania", a, (x, y), (t - f1) / 9); card(im, ("bur2", 800, 560, 760), CX[1], CY, CW, CHH, COLD, "Burlington, Wisconsin", b0, (x, y), (t - M["town"]) / 5); card(im, ("chip19", 510, 400, 600), CX[1], CY, CW, CHH, COLD, "Burlington, Wisconsin", b, (x, y), (t - h) / 4)
     dot(im, x, y, 13, GOLD, a); label(im, cam, REAL["Burlington"], "r", "Hobart", GOLD, win(t, f1 + .3, e, .25, .24), 0, 54); label(im, cam, REAL["Burlington"], "l", "Burlington", COLD, win(t, word("town", M["town"]) + .1, e, .25, .24), 0, 54)
     n = word("nine", M["town"]); title(im, (("The southern hemisphere\u2019s", PAPER), ("biggest chocolate factory?", CHOC)), win(t, M["choc"] + .05, n - .06, .16, .14), 285, 76, 92); title(im, (("Nine miles from a town", PAPER), ("nicknamed...", PAPER)), win(t, n - .02, c - .05, .14, .1), 285, 88, 104); title(im, (("Chocolate City.", CHOC),), win(t, c - .04, h - .05, .08, .12), 330, 136); title(im, (("They make the chips", PAPER), ("for the cookies.", CHOC)), win(t, h - .02, M["ctw"] - .05, .14, .12), 270, 98, 108); title(im, (("Chocolate", CHOC), ("twins.", CHOC)), win(t, word("chocolate", M["ctw"]) - .08, e, .08, .14), 255, 128, 122)
-@lru_cache(None)
-def island(): return max((p for p in outline() if p[:, 0].mean() < -40.6), key=lambda p: np.ptp(p[:, 0]) * np.ptp(p[:, 1]))
-def chicago(im, cam, t):
-    c = M["chi"]; k = M["aus"]; e = M["him"] - .02
-    if t < M["canb"] - .1 or t > e + .6: return
-    o = word("couple", M["canb"]); a, b = win(t, M["canb"] + .02, c + .35, .25, .3), win(t, o - .1, c + .35, .25, .3); card(im, ("canb", 640, 420, 900), CX[0], CY, CW, CHH, GOLD, "Canberra", a, (CX[0], 1000), (t - M["canb"]) / 4); card(im, ("coup", 545, 505, 1010), CX[1], CY, CW, CHH, COLD, "Walter & Marion Griffin", b, (CX[1], 1000), (t - o) / 4)
-    title(im, (("Canberra,", GOLD), ("the capital", PAPER)), win(t, M["canb"] + .02, word("designed", M["canb"]) - .2, .16, .12), 262, 112, 116); title(im, (("designed by a couple", PAPER), ("from Chicago.", COLD)), win(t, word("designed", M["canb"]) - .12, c - .05, .14, .14), 270, 96, 110); title(im, (("So where does", PAPER), ("Chicago end up?", COLD)), win(t, c - .02, k - .05, .14, .12), 270, 108, 116); s = 1 + .08 * math.exp(-max(t - k, 0) * 7); title(im, (("In Australia.", GOLD),), win(t, k - .02, e, .08, .16), 335, int(146 * s))
-    g = win(t, k - .1, e + .5, .25, .5)
-    if g > .01:
-        p = island(); x, y, v = projv(cam, -p[:, 0], p[:, 1] + SL, np.zeros(len(p))); m = np.zeros((H, W), np.uint8); cv2.fillPoly(m, [np.round(np.stack([x, y], 1) * 16).astype(np.int32)], 255, cv2.LINE_AA, 4); m = (m.astype(f) / 255 * .42 * g)[..., None]; im[:] = im * (1 - m) + A(236, 176, 92) * m; strokes(im, [(list(zip(x, y)), [g] * len(x), 5, GOLD)], 12, 1.); xt, yt, _ = cam.project(*at("Tasmania")); label(im, cam, REAL["Chicago"], "l", "Chicago", COLD, g, 0, 60); text(im, (xt - 130, yt - 70), "Tasmania", 60, GOLD, g, "r", face="Gloock-Regular", sh=1.)
 # ---------- the giant in the desert
 MAN = [[(433, 292), (423, 306), (413, 318), (409, 331), (410, 349), (405, 361), (390, 368), (379, 371), (377, 380), (378, 396), (383, 408), (394, 422), (401, 434), (408, 449), (421, 464), (428, 477), (434, 485), (442, 488), (449, 490), (443, 493), (434, 490), (428, 483), (413, 465), (399, 451), (386, 437), (377, 431)], [(377, 431), (376, 440), (374, 455), (374, 467), (381, 477), (385, 494), (391, 511), (382, 512), (371, 519)], [(385, 509), (381, 500), (373, 485), (366, 470), (362, 455), (359, 436), (358, 422), (352, 404), (347, 390), (342, 388), (333, 390), (312, 402)], [(317, 387), (330, 381), (340, 377), (342, 372), (339, 366), (338, 357), (341, 347), (350, 343), (358, 345), (363, 348), (358, 355), (357, 364), (363, 367), (378, 363), (390, 358), (398, 356), (402, 345), (406, 330), (412, 319), (433, 292)]]
 @lru_cache(None)
@@ -275,19 +271,19 @@ def giant(im, cam, t):
     if t < M["him"] - .3 or t > END + 1: return im
     h0 = M["yr"] - .1; a = ez(t, h0 - .25, h0 + .35) * (1 - ez(t, B - .05, B + .5)); u = (t - h0) / (B - h0); wd = 455 - 105 * (.75 * ez(min(u, 1.1) / 1.05) + .25 * min(u, 1.1)); cx, cy = 385, 410 - 4 * u; s0 = W / wd
     if a > .01: p = pic("marree2", cx, cy, wd); lum = p.mean(-1, keepdims=True); p = (lum + (p - lum) * 1.1) * A(.93, .84, .80) * .86; im = im * (1 - a) + p * a
-    g = (t - s_ + .1) / 1.7; q0 = win(t, s_ - .1, 999, .1, .3); X, Y, _ = cam.project(*REAL["Randolph"]); m = ez(t, B, B + 1.5); s1 = .92; s = math.exp(math.log(s0) + (math.log(s1) - math.log(s0)) * m); fy = math.cos(math.pi * m); x0, y0 = W / 2 + (X - W / 2) * m, H / 2 + (Y - 150 - H / 2) * m - 60 * math.sin(math.pi * m); L = []; n0 = sum(map(len, man())); i0 = 0
+    g = (t - s_ + .1) / 1.7; q0 = win(t, s_ - .1, 999, .1, .3); X, Y, _ = cam.project(*REAL["Randolph"]); m = ez(t, B, B + 1.5); z = max(.48 / camkeys(t)[2], 1) ** .45; s1 = .92 * z; s = math.exp(math.log(s0) + (math.log(s1) - math.log(s0)) * m); fy = math.cos(math.pi * m); x0, y0 = W / 2 + (X - W / 2) * m, H / 2 + (Y - 150 * z - H / 2) * m - 60 * math.sin(math.pi * m); L = []; n0 = sum(map(len, man())); i0 = 0
     for p in man(): j = np.arange(len(p)) + i0; i0 += len(p); al = np.clip((g * n0 - j) / 10, 0, 1); L.append(([(x0 + (x - 385) * s, y0 + (y - 406) * s * fy) for x, y in p], [float(v) * q0 for v in al], 8 - 3.6 * m, GOLD))
     if m > .3:                      # a soft shade behind him, so he stands clear of the city lights
-        YY, XX = np.ogrid[:H, :W]; im *= 1 - (np.exp(-((XX - x0) / 118) ** 2 - ((YY - y0) / 135) ** 2) * .74 * ez(m, .3, 1.))[..., None].astype(f)
+        YY, XX = np.ogrid[:H, :W]; im *= 1 - (np.exp(-((XX - x0) / (118 * z)) ** 2 - ((YY - y0) / (135 * z)) ** 2) * .74 * ez(m, .3, 1.))[..., None].astype(f)
     if q0 > .01: strokes(im, L, 13 - 5 * m, 1.)
     if a > .01: scrim(im, 330, 260, .55 * a)
     title(im, (("And then,", PAPER), ("there\u2019s him.", GOLD)), win(t, M["him"] - .02, M["yr"] - .06, .16, .14), 285, 122, 126); title(im, (("In 1998, a pilot", PAPER), ("looked down...", PAPER)), win(t, M["yr"] + .1, s_ - .05, .2, .14), 285, 112, 122); title(im, (("...and saw", PAPER), ("a man.", GOLD)), win(t, s_ - .02, M["tall"] - .05, .14, .12), 285, 128, 130); title(im, (("Nearly two miles", GOLD), ("tall.", GOLD)), win(t, M["tall"] - .02, M["owned"] - .06, .12, .14), 285, 116, 122); title(im, (("Nobody\u2019s ever", PAPER), ("owned up.", GOLD)), win(t, M["owned"] - .02, M["blame"] + .05, .14, .12), 285, 118, 122); title(im, (("Plenty blamed", PAPER), ("the Americans.", COLD)), win(t, M["blame"] + .07, B - .06, .12, .14), 285, 118, 122)
     text(im, (W / 2, 1360), "Marree Man, South Australia", 40, PAPER, win(t, M["tall"], B - .05, .3, .2), sh=1.)
-    w = word("us", M["base"]); title(im, (("So where does", PAPER), ("he land?", GOLD)), win(t, B + .06, M["base"] - .06, .16, .12), 285, 118, 124); title(im, (("Right beside...", PAPER),), win(t, M["base"] - .02, w - .06, .12, .08), 330, 128); title(im, (("...a US", COLD), ("Air Force base.", COLD)), win(t, w - .04, e, .08, .16), 285, 122, 126); label(im, cam, REAL["Randolph"], "l", "Air Force base", COLD, win(t, w - .02, e + .1, .15, .25), 14, 54, "Texas", PAPER); return im
+    w = word("us", M["base"]); title(im, (("So where does", PAPER), ("he land?", GOLD)), win(t, B + .06, M["base"] - .06, .16, .12), 285, 118, 124); title(im, (("Right beside...", PAPER),), win(t, M["base"] - .02, w - .06, .12, .08), 330, 128); title(im, (("...a US", COLD), ("Air Force base.", COLD)), win(t, w - .04, e, .08, .16), 285, 122, 126); label(im, cam, REAL["Randolph"], "l", "Randolph", COLD, win(t, w - .02, e + .1, .15, .25), 14, 60, "Air Force Base", PAPER); state(im, cam, "West Texas", win(t, M["base"] + .1, e + .1, .4, .25)); return im
 def all_of_them(im, cam, t):
     """It has to be a coincidence: every pin at once."""
     c = M["coin"]; k = win(t, c + .5, 999, .5, .1)
-    for i, (n, w, xy) in enumerate(PINS): label(im, cam, xy, "r" if n in ("Racetracks", "Oz", "Chocolate") or xy == REAL["Sydney FL"] else "l", n, GOLD if n != "Oz" else OZ, ez(t, c + .25 + .2 * i, c + .5 + .2 * i), {"Racetracks": 20, "Chocolate": -22, "Chicago": 18}.get(n, 0) + (-14 if xy == REAL["Atlanta"] else 0), 46)
+    for i, (n, w, xy) in enumerate(PINS): label(im, cam, xy, "r" if n in ("Racetracks", "Oz", "Chocolate") or xy == REAL["Sydney FL"] else "l", n, GOLD if n != "Oz" else OZ, ez(t, c + .25 + .2 * i + 1.05 * (i == 0), c + .5 + .2 * i + 1.05 * (i == 0)), {"Racetracks": 20, "Chocolate": -22}.get(n, 0) + (-14 if xy == REAL["Atlanta"] else 0), 46)
     title(im, (("It\u2019s a", PAPER), ("coincidence.", GOLD)), win(t, c - .02, M["hasto"] - .05, .14, .12), 285, 124, 130); title(im, (("It has to be.", PAPER),), win(t, M["hasto"] - .02, M["doesnt"] - .06, .12, .12), 330, 134); s = 1 + .08 * math.exp(-max(t - M["doesnt"], 0) * 7); title(im, (("Doesn\u2019t it?", GOLD),), win(t, M["doesnt"] - .02, 999, .08, .1), 335, int(154 * s))
 def world(t):
     """One long shot: Australia turns over, crosses the Pacific, and every match is pinned to the map."""
@@ -303,7 +299,7 @@ def world(t):
     if not hid: pins(im, cam, t)
     if t < M["gold"] + .6: oz(im, cam, t)
     if M["gold"] - .1 < t < M["bath"] + .2: coast_gold(im, cam, t)
-    tracks(im, cam, t); chocolate(im, cam, t); chicago(im, cam, t); im = giant(im, cam, t)
+    tracks(im, cam, t); chocolate(im, cam, t); im = giant(im, cam, t)
     if t > M["coin"] - .1: all_of_them(im, cam, t)
     return im
 SUN_N = G.SUN; END = M["nobody"] + .1
