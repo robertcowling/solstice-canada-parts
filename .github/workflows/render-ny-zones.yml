@@ -2,7 +2,7 @@ name: ny-zones
 on: {push: {branches: [ny-zones], paths: [go.txt]}}
 permissions: {contents: read}
 jobs:
-  southasia:
+  canada:
     runs-on: ubuntu-latest
     strategy: {fail-fast: false, matrix: {i: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]}}
     steps:
@@ -11,6 +11,6 @@ jobs:
         with: {python-version: '3.12'}
       - run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
       - run: pip install -q numpy pillow scipy opencv-python-headless
-      - run: python marketing/instagram/new-year-zones/engine.py southasia --part ${{ matrix.i }} 20 "$PWD/out"
+      - run: python marketing/instagram/new-year-zones/engine.py canada --part ${{ matrix.i }} 20 "$PWD/out"
       - uses: actions/upload-artifact@v4
-        with: {name: 'southasia-${{ matrix.i }}', path: 'out/*', retention-days: 3}
+        with: {name: 'canada-${{ matrix.i }}', path: 'out/*', retention-days: 3}
