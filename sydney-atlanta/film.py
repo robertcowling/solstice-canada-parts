@@ -292,7 +292,7 @@ def snow(im, t, a):
 def weather(im, cam, t):
     w, n, s, o, y, p = (M[k] for k in ("wx", "no", "snow", "once", "yr", "prob"))
     if t < w - .1: return im
-    X, Y, _ = cam.project(*REAL["Atlanta"]); q = win(t, w + .6, s + .3, .4, .3); dot(im, X, Y, 14, COLD, q); text(im, (X - 30, Y), "Atlanta", 56, COLD, q, "r", sh=1.); text(im, (X + 30, Y), "Sydney", 56, GOLD, q, "l", sh=1.)
+    X, Y, _ = cam.project(*REAL["Atlanta"]); q = win(t, w + 1.75, s + .3, .3, .3); dot(im, X, Y, 14, COLD, q); text(im, (X - 30, Y), "Atlanta", 56, COLD, q, "r", sh=1.); text(im, (X + 30, Y), "Sydney", 56, GOLD, q, "l", sh=1.)
     a = ez(t, s - .16, s + .12)
     if a > .01: u = (t - s) / (END - s); ph = pic("atl", 1010, 640 - 14 * u, 805 - 60 * u); lum = ph.mean(-1, keepdims=True); ph = (lum + (ph - lum) * .8) * A(.66, .72, .90) + A(6, 8, 18); im = im * (1 - a) + ph * a
     snow(im, t, ez(t, n + .25, s + .2)); scrim(im, 330, 300, .42 * a) if a > .01 else None
