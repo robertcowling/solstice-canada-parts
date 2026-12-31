@@ -144,13 +144,17 @@ def follow(t):
     th, s = theta(t), shift(t); u, v = (min(max((t - a) / (b - a), 0), 1) for a, b in ((FLIP, OVER), (GO, LAND))); b = .45 * math.sin(math.pi * u) ** 2 + .8 * math.sin(math.pi * v) ** 2
     return (-25.5 * math.cos(th), 133.4 + s, 1.12 + .40 * b, 1085 + 10 * b)
 X0 = LAND + .35
-CAM = [(X0, 25.5, 257.8, 1.12, 1085), (M["oz"] + 1.25, 38.3, 261.9, .205, 1130), (M["corner"] - .45, 38.3, 262.0, .19, 1130), (M["corner"] + .7, 37.72, 264.75, .058, 1120), (M["gold"] - .1, 37.72, 264.78, .054, 1120),
-       (M["fla"] + .1, 27.72, 277.70, .052, 1235), (M["canb"] - .15, 27.76, 277.72, .046, 1235), (M["canb"] + 1.25, 35.29, 273.60, .040, 1235), (M["bath"] - .1, 35.29, 273.60, .036, 1235), (M["bath"] + 1.0, 33.50, 273.95, .0215, 1235), (M["river"] - .1, 33.50, 273.95, .0195, 1235),
-       (M["river"] + 1.1, 36.3, 269.9, .17, 1120), (M["man"] - .1, 36.3, 269.9, .16, 1120), (M["man"] + 1.6, 29.52, 261.79, .021, 1200), (M["choc"] - .1, 29.52, 261.79, .019, 1200), (M["choc"] + 1.35, 42.74, 271.69, .023, 1235), (M["next"] - .1, 42.74, 271.69, .0215, 1235),
-       (M["next"] + 1.2, 42.15, 271.0, .150, 1215), (M["wx"] - .1, 42.15, 271.0, .138, 1215), (M["wx"] + 1.5, 33.9, 275.6, .22, 1100), (M["nobody"], 33.9, 275.6, .17, 1100)]
-def camkeys(t):
+CAM = [(X0, 25.5, 257.8, 1.12, 1085), (M["oz"] + 1.25, 38.3, 261.9, .205, 1130), (M["corner"] - .45, 38.3, 262.0, .19, 1130), (M["corner"] + .7, 37.72, 264.75, .058, 1120), (M["gold"] - .1, 37.72, 264.78, .054, 1120)]
+# After Kansas each place is its own shot: a soft dissolve, then one gentle push in. No dashing across the map.
+SHOTS = [CAM, [(M["gold"] - .3, 27.72, 277.70, .150, 1235), (M["fla"] + .4, 27.72, 277.70, .056, 1235), (M["canb"] + .3, 27.76, 277.72, .046, 1235)], [(M["canb"] - .3, 35.29, 273.60, .100, 1235), (M["canb"] + 1.5, 35.29, 273.60, .045, 1235), (M["bath"] + .3, 35.29, 273.60, .037, 1235)],
+         [(M["bath"] - .3, 33.50, 273.95, .042, 1235), (M["bath"] + 1.4, 33.50, 273.95, .0222, 1235), (M["river"] + .3, 33.50, 273.95, .0195, 1235)], [(M["river"] - .3, 36.3, 269.9, .200, 1120), (M["man"] + .3, 36.3, 269.9, .160, 1120)], [(M["man"] - .3, 29.52, 261.79, .024, 1200), (M["choc"] + .3, 29.52, 261.79, .019, 1200)],
+         [(M["choc"] - .3, 42.74, 271.69, .060, 1235), (M["choc"] + 1.6, 42.74, 271.69, .0245, 1235), (M["next"] - .5, 42.74, 271.69, .0215, 1235), (M["next"] + 1.3, 42.15, 271.0, .150, 1215), (M["wx"] - .3, 42.15, 271.0, .138, 1215), (M["wx"] + 2.4, 33.9, 275.6, .22, 1100), (M["nobody"], 33.9, 275.6, .17, 1100)]]
+SWAP = [M[k] for k in ("gold", "canb", "bath", "river", "man", "choc")]
+def camkeys(t, n=0):
     """Between two close views the camera rises, crosses while it is high, and comes down again, so the ground never rushes by."""
-    if t < X0: return follow(t)
+    if n == 0 and t < X0: return follow(t)
+    CAM = SHOTS[n]
+    if t <= CAM[0][0]: return CAM[0][1:]
     for a, b in zip(CAM, CAM[1:]):
         if t < b[0]:
             u = (t - a[0]) / (b[0] - a[0]); g = math.radians(math.hypot(b[1] - a[1], (b[2] - a[2]) * .8)); la, lb = math.log(a[3]), math.log(b[3])
@@ -231,10 +235,10 @@ def capital(im, cam, t):
     title(im, (("Australia\u2019s capital", PAPER),), win(t, M["canb"] + .05, j - .15, .2, .12), 330, 108); title(im, (("lands by", PAPER), ("Jack Daniel\u2019s.", COLD)), win(t, j - .12, d - .05, .12, .14), 262, 104, 112); o = word("officially", d); title(im, (("In a county that\u2019s", PAPER),), win(t, d - .02, e, .14, .16), 262, 88); title(im, (("officially dry.", WARM),), win(t, o - .05, e, .12, .16), 374, 122)
     x, y, _ = cam.project(35.13, -86.36); text(im, (x, y + 24), "Moore County", 40, WARM, win(t, d + .3, e, .3, .3), sh=1.)
 def tracks(im, cam, t):
-    e = M["river"] - .04; tl = word("talladega", M["tala"]); pair(im, cam, t, M["bath"] + .02, M["tala"] - .05, e, ("bat1", 640, 640, 1060), "Bathurst, Australia", at("Bathurst"), ("tal", 750, 560, 1160), "Talladega, Alabama", REAL["Talladega"], "Bathurst", "Talladega", 26, -8)
+    e = M["river"] - .04; tl = word("talladega", M["tala"]); pair(im, cam, t, M["bath"] + .02, M["tala"] - .05, e, ("bat1", 640, 640, 1060), "Bathurst, Australia", at("Bathurst"), ("tal", 692, 562, 1165), "Talladega, Alabama", REAL["Talladega"], "Bathurst", "Talladega", 26, -8)
     title(im, (("Australia\u2019s most", PAPER), ("famous racetrack?", GOLD)), win(t, word("most", M["bath"]) - .15, M["tala"] - .05, .16, .14), 262, 98, 106); title(im, (("Right by Talladega.", COLD),), win(t, M["tala"] - .02, M["nas"] - .05, .12, .12), 330, 106); title(im, (("NASCAR\u2019s biggest.", PAPER),), win(t, M["nas"] - .02, e, .12, .16), 330, 112)
 def river(im, cam, t):
-    e = M["man"] + .05; a = win(t, M["river"] + .2, e, .4, .3)
+    e = M["man"] + .05; a = win(t, M["river"] - .2, e + .3, .3, .3)
     if a <= .01: return
     fr = 272.8 - 9.6 * glide(t, M["river"] + .55, word("across", M["river"]) + .75); X, Y, _ = cam.project(*REAL["Cross"])
     for n, col, w in (("mississippi", (70, 150, 255), 9), ("murray", GOLD, 9)):
@@ -254,8 +258,8 @@ def man():
     return o
 def giant(im, cam, t):
     """The real picture from space, full frame, and the figure lighting up; then the figure turns over and comes down in Texas."""
-    b = M["base"]; a = ez(t, M["man"] - .12, M["man"] + .14) * (1 - ez(t, b - .10, b + .45)); e = M["choc"] - .02
-    if t < M["man"] - .15 or t > M["choc"] + .3: return im
+    b = M["base"]; a = (t < M["base"] + 1) * (1 - ez(t, b - .10, b + .45)); e = M["choc"] - .02
+    if t < M["man"] - .5 or t > M["choc"] + .3: return im
     u = (t - M["man"]) / (b - M["man"]); wd = 455 - 105 * (.7 * ez(min(u, 1.1) / 1.1) + .3 * min(u, 1.1)); cx, cy = 385, 410 - 4 * u; s0 = W / wd
     if a > .01: p = pic("marree2", cx, cy, wd); lum = p.mean(-1, keepdims=True); p = (lum + (p - lum) * 1.1) * A(.93, .84, .80) * .86; im = im * (1 - a) + p * a
     g = (t - M["man"] - .35) / 2.0; X, Y, _ = cam.project(*at("Marree")); m = ez(t, b - .05, b + .85); q = win(t, M["man"] + .3, e, .1, .25); s1 = 1.05; s = math.exp(math.log(s0) + (math.log(s1) - math.log(s0)) * m); fy = math.cos(math.pi * m); x0, y0 = W / 2 + (X - W / 2) * m, H / 2 + (Y - H / 2) * m - 60 * math.sin(math.pi * m); L = []; n0 = sum(map(len, man())); i0 = 0
@@ -294,31 +298,34 @@ def weather(im, cam, t):
     snow(im, t, ez(t, n + .25, s + .2)); scrim(im, 330, 300, .42 * a) if a > .01 else None
     title(im, (("Sydney\u2019s weather?", GOLD),), win(t, w + .05, n - .05, .2, .12), 330, 116); title(im, (("No.", PAPER),), win(t, n - .03, s - .05, .08, .1), 370, 220); title(im, (("Atlanta gets", PAPER), ("snow.", COLD)), win(t, s - .02, o - .05, .12, .12), 290, 134, 136); title(im, (("Sydney\u2019s had it", PAPER), ("once.", GOLD)), win(t, o - .02, y - .05, .12, .12), 290, 124, 132); title(im, (("In 1836.", GOLD),), win(t, y - .02, END, .1, .3), 340, 170); title(im, (("Probably.", PAPER),), win(t, p - .02, END, .08, .3), 500, 130)
     text(im, (W / 2, 1500), "Atlanta, January 2008", 34, PAPER, win(t, s + .5, END - .1, .3, .3), sh=1.); return im
-def world(t):
+def world(t, n=0):
     """One long shot after the cut: Australia turns over, crosses the Pacific, and every place is pinned to the map."""
-    k = camkeys(t); cam = G.Cam(k[0], k[1], k[2], 42, k[3], 0); G.SUN = SUN_N; d = k[2]; th, s = theta(t), shift(t); hid = M["man"] + .2 < t < M["base"] - .15 or t > M["snow"] + .2
+    k = camkeys(t, n); cam = G.Cam(k[0], k[1], k[2], 42, k[3], 0); G.SUN = SUN_N; d = k[2]; th, s = theta(t), shift(t); hid = n == 5 and t < M["base"] - .15 or t > M["snow"] + .2
     if hid: im = np.zeros((H, W, 3), f)
     else:
         im = ground(G.earth(t, cam), cam, d); states(im, cam, (1 - ez(d, .5, 1.0)) * ez(t, X0, X0 + .8) * .8); parallel(im, cam, 0, win(t, CUT, LAND + .2, .3, .5), 100, 300, 2.6, (196, 204, 255))
         q = win(t, GO - .2, LAND + .5, .4, .4); parallel(im, cam, 33.87, q * .9, 140, 285, 2.6, GOLD) if q > .01 else None; continent(im, cam, th, s, .97 if d > .1 else .75, (.12 + .18 * (1 - ez(t, X0, X0 + .7))) * ez(d, .08, .2))
     tight = max(win(t, M["gold"], M["river"], .3, .3), win(t, M["choc"], M["wx"], .3, .3)); scrim(im, 300, 270, .40 + .26 * tight) if not hid else None
-    if t < M["oz"] + 1:
+    if n == 0 and t < M["oz"] + 1:
         la, up = -33.868 * math.cos(th), .42 * math.radians(33.868) * math.sin(th); x, y, v = cam.project(la, 151.209 + s, up); X, Y, V = cam.project(*REAL["Atlanta"]); n = 1 - ez(t, M["oz"] + .1, M["oz"] + .5); dot(im, x, y, 13, GOLD, n * v); land = ez(t, LAND - .15, LAND + .1); text(im, (x - 30, y - 34 * land), "Sydney", 56, GOLD, n * v, "r", sh=1.); dot(im, X, Y, 11, COLD, n * V * land); text(im, (X - 30, Y + 34), "Atlanta", 56, COLD, n * V * land, "r", sh=1.); boom(im, X, Y, t - LAND, 1., 340)
         q = win(t, CUT + .3, LAND, .3, .3); x, y, v = cam.project(0, k[1] - 17); text(im, (x, y - 26), "Equator", 38, (206, 214, 255), q * v, sh=1.)
         title(im, (("Turn Australia", GOLD), ("upside down...", PAPER)), win(t, M["turn"] - .04, M["keep"] - .02, .12, .14), 285, 122, 124); title(im, (("...just as far from", PAPER), ("the equator...", (206, 214, 255))), win(t, M["keep"] + .02, M["down"] - .02, .16, .16), 285, 108, 118); title(im, (("...and Sydney lands", GOLD), ("on Atlanta.", COLD)), win(t, M["down"] + .02, M["oz"] - .06, .16, .16), 285, 104, 120)
     if hid: return weather(im, cam, t) if t > M["wx"] else giant(im, cam, t)
-    oz(im, cam, t); coast_gold(im, cam, t) if M["gold"] - .1 < t < M["canb"] + .4 else None
-    if M["canb"] - .1 < t < M["bath"] + .4: capital(im, cam, t)
-    if M["bath"] - .1 < t < M["river"] + .4: tracks(im, cam, t)
-    river(im, cam, t); im = giant(im, cam, t)
-    if M["choc"] - .1 < t < M["next"] + .3: chocolate(im, cam, t)
+    if n < 5: (oz, coast_gold, capital, tracks, river)[n](im, cam, t); return im
+    if n == 5: return giant(im, cam, t)
+    if t < M["next"] + .3: chocolate(im, cam, t)
     if M["next"] - .1 < t < M["wx"] + .5: tasmania(im, cam, t)
     return weather(im, cam, t)
+def shots(t):
+    n = sum(t > m - .05 for m in SWAP)
+    for i, m in enumerate(SWAP):
+        if m - .27 < t < m + .17: k = ez(t, m - .27, m + .17); return world(t, i) * (1 - k) + world(t, i + 1) * k
+    return world(t, n)
 SUN_N = G.SUN; END = M["nobody"] + .1
 def scene(t):
     k = ez(t, CUT - .12, CUT + .12)
     if k <= 0: return beach(t)
-    return world(t) if k >= 1 else beach(t) * (1 - k) + world(t) * k
+    return shots(t) if k >= 1 else beach(t) * (1 - k) + world(t) * k
 def cover():
     return beach(HIT - .02)
 def frame(t):
