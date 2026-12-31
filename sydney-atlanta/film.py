@@ -180,17 +180,17 @@ def states(im, cam, a):
             for i in np.flatnonzero(ok[:-1] & ok[1:]): cv2.line(l, tuple(map(int, k[i])), tuple(map(int, k[i + 1])), 255, 2, cv2.LINE_AA, 4)
     im += l.astype(f)[..., None] / 255 * A(150, 160, 215) * .55 * a
 # ---------- real satellite ground, dimmed to the film's dusk
-GR = [("g_kan", -97.4, 40.8, 420), ("g_south", -88.4, 37.8, 420), ("g_atl", -86.0, 35.2, 600), ("g_fla", -84.6, 30.8, 420), ("g_tal", -86.85, 34.8, 1200), ("g_san", -98.95, 30.8, 1200), ("g_bur", -89.2, 44.1, 1200)]
-def dusk(g, sea):
-    lum = g.mean(-1, keepdims=True); g = lum + (g - lum) * .75; water = np.clip((g[..., 2:] - g[..., :1] - 16) / 14, 0, 1) * np.clip((60 - lum) / 30, 0, 1); land = (np.clip(g, 0, 255) / 255) ** .92 * 215 * A(.90, .86, 1.04) + A(15, 13, 26); return land * (1 - water) + (sea + (lum - 25) * A(.04, .06, .09)) * water
+GR = [("g_kan", -97.4, 40.8, 420), ("g_south", -88.4, 37.8, 420), ("g_atl", -86.0, 35.2, 600), ("g_fla", -84.6, 30.8, 420), ("g_tal", -86.85, 34.8, 1200), ("g_san", -98.95, 30.8, 1200), ("g_bur", -89.4, 44.1, 1200)]
+def dusk(g, sea, far):
+    lum = g.mean(-1, keepdims=True); g = lum + (g - lum) * .75; water = np.clip((g[..., 2:] - g[..., :1] - 16) / 14, 0, 1) * np.clip((60 - lum) / 30, 0, 1); water = np.maximum(water, far); land = (np.clip(g, 0, 255) / 255) ** .92 * 215 * A(.90, .86, 1.04) + A(15, 13, 26); return land * (1 - water) + (sea + (lum - 25) * A(.04, .06, .09) * (1 - far)) * water
 def ground(im, cam, d):
     a = 1 - ez(d, .075, .16)
     if a <= .01: return im
-    la, lo, h = grid(cam); w0 = (G.mix("land", la[::16, ::16], lo[::16, ::16]) < 6) & h[::16, ::16]; sea = np.clip(np.median(im[::16, ::16][w0], 0), 0, 120).astype(f) if w0.sum() > 250 else A(22, 38, 92); q0 = d * .768 / W * 57.3; any_ = np.zeros((H, W, 1), f)
+    la, lo, h = grid(cam); w0 = (G.mix("land", la[::16, ::16], lo[::16, ::16]) < 6) & h[::16, ::16]; sea = np.clip(np.median(im[::16, ::16][w0], 0), 0, 120).astype(f) if w0.sum() > 250 else A(22, 38, 92); q0 = d * .768 / W * 57.3; any_ = np.zeros((H, W, 1), f); far = 1 - np.clip(cv2.GaussianBlur(cv2.resize(G.mix("land", la[::4, ::4], lo[::4, ::4]), (W, H)), (0, 0), 22) / 14, 0, 1)[..., None]
     for n, w, top, q in GR:
         p = photo(n); X, Y = (lo - w) * q, (top - la) * q; hh, ww = p.shape[:2]; e = .45 * q; m = np.clip(np.minimum(np.minimum(X, ww - X), np.minimum(Y, hh - Y)) / e, 0, 1); m = (m * m * (3 - 2 * m) * h * a)[..., None]
         if m.max() < .01: continue
-        r = q0 * q; p = blurred(n, round(min(r * .45, 6), 1)) if r > 1.3 else p; g = dusk(np.clip(cv2.remap(p, X.astype(f), Y.astype(f), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), 0, 255), sea); im = im * (1 - m) + g * m; any_ = np.maximum(any_, m)
+        r = q0 * q; p = blurred(n, round(min(r * .45, 6), 1)) if r > 1.3 else p; g = dusk(np.clip(cv2.remap(p, X.astype(f), Y.astype(f), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), 0, 255), sea, far); im = im * (1 - m) + g * m; any_ = np.maximum(any_, m)
     if any_.max() > .01: l = cv2.GaussianBlur(G.mix("lit", la, lo) / 255, (0, 0), 3); tx = (.35 + .85 * np.clip(im.mean(-1) / 120, 0, 1.3))[..., None]; im = im + (l[..., None] * tx * A(255, 190, 106) * .34 + cv2.GaussianBlur(l, (0, 0), 14)[..., None] * A(200, 116, 50) * .26) * any_
     return im
 @lru_cache(8)
@@ -206,7 +206,7 @@ def beach(t):
     c = (A(66, 190, 196) * np.exp(-z / 9)[..., None] + A(20, 92, 150) * (np.exp(-z / 48) - np.exp(-z / 9))[..., None] + A(14, 40, 96) * (1 - np.exp(-z / 48))[..., None]) * (1 + r * .10)[..., None]
     w = z + T(n1, .5, 0, 0) * 3; b = np.clip(np.sin(w / 2.9 + t * 3.4) - .55, 0, 1) / .45 * np.exp(-z / 11) * np.clip(z / 1.2, 0, 1); b = np.maximum(b * (.65 + .35 * np.clip(T(n3, 2.4, 0, 0) + .4, 0, 1)), np.exp(-((z - 1.2 - .8 * math.sin(t * 2.4)) / 1.1) ** 2) * .9); c = c * (1 - b[..., None] * .85) + A(250, 252, 255) * b[..., None] * .85
     sand = np.exp(-((s + 3.2) / 2.6) ** 2) * (1 - sea); im = im * (1 - sand[..., None] * .95) + A(255, 220, 150) * sand[..., None] * .95; glow = np.exp(-(np.minimum(s, 0) / 13) ** 2) * (1 - sea); im += glow[..., None] * A(255, 168, 78) * .32; im = im * (1 - sea[..., None]) + c * sea[..., None]
-    X_, Y_, _ = cam.project(*REAL["Atlanta"]); boom(im, X_ + 70, Y_, t - HIT, .8, 330); scrim(im, 320, 300, .5); pin(im, (X_, Y_), "Atlanta", "r", COLD, 1., 0); q = win(t, M["its"] + .05, 9, .2, .2); text(im, (X_ + 330, Y_ + 210), "Sydney\u2019s coast", 52, GOLD, q, sh=1.)
+    X_, Y_, _ = cam.project(*REAL["Atlanta"]); boom(im, X_ + 70, Y_, t - HIT, .8, 330); scrim(im, 320, 300, .5); pin(im, (X_, Y_), "Atlanta", "r", COLD, 1., 0); q = win(t, M["its"] + .05, 9, .2, .2); text(im, (X_ + 352, Y_ + 214), "Sydney\u2019s coast", 52, GOLD, q, sh=1.)
     a = 1 - ez(t, M["its"] - .14, M["its"] + .02); title(im, (("Atlanta just got", PAPER), ("a beach.", GOLD)), a, 290, 124, 128); title(im, (("It\u2019s Sydney\u2019s.", GOLD),), ez(t, M["its"] - .04, M["its"] + .12), 340, 140); return im
 # ---------- pieces of the map
 def oz(im, cam, t):
@@ -243,7 +243,7 @@ def river(im, cam, t):
             lo = p[:, 1] + (SL if n == "murray" else 360); la = -p[:, 0] if n == "murray" else p[:, 0]; x, y, v = projv(cam, la, lo, np.zeros(len(p))); on = np.clip((lo - fr) / .3, 0, 1) if n == "murray" else np.ones(len(p)); on = on * v * np.clip((y - 480) / 120, 0, 1); pl = (((lo * 1.6 + t * 2.6) if n == "murray" else (la * 1.6 + t * 2.4)) % 1.4 / 1.4) ** 5; L.append((list(zip(x, y)), list(on * .92), w, col)); P_.append((list(zip(x, y)), list(on * pl), w + 2, (255, 255, 255)))
         strokes(im, L, 12, a); strokes(im, P_, 10, a * .8)
     c = word("mississippi", M["river"]); boom(im, X, Y, t - c + .1, a, 240); q = a * ez(t, M["river"] + .9, M["river"] + 1.3); x, y, _ = cam.project(37.05, -87.7); text(im, (x - 10, y - 58), "The Murray", 58, GOLD, q, "m", "Gloock-Regular", 1.); x, y, _ = cam.project(34.9, -90.3); text(im, (x + 70, y), "The Mississippi", 58, (150, 200, 255), q, "l", "Gloock-Regular", 1.)
-    title(im, (("Australia\u2019s", PAPER), ("longest river", GOLD)), win(t, M["river"] - .02, word("flows", M["river"]) - .02, .14, .12), 275, 116, 120); title(im, (("straight across", PAPER), ("the Mississippi.", COLD)), win(t, word("straight", M["river"]) - .06, M["man"] - .06, .14, .16), 275, 112, 118)
+    title(im, (("Australia\u2019s", PAPER), ("longest river", GOLD)), win(t, M["river"] - .02, word("straight", M["river"]) - .07, .14, .12), 275, 116, 120); title(im, (("straight across", PAPER), ("the Mississippi.", COLD)), win(t, word("straight", M["river"]) - .06, M["man"] - .06, .14, .16), 275, 112, 118)
 # ---------- the giant in the desert
 MAN = [[(433, 292), (423, 306), (413, 318), (409, 331), (410, 349), (405, 361), (390, 368), (379, 371), (377, 380), (378, 396), (383, 408), (394, 422), (401, 434), (408, 449), (421, 464), (428, 477), (434, 485), (442, 488), (449, 490), (443, 493), (434, 490), (428, 483), (413, 465), (399, 451), (386, 437), (377, 431)], [(377, 431), (376, 440), (374, 455), (374, 467), (381, 477), (385, 494), (391, 511), (382, 512), (371, 519)], [(385, 509), (381, 500), (373, 485), (366, 470), (362, 455), (359, 436), (358, 422), (352, 404), (347, 390), (342, 388), (333, 390), (312, 402)], [(317, 387), (330, 381), (340, 377), (342, 372), (339, 366), (338, 357), (341, 347), (350, 343), (358, 345), (363, 348), (358, 355), (357, 364), (363, 367), (378, 363), (390, 358), (398, 356), (402, 345), (406, 330), (412, 319), (433, 292)]]
 @lru_cache(None)
@@ -320,7 +320,7 @@ def scene(t):
     if k <= 0: return beach(t)
     return world(t) if k >= 1 else beach(t) * (1 - k) + world(t) * k
 def cover():
-    im = beach(1.55); return im
+    return beach(HIT - .02)
 def frame(t):
     im = scene(t); caption(im, t); brand(im); g = np.random.default_rng(int(t * FPS)).normal(0, 1.5, (H // 2, W // 2, 1)).astype(f); im = im + cv2.resize(g, (W, H), interpolation=cv2.INTER_LINEAR)[..., None]; return np.clip(im, 0, 255).astype(np.uint8)
 if __name__ == "__main__":
