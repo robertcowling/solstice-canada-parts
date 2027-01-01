@@ -5,13 +5,13 @@ jobs:
   part:
     runs-on: ubuntu-latest
     timeout-minutes: 90
-    strategy: {fail-fast: false, matrix: {i: [0,1,2,3,4,5,6,7,8,9,10,11,12]}}
+    strategy: {fail-fast: false, matrix: {i: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq libegl1 libgl1 libglx-mesa0 libegl-mesa0 libgl1-mesa-dri libgles2 > /dev/null
       - run: pip install -q numpy pillow scipy opencv-python-headless imageio-ffmpeg moderngl
-      - run: cd japan-california && mkdir -p work/trim ../out && if [ ${{ matrix.i }} = 12 ]; then python film.py --range 468 502 ../out/patch_468_502.mp4 | tail -1; else python tighten.py --draw ${{ matrix.i }} 12 && mv work/trim/* ../out/; fi
+      - run: mkdir -p out && python japan-california/film.py --part ${{ matrix.i }} 20 "out/part_$(printf %02d ${{ matrix.i }}).mp4" | awk 'NR%20==1{print; fflush()}'
       - uses: actions/upload-artifact@v4
         with: {name: 'part-${{ matrix.i }}', path: 'out/*', retention-days: 3}
