@@ -209,9 +209,10 @@ def pins(im, cam, t):
     last = M["coin"]
     for i, (n, w, xy) in enumerate(PINS):
         if t < w - .05: continue
-        x, y, v = cam.project(*xy); k = ez(t, w - .05, w + .12) * v; beat = max((math.exp(-max(t - q, 0) * 3) * (t > q) for q in [last + .25 + .2 * i, M["doesnt"] + .02]), default=0); dot(im, x, y, 13 + 6 * beat, GOLD, k)
+        x, y, v = cam.project(*xy); k = ez(t, w - .05, w + .12) * v; k *= 1 - ez(t, M["base"] + .1, M["base"] + .55) * (1 - ez(y, 560, 680))      # no pin on top of the big words
+        beat = max((math.exp(-max(t - q, 0) * 3) * (t > q) for q in [last + .25 + .2 * i, M["doesnt"] + .02]), default=0); dot(im, x, y, 13 + 6 * beat, GOLD, k)
         if t - w < 1.3: boom(im, x, y, t - w, 1., 190)
-        if t > last: boom(im, x, y, t - (last + .25 + .2 * i), .7, 110); boom(im, x, y, t - M["doesnt"], .8, 170)
+        if t > last and k > .5: boom(im, x, y, t - (last + .25 + .2 * i), .7, 110); boom(im, x, y, t - M["doesnt"], .8, 170)
         ring(im, x, y, t, .55 * ez(t, w + .8, w + 1.4) * k, 25)
 def label(im, cam, xy, a, s, col, k, dy=0, size=54, s2=None, c2=None):
     """A name beside its pin; a second line beneath it for the place it meets."""
@@ -232,7 +233,7 @@ def coast_gold(im, cam, t):
     title(im, (("Under the", PAPER), ("Gold Coast...", GOLD)), win(t, M["gold"] + .02, word("little") - .12, .16, .14), 262, 108, 116); title(im, (("...a little place", PAPER), ("in Florida.", PAPER)), win(t, word("little") - .1, word("called") - .05, .14, .14), 262, 108, 116); title(im, (("Called...", PAPER),), win(t, word("called") - .02, w - .05, .14, .1), 330, 122)
     q = win(t, w - .02, e, .08, .14); s = 1 + .10 * math.exp(-max(t - w, 0) * 7); text(im, (W / 2, 470), "Sydney.", int(230 * s), COLD, q, face="Gloock-Regular", sh=1.); text(im, (W / 2, 650), "Florida", 84, PAPER, q * ez(t, w + .3, w + .55), face="Gloock-Regular", sh=1.)
     a, b, c, d, z = M["insyd"], M["gcin"], M["syd2"], M["errm"], M["looking"] - .05        # the "Errm": both Sydneys in view, blinking at each other
-    X, Y, _ = cam.project(*REAL["Atlanta"]); label(im, cam, REAL["Atlanta"], "r", "Sydney", GOLD, win(t, a + .1, z, .3, .2), 0, 54, "Atlanta", COLD)
+    X, Y, _ = cam.project(*REAL["Atlanta"]); label(im, cam, REAL["Atlanta"], "r", "Sydney", GOLD, win(t, a + .6, z, .3, .2), 0, 54, "Atlanta", COLD)
     title(im, (("So Sydney\u2019s", GOLD), ("in Atlanta.", COLD)), win(t, a - .02, b - .05, .12, .12), 285, 124, 130); title(im, (("And the Gold Coast", GOLD), ("is in...", PAPER)), win(t, b - .02, c - .05, .12, .1), 285, 104, 120)
     s = 1 + .10 * math.exp(-max(t - c, 0) * 7); text(im, (W / 2, 400), "Sydney.", int(230 * s), COLD, win(t, c - .02, d - .12, .08, .12), face="Gloock-Regular", sh=1.); text(im, (W / 2, 400), "Errm...", 230, PAPER, win(t, d - .02, z, .10, .12), face="Gloock-Regular", sh=1.)
     for q, (px, py) in ((d + .15, (X, Y)), (d + .55, (x, y)), (d + .95, (X, Y))): boom(im, px, py, t - q, .9, 120); dot(im, px, py, 20, GOLD, max(0, 1 - abs(t - q - .1) / .2))
