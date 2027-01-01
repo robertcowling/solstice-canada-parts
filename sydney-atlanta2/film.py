@@ -146,7 +146,7 @@ def follow(t):
 X0 = LAND + .1; B = M["where"]
 # when, latitude, longitude, distance, screen centre. Never closer than several states across, and never a dash.
 # A gentle push in on the two Sydneys, the racetracks and the base, then back out to the wide map (Rob, 31 Dec).
-CAM = [(X0, 25.5, 257.8, 1.02, 1085), (X0 + 1.5, 32.0, 269.6, .49, 1120), (X0 + 2.0, 32.2, 269.6, .48, 1120), (M["oz"] - .1, 33.6, 265.6, .66, 1110), (M["oz"] + 1.5, 35.4, 265.4, .42, 1130), (M["gold"] - .1, 35.4, 265.6, .405, 1130), (M["gold"] + 1.6, 29.9, 272.6, .41, 1120), (M["fla"] + 1.3, 29.6, 273.4, .40, 1120), (M["sydfl"] + .15, 28.3, 276.6, .21, 1120), (M["insyd"] + .1, 28.3, 276.6, .205, 1120), (M["insyd"] + 1.6, 30.0, 276.0, .30, 1130), (M["looking"] - .1, 30.0, 276.0, .285, 1130), (M["looking"] + 1.1, 30.8, 272.6, .40, 1150), (M["bath"] + 1.1, 33.7, 272.0, .41, 1235), (M["tala"] + .3, 33.7, 272.2, .40, 1235), (M["tala"] + 1.5, 33.5, 273.3, .21, 1235), (M["ttw"] + .7, 33.5, 273.3, .20, 1235), (M["choc"] + 1.6, 41.5, 270.0, .425, 1235), (M["ctw"] + .6, 41.5, 270.1, .40, 1235), (M["him"] + 1.0, 40.6, 270.7, .38, 1150), (B - .4, 31.0, 264.6, .50, 1150), (M["base"] - .1, 31.0, 264.4, .48, 1150), (M["base"] + 1.35, 29.9, 262.4, .22, 1190), (M["coin"] - .35, 29.9, 262.4, .21, 1190), (M["coin"] + 1.7, 34.4, 270.2, .66, 1120), (M["nobody"] + .4, 34.4, 270.2, .64, 1120)]
+CAM = [(X0, 25.5, 257.8, 1.02, 1085), (X0 + 1.5, 32.0, 269.6, .49, 1120), (X0 + 2.0, 32.2, 269.6, .48, 1120), (M["oz"] - .1, 33.6, 265.6, .66, 1110), (M["oz"] + 1.5, 35.4, 265.4, .42, 1130), (M["gold"] - .1, 35.4, 265.6, .405, 1130), (M["gold"] + 1.6, 29.9, 272.6, .41, 1120), (M["fla"] + 1.3, 29.6, 273.4, .40, 1120), (M["sydfl"] + .15, 28.3, 276.6, .21, 1120), (M["insyd"] + .1, 28.3, 276.6, .205, 1120), (M["insyd"] + 1.6, 30.0, 276.0, .30, 1130), (M["looking"] - .1, 30.0, 276.0, .285, 1130), (M["looking"] + 1.0, 27.2, 273.6, .42, 1130), (M["reef"] + 1.5, 19.6, 272.6, .33, 1130), (M["rland"], 19.4, 272.6, .31, 1130), (M["second"] + .4, 18.9, 272.5, .215, 1130), (M["bath"] - .35, 18.9, 272.5, .205, 1130), (M["bath"] + 1.5, 33.7, 272.0, .41, 1235), (M["tala"] + .3, 33.7, 272.2, .40, 1235), (M["tala"] + 1.5, 33.5, 273.3, .21, 1235), (M["ttw"] + .7, 33.5, 273.3, .20, 1235), (M["choc"] + 1.6, 41.5, 270.0, .425, 1235), (M["ctw"] + .6, 41.5, 270.1, .40, 1235), (M["him"] + 1.0, 40.6, 270.7, .38, 1150), (B - .4, 31.0, 264.6, .50, 1150), (M["base"] - .1, 31.0, 264.4, .48, 1150), (M["base"] + 1.35, 29.9, 262.4, .22, 1190), (M["coin"] - .35, 29.9, 262.4, .21, 1190), (M["coin"] + 1.7, 34.4, 270.2, .66, 1120), (M["nobody"] + .4, 34.4, 270.2, .64, 1120)]
 def camkeys(t):
     if t < X0: return follow(t)
     for a, b in zip(CAM, CAM[1:]):
@@ -219,25 +219,63 @@ def label(im, cam, xy, a, s, col, k, dy=0, size=54, s2=None, c2=None):
     if k <= .01: return
     x, y, _ = cam.project(*xy); j = 1 if a == "l" else -1; text(im, (x + 34 * j, y + dy - (31 if s2 else 0)), s, size, col, k, a, sh=1.)
     if s2: text(im, (x + 34 * j, y + dy + 31), s2, size, c2, k, a, sh=1.)
-ST = {"Florida": (29.0, -81.7), "Georgia": (32.75, -83.0), "Alabama": (32.0, -87.0), "Tennessee": (35.85, -87.3), "Texas": (31.9, -99.6), "West Texas": (30.6, -102.2), "Kansas": (38.6, -98.4), "Wisconsin": (44.8, -90.0), "Illinois": (39.6, -89.2), "Louisiana": (31.9, -92.5), "Missouri": (38.3, -92.6)}
+ST = {"Florida": (29.0, -81.7), "Georgia": (32.75, -83.0), "Alabama": (32.0, -87.0), "Tennessee": (35.85, -87.3), "Texas": (31.9, -99.6), "West Texas": (30.6, -102.2), "Kansas": (38.6, -98.4), "Wisconsin": (44.8, -90.0), "Illinois": (39.6, -89.2), "Louisiana": (31.9, -92.5), "Missouri": (38.3, -92.6), "Mexico": (19.6, -89.6), "Belize": (17.2, -88.75), "Cuba": (22.4, -80.6)}
 def state(im, cam, n, k):
     x, y, v = cam.project(*ST[n]); text(im, (x, y), n.replace("West ", ""), 46, (210, 216, 248), .95 * k * v, sh=1.) if v else None
 # ---------- the matches
+@lru_cache(64)
+def hat_art(w, tilt):
+    """A witch's hat: bent point, wide curled brim, green band. Premultiplied, with the middle of its brim at the middle of the picture."""
+    k = 4; n = int(w * 2.4); m = Image.new("RGBA", (n * k, n * k), (0, 0, 0, 0)); d = ImageDraw.Draw(m); u = w * k; c = n * k / 2; P = lambda *q: [(c + x * u, c + y * u) for x, y in q]
+    def curve(a, b, e, z=18): q = np.linspace(0, 1, z)[:, None]; a, b, e = map(np.array, (a, b, e)); return [tuple(v) for v in (1 - q) ** 2 * a + 2 * q * (1 - q) * b + q * q * e]
+    cone = curve((-.27, .0), (-.16, -.38), (-.02, -.70)) + curve((-.02, -.70), (.08, -.90), (.34, -.84)) + curve((.34, -.84), (.17, -.74), (.17, -.56)) + curve((.17, -.56), (.22, -.28), (.28, .0)); brim = curve((-.60, -.03), (-.30, .02), (0, .02)) + curve((0, .02), (.30, .02), (.60, -.07)) + curve((.60, -.07), (.34, .17), (0, .17)) + curve((0, .17), (-.34, .17), (-.60, -.03)); band = curve((-.262, -.03), (0, .05), (.272, -.03)) + [(.245, -.17)] + curve((.245, -.17), (0, -.10), (-.222, -.17))
+    dk, ln = (26, 17, 44, 255), OZ + (255,); lw = max(int(.026 * u), 3)
+    for q in (cone, brim): d.polygon(P(*q), fill=dk); d.line(P(*q, q[0]), fill=ln, width=lw, joint="curve")
+    d.polygon(P(*band), fill=ln); d.rectangle(P((-.055, -.145), (.065, -.015)), outline=(255, 214, 140, 255), width=max(int(.03 * u), 3)); return np.asarray(m.rotate(tilt, Image.BICUBIC).resize((n, n), Image.LANCZOS)).astype(f)
+def hat(im, x, y, w, a, tilt=-9):
+    if a <= .01: return
+    p = hat_art(int(w), tilt); n = len(p); al = cv2.warpAffine(p[..., 3], np.float32([[1, 0, x - n / 2], [0, 1, y - n / 2]]), (W, H)) / 255 * a; c = cv2.warpAffine(p[..., :3] * p[..., 3:] / 255, np.float32([[1, 0, x - n / 2], [0, 1, y - n / 2]]), (W, H)) * a; im *= 1 - np.clip(cv2.GaussianBlur(al, (0, 0), 9) * .6, 0, 1)[..., None]; im *= 1 - al[..., None]; im += c
+MQ = "MysteryQuest-Regular"
+def oz_word(im, x, y, pre, post, size, a, t, t0, anchor="m"):
+    """Oz in its own lettering, with a hat that drops on to the O as the word is said."""
+    L = lambda q: font(MQ, size).getlength(q); s = pre + "Oz" + post; x0 = x - L(s) / 2 if anchor == "m" else x; text(im, (x0, y), s, size, OZ, a, "l", face=MQ, sh=1.); u = max(t - t0 + .22, 0); z = -230 * max(1 - (u / .26) ** 2, 0) if u < .26 else -26 * math.exp(-(u - .26) * 7) * abs(math.sin((u - .26) * 11))
+    hat(im, x0 + L(pre) + L("O") * .53, y - size * .36 + z * size / 210, size * .62, a * ez(u, 0, .1))
 def oz(im, cam, t):
     a = win(t, M["oz"] + .5, M["gold"] + .5, .4, .4); q = word("kansas.", M["oz"]); k = ez(t, q - .15, q + .25)
-    if a > .01: poly(im, cam, "kansas", (225, 232, 255), 0, a * .9, 4, 6); poly(im, cam, "corner", OZ, .75, a * k, 5, 16, t); state(im, cam, "Kansas", a); label(im, cam, REAL["Oz"], "l", "Oz", OZ, a * k, 0, 92)
-    title(im, (("Oz is", OZ), ("in Kansas.", PAPER)), win(t, word("oz", M["oz"]) - .06, M["course"] - .06, .16, .14), 285, 132, 132); title(im, (("Of course it is.", PAPER),), win(t, M["course"] - .03, M["corner"] - .06, .12, .12), 330, 122); title(im, (("Just the corner.", OZ),), win(t, M["corner"] - .02, M["gold"] - .04, .12, .14), 330, 122)
+    if a > .01: poly(im, cam, "kansas", (225, 232, 255), 0, a * .9, 4, 6); poly(im, cam, "corner", OZ, .75, a * k, 5, 16, t); state(im, cam, "Kansas", a); x, y, _ = cam.project(*REAL["Oz"]); oz_word(im, x + 34, y, "", "", 120, a * k, t, q + .2, "l")
+    c = M["course"]; k2 = win(t, M["oz"] + .1, c - .06, .16, .12); text(im, (W / 2, 248), "A little corner", 112, OZ, k2, face=MQ, sh=1.); oz_word(im, W / 2, 512, "of ", "...", 210, k2, t, word("oz", M["oz"])); title(im, (("Of course it does.", PAPER),), win(t, c - .03, M["gold"] - .04, .12, .14), 330, 112)
 def coast_gold(im, cam, t):
     e = M["insyd"] - .04; w = M["sydfl"]; g = word("gold", M["gold"]); x, y, _ = cam.project(*REAL["Sydney FL"]); a = win(t, g - .15, w - .02, .3, .16); card(im, ("gc2", 640, 290, 900), W / 2, CY, 960, CHH, GOLD, "Gold Coast, Australia", a, (x, y), (t - M["gold"]) / 4)
-    dot(im, x, y, 13, GOLD, a); label(im, cam, REAL["Sydney FL"], "r", "Gold Coast", GOLD, win(t, g, M["looking"] - .05, .3, .2), -34 * ez(t, w, w + .15)); label(im, cam, REAL["Sydney FL"], "r", "Sydney, Florida", COLD, win(t, w - .02, M["bath"] - .1, .1, .3), 34)
+    dot(im, x, y, 13, GOLD, a); label(im, cam, REAL["Sydney FL"], "r", "Gold Coast", GOLD, win(t, g, M["looking"] - .05, .3, .2), -34 * ez(t, w, w + .15)); label(im, cam, REAL["Sydney FL"], "r", "Sydney, Florida", COLD, win(t, w - .02, M["looking"] + .5, .1, .3), 34)
     title(im, (("Under the", PAPER), ("Gold Coast...", GOLD)), win(t, M["gold"] + .02, word("little") - .12, .16, .14), 262, 108, 116); title(im, (("...a little place", PAPER), ("in Florida.", PAPER)), win(t, word("little") - .1, word("called") - .05, .14, .14), 262, 108, 116); title(im, (("Called...", PAPER),), win(t, word("called") - .02, w - .05, .14, .1), 330, 122)
     q = win(t, w - .02, e, .08, .14); s = 1 + .10 * math.exp(-max(t - w, 0) * 7); text(im, (W / 2, 470), "Sydney.", int(230 * s), COLD, q, face="Gloock-Regular", sh=1.); text(im, (W / 2, 650), "Florida", 84, PAPER, q * ez(t, w + .3, w + .55), face="Gloock-Regular", sh=1.)
     a, b, c, d, z = M["insyd"], M["gcin"], M["syd2"], M["errm"], M["looking"] - .05        # the "Errm": both Sydneys in view, blinking at each other
     X, Y, _ = cam.project(*REAL["Atlanta"]); label(im, cam, REAL["Atlanta"], "r", "Sydney", GOLD, win(t, a + .6, z, .3, .2), 0, 54, "Atlanta", COLD)
-    title(im, (("So Sydney\u2019s", GOLD), ("in Atlanta.", COLD)), win(t, a - .02, b - .05, .12, .12), 285, 124, 130); title(im, (("And the Gold Coast", GOLD), ("is in...", PAPER)), win(t, b - .02, c - .05, .12, .1), 285, 104, 120)
-    s = 1 + .10 * math.exp(-max(t - c, 0) * 7); text(im, (W / 2, 400), "Sydney.", int(230 * s), COLD, win(t, c - .02, d - .12, .08, .12), face="Gloock-Regular", sh=1.); text(im, (W / 2, 400), "Errm...", 230, PAPER, win(t, d - .02, z, .10, .12), face="Gloock-Regular", sh=1.)
+    title(im, (("The real Sydney\u2019s", GOLD), ("in Atlanta.", COLD)), win(t, a - .02, b - .05, .12, .12), 285, 116, 126); title(im, (("And the Gold Coast", GOLD), ("is sitting on...", PAPER)), win(t, b - .02, c - .05, .12, .1), 285, 104, 120)
+    s = 1 + .10 * math.exp(-max(t - c, 0) * 7); text(im, (W / 2, 400), "Sydney.", int(230 * s), COLD, win(t, c - .02, d - .12, .08, .12), face="Gloock-Regular", sh=1.); text(im, (W / 2, 580), "Florida.", 120, COLD, win(t, word("florida", c) - .02, d - .12, .08, .12), face="Gloock-Regular", sh=1.); text(im, (W / 2, 400), "Errm...", 230, PAPER, win(t, d - .02, z, .10, .12), face="Gloock-Regular", sh=1.)
     for q, (px, py) in ((d + .15, (X, Y)), (d + .55, (x, y)), (d + .95, (X, Y))): boom(im, px, py, t - q, .9, 120); dot(im, px, py, 20, GOLD, max(0, 1 - abs(t - q - .1) / .2))
-    title(im, (("So we kept", PAPER), ("looking.", GOLD)), win(t, M["looking"] - .02, M["bath"] - .08, .14, .14), 285, 124, 130)
+    title(im, (("So we kept", PAPER), ("looking.", GOLD)), win(t, M["looking"] - .02, M["reef"] - .08, .14, .14), 285, 124, 130)
+PINK = (255, 132, 170); CROSS = (18.65, -87.72)
+@lru_cache(None)
+def reefs(n): d = np.load(f"{HERE}/data/reefs.npz")[n].astype(float); return [p[~np.isnan(p[:, 0])] for p in np.split(d, np.flatnonzero(np.isnan(d[:, 0])))]
+def reef_glow(im, cam, n, col, a, la0, la1):
+    """Every mapped reef, filled and glowing, between two latitudes."""
+    if a <= .01: return
+    m = np.zeros((H, W), np.uint8)
+    for p in reefs(n):
+        if len(p) < 3 or not la0 <= p[:, 0].mean() <= la1: continue
+        x, y, v = projv(cam, p[:, 0], p[:, 1], np.zeros(len(p)))
+        if v.all() and np.abs(x).max() < 4000 and np.abs(y).max() < 4000: q = [np.round(np.stack([x, y], 1) * 16).astype(np.int32)]; cv2.fillPoly(m, q, 255, cv2.LINE_AA, 4); cv2.polylines(m, q, True, 255, 3, cv2.LINE_AA, 4)
+    l = m.astype(f) / 255; g = cv2.GaussianBlur(l, (0, 0), 9); k = np.clip(l + g * .55, 0, .95)[..., None] * a; im *= 1 - k; im += k * A(*col); im += cv2.GaussianBlur(l, (0, 0), 30)[..., None] * A(*col) * .8 * a
+def reef(im, cam, t):
+    a = win(t, M["reef"] - .1, M["bath"] + .4, .3, .4)
+    if a <= .01: return
+    w = M["second"]; reef_glow(im, cam, "gbr", REEF, a, 25 - 15.5 * ez(t, M["reef"], M["rbig"] + .9), 25); q = a * ez(t, w - .1, w + .35); reef_glow(im, cam, "meso", PINK, q, 15, 22)
+    x, y, v = cam.project(19.25, -84.2); x = min(x, 1030); k = a * ez(t, M["reef"] + .5, M["reef"] + .9) * (1 - ez(t, M["bath"] - .3, M["bath"])); text(im, (x, y), "Great", 50, REEF, k, "r", sh=1.); text(im, (x, y + 56), "Barrier Reef", 50, REEF, k, "r", sh=1.)
+    x, y, v = cam.project(17.35, -87.35); k = q * (1 - ez(t, M["bath"] - .3, M["bath"])); text(im, (x + 20, y), "Mesoamerican", 50, PINK, k, "l", sh=1.); text(im, (x + 20, y + 56), "Reef", 50, PINK, k, "l", sh=1.)
+    for n in ("Mexico", "Belize"): state(im, cam, n, a * ez(t, M["rbig"], M["rbig"] + .5) * (1 - ez(t, M["bath"] - .3, M["bath"])))
+    x, y, v = cam.project(*CROSS); boom(im, x, y, t - w - .15, 1.1, 260); ring(im, x, y, t, .8 * k, 44) if k > .01 else None
+    title(im, (("The Great", REEF), ("Barrier Reef?", REEF)), win(t, M["reef"] - .02, M["rbig"] - .06, .14, .12), 285, 126, 130); title(im, (("The biggest", PAPER), ("on Earth.", REEF)), win(t, M["rbig"] - .02, M["rland"] - .06, .12, .12), 285, 126, 130); title(im, (("It lands right", PAPER), ("across...", PAPER)), win(t, M["rland"] - .02, w - .05, .12, .1), 285, 120, 128); title(im, (("...the second", PINK), ("biggest.", PINK)), win(t, w - .02, M["bath"] - .06, .08, .14), 285, 130, 134)
 @lru_cache(None)
 def cutout(n, w): a = cv2.imread(f"{HERE}/data/{n}_cut.png", -1).astype(f); k = w / a.shape[1]; a = cv2.resize(cv2.GaussianBlur(a, (0, 0), .4 / k) if k < .7 else a, None, fx=k, fy=k, interpolation=cv2.INTER_AREA); return np.pad(a, ((70, 70), (70, 70), (0, 0)))
 def car(im, n, cx, cy, w, a):
@@ -249,7 +287,7 @@ def tracks(im, cam, t):
     e = M["choc"] - .02; tl = word("talladega.", M["tala"])
     if t < M["bath"] - .2 or t > e + .3: return
     o = 1 - ez(t, e - .22, e + .08); u, v = slam(t, M["bath"] + .35, .8), slam(t, tl - .35, .8); car(im, "oz", 345 - 900 * (1 - u) + 5 * (t - M["bath"]), 610, 610, o * (u > 0)); car(im, "nas", 715 + 900 * (1 - v) - 5 * (t - tl), 870, 650, o * (v > 0))
-    text(im, (842, 610), "Bathurst", 54, GOLD, o * ez(t, M["bath"] + .9, M["bath"] + 1.2), sh=1.); text(im, (212, 880), "Talladega", 54, COLD, o * ez(t, tl + .1, tl + .4), sh=1.)
+    text(im, (345, 742), "Australian racer", 38, PAPER, o * ez(t, M["bath"] + .9, M["bath"] + 1.2), sh=1.); text(im, (700, 985), "American racer", 38, PAPER, o * ez(t, tl + .1, tl + .4), sh=1.)
     label(im, cam, REAL["Talladega"], "r", "Bathurst", GOLD, o * ez(t, tl, tl + .25), 0, 50, "Talladega", COLD); state(im, cam, "Georgia", win(t, M["bath"] + .6, e, .4, .3))
     title(im, (("Australia\u2019s most", PAPER), ("famous racetrack?", GOLD)), win(t, word("most", M["bath"]) - .15, M["tala"] - .05, .16, .14), 262, 98, 106); title(im, (("It lands by", PAPER), ("Talladega.", COLD)), win(t, M["tala"] - .02, M["nas"] - .05, .12, .12), 262, 104, 112); title(im, (("NASCAR\u2019s biggest.", PAPER),), win(t, M["nas"] - .02, M["ttw"] - .05, .12, .12), 320, 112); title(im, (("Racetrack", GOLD), ("twins.", COLD)), win(t, M["ttw"] - .02, e, .08, .14), 255, 128, 122)
 def chocolate(im, cam, t):
@@ -278,8 +316,10 @@ def giant(im, cam, t):
         YY, XX = np.ogrid[:H, :W]; im *= 1 - (np.exp(-((XX - x0) / (118 * z)) ** 2 - ((YY - y0) / (135 * z)) ** 2) * .74 * ez(m, .3, 1.))[..., None].astype(f)
     if q0 > .01: strokes(im, L, 13 - 5 * m, 1.)
     if a > .01: scrim(im, 330, 260, .55 * a)
-    title(im, (("And then,", PAPER), ("there\u2019s him.", GOLD)), win(t, M["him"] - .02, M["yr"] - .06, .16, .14), 285, 122, 126); title(im, (("In 1998, a pilot", PAPER), ("looked down...", PAPER)), win(t, M["yr"] + .1, s_ - .05, .2, .14), 285, 112, 122); title(im, (("...and saw", PAPER), ("a man.", GOLD)), win(t, s_ - .02, M["tall"] - .05, .14, .12), 285, 128, 130); title(im, (("Nearly two miles", GOLD), ("tall.", GOLD)), win(t, M["tall"] - .02, M["owned"] - .06, .12, .14), 285, 116, 122); title(im, (("Nobody\u2019s ever", PAPER), ("owned up.", GOLD)), win(t, M["owned"] - .02, M["blame"] + .05, .14, .12), 285, 118, 122); title(im, (("Plenty blamed", PAPER), ("the Americans.", COLD)), win(t, M["blame"] + .07, B - .06, .12, .14), 285, 118, 122)
-    text(im, (W / 2, 1360), "Marree Man, South Australia", 40, PAPER, win(t, M["tall"], B - .05, .3, .2), sh=1.)
+    title(im, (("And then,", PAPER), ("there\u2019s him.", GOLD)), win(t, M["him"] - .02, M["yr"] - .06, .16, .14), 285, 122, 126); title(im, (("In 1998, a pilot", PAPER), ("looked down...", PAPER)), win(t, M["yr"] + .1, s_ - .05, .2, .14), 285, 112, 122); title(im, (("...and saw", PAPER), ("a man.", GOLD)), win(t, s_ - .02, M["tall"] - .05, .14, .12), 285, 128, 130); title(im, (("Nearly two miles", GOLD), ("tall.", GOLD)), win(t, M["tall"] - .02, M["owned"] - .06, .12, .14), 285, 116, 122); title(im, (("No one\u2019s ever publicly", PAPER), ("owned up.", GOLD)), win(t, M["owned"] - .02, M["blame"] - .06, .14, .12), 285, 88, 116); title(im, (("Plenty blamed", PAPER), ("the Americans.", COLD)), win(t, M["blame"] - .02, M["why"] - .06, .12, .12), 285, 118, 122); title(im, (("Why?", GOLD),), win(t, M["why"] - .02, M["fax"] - .05, .08, .1), 350, 190)
+    q = word("measuring", M["fax"]); title(im, (("Anonymous faxes", PAPER), ("turned up...", PAPER)), win(t, M["fax"] - .02, q - .05, .12, .12), 285, 112, 120); title(im, (("...in miles.", COLD),), win(t, q - .02, M["near"] - .06, .12, .12), 300, 138); text(im, (W / 2, 425), "Australia uses kilometres", 50, PAPER, win(t, q + .25, M["near"] - .06, .2, .12), sh=1.); title(im, (("Americans were", COLD), ("stationed nearby.", COLD)), win(t, M["near"] - .02, M["outb"] - .06, .12, .12), 285, 106, 118); title(im, (("In the outback,", PAPER), ("that\u2019s next door.", GOLD)), win(t, M["outb"] - .02, B - .06, .12, .14), 285, 108, 118)
+    q = win(t, word("130", M["near"]) - .1, B - .06, .2, .14); text(im, (W / 2, 1360), "US and Australian base, 130 miles south", 42, COLD, q, sh=1.)
+    text(im, (W / 2, 1360), "Marree Man, South Australia", 40, PAPER, win(t, M["tall"], word("130", M["near"]) - .1, .3, .2), sh=1.)
     w = word("us", M["base"]); title(im, (("So where does", PAPER), ("he land?", GOLD)), win(t, B + .06, M["base"] - .06, .16, .12), 285, 118, 124); title(im, (("Right beside...", PAPER),), win(t, M["base"] - .02, w - .06, .12, .08), 330, 128); title(im, (("...a US", COLD), ("Air Force base.", COLD)), win(t, w - .04, e, .08, .16), 285, 122, 126); label(im, cam, REAL["Randolph"], "l", "Randolph", COLD, win(t, w - .02, e + .1, .15, .25), 14, 60, "Air Force Base", PAPER); state(im, cam, "West Texas", win(t, M["base"] + .1, e + .1, .4, .25)); return im
 def all_of_them(im, cam, t):
     """It has to be a coincidence: every pin at once."""
@@ -300,7 +340,7 @@ def world(t):
     if not hid: pins(im, cam, t)
     if t < M["gold"] + .6: oz(im, cam, t)
     if M["gold"] - .1 < t < M["bath"] + .2: coast_gold(im, cam, t)
-    tracks(im, cam, t); chocolate(im, cam, t); im = giant(im, cam, t)
+    reef(im, cam, t); tracks(im, cam, t); chocolate(im, cam, t); im = giant(im, cam, t)
     if t > M["coin"] - .1: all_of_them(im, cam, t)
     return im
 SUN_N = G.SUN; END = M["nobody"] + .1
