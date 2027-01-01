@@ -149,7 +149,7 @@ def view(t):
     q = k if .7 < r < 1.4 else (z - a[3]) / (b[3] - a[3]); la, lo = a[1] + (b[1] - a[1]) * q, a[2] + (b[2] - a[2]) * q; far = math.hypot(b[1] - a[1], (b[2] - a[2]) * .8) if max(a[3], b[3]) < 9 else 0; z += .55 * far * math.sin(math.pi * k)
     return View(la, lo, g, W / math.radians(z), a[6] + (b[6] - a[6]) * k, a[4] + (b[4] - a[4]) * k)
 PG0, PG1 = M["lat"] + .15, M["right"] - .02
-def page(t): u = min(max((t - PG0) / (PG1 - PG0), 0), 1); return math.pi * (1 - math.cos(math.pi * .80 * u)) / (1 - math.cos(math.pi * .80)) if t < PG1 else math.pi      # comes down with some speed and lands on "right on"
+def page(t): u = min(max((t - PG0) / (PG1 - PG0), 0), 1); return math.pi * (1 - math.cos(math.pi * .56 * u)) / (1 - math.cos(math.pi * .56)) if t < PG1 else math.pi      # comes down with some speed and lands on "right on"
 # ---------- pieces
 def head(im, L, a, y=292, size=108, step=116): title(im, L, a, y, size, step)
 def duo(im, t, V, p, q, tp, tq, out, L, R, names, old=None):
@@ -232,7 +232,7 @@ def pair(im, l, r, a, y=1372, size=92, sub=42):
 # ---------- the film
 def scene(t):
     X = M; V = view(t); th = page(t) if PG0 < t < X["right"] + 1.2 else 0.; flt = win(t, X["saf"] - .1, X["wine"] + .4, .7, .8); duo_ = win(t, X["wine"] - .3, X["size"] + .5, .7, .9); rl = win(t, X["size"] - .2, X["real"] + .6, .8, .8); nt = win(t, X["trains"] - .1, X["real"] + .5, .9, .7)
-    dim = 1 - .5 * flt - .36 * duo_ * (1 - flt) - .30 * rl * (1 - duo_); veil = 1 - .52 * G.S(th, 1.2, 3.0) if t < X["right"] else .48 * (1 - ez(t, X["right"] + 1.6, X["saf"] + .5)); lights = (.85 - .57 * float(G.S(V.px, 5000, 11000))) * (1 - .65 * max(flt, rl * .5)) * (1 - .9 * nt); im = V.ground(th, veil, dim * (1 - .38 * nt), lights); im *= 1 - .36 * max(flt, nt); im *= 1 - .46 * duo_ * np.clip((620 - YY) / 300, 0, 1)[..., None]      # the land darkens softly behind the titles
+    dim = 1 - .5 * flt - .36 * duo_ * (1 - flt) - .30 * rl * (1 - duo_); veil = 1 - .52 * G.S(th, 1.2, 3.0) if t < X["right"] else .48 * (1 - ez(t, X["right"] + .12, X["right"] + 1.16)); lights = (.85 - .57 * float(G.S(V.px, 5000, 11000))) * (1 - .65 * max(flt, rl * .5)) * (1 - .9 * nt); im = V.ground(th, veil, dim * (1 - .38 * nt), lights); im *= 1 - .36 * max(flt, nt); im *= 1 - .46 * duo_ * np.clip((620 - YY) / 300, 0, 1)[..., None]      # the land darkens softly behind the titles
     erm = win(t, X["trains"] + 1.6, X["real"] + .3, .9, .6)
     jf = win(t, X["mtl"] - .05, X["wine"] - .1, .7, .6); shape(im, V, CA, ICEB, (1 - .78 * jf) * (1 - .4 * flt - .3 * duo_ * (1 - flt)) * (1 - .25 * nt) * (1 - .4 * erm), .16 * (1 - .8 * max(flt, duo_)) * (1 - .7 * erm))
     # California, and something back to front beside it
