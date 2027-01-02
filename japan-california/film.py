@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw, ImageFont
 import globe as G
 HERE, W, H, FPS, f = G.HERE, G.W, G.H, 30, np.float32; A = lambda *v: np.array(v, f)
 M = json.load(open(f"{HERE}/data/marks.json")); WORDS = json.load(open(f"{HERE}/data/words.json", encoding="utf-8"))
-GOLD, PAPER, COLD, WARM = (255, 214, 140), (255, 250, 242), (176, 208, 255), (255, 178, 120); ICE = (14, 38, 84)
+GOLD, PAPER, COLD, WARM = (255, 204, 102), (255, 253, 248), (176, 208, 255), (255, 178, 120); ICE = (14, 38, 84)
 def word(w, after=0.): return next(a for a, b, x in WORDS if x.lower().startswith(w) and a >= after)
 def ez(x, a=0., b=1.): x = min(max((x - a) / (b - a), 0), 1); return x * x * x * (x * (6 * x - 15) + 10)
 def win(t, a, b, i=.3, o=.3): return ez(t, a, a + i) * (1 - ez(t, b - o, b))
@@ -15,11 +15,11 @@ def win(t, a, b, i=.3, o=.3): return ez(t, a, a + i) * (1 - ez(t, b - o, b))
 def font(n, s): return ImageFont.truetype(f"{HERE}/fonts/{n}.ttf", s)
 def text(im, xy, s, size, col=PAPER, a=1., anchor="mm", face="Inter-Bold", sh=.8):
     if a <= .01: return
-    ft = font(face, size); w, h = int(ft.getlength(s)) + 120, int(size * 1.6) + 90; x, y = xy; ax = {"m": w / 2, "l": 60, "r": w - 60}[anchor[0]]; m = Image.new("L", (w, h), 0); ImageDraw.Draw(m).text((ax, h / 2), s, font=ft, fill=255, anchor=anchor[0] + "m")
+    ft = font(face, size); w, h = int(ft.getlength(s)) + 120, int(size * 1.6) + 90; x, y = xy; ax = {"m": w / 2, "l": 60, "r": w - 60}[anchor[0]]; m = Image.new("L", (w, h), 0); ImageDraw.Draw(m).text((ax, h / 2), s, font=ft, fill=255, anchor=anchor[0] + "m", stroke_width=max(1, round(size * .013)) if face[0] == "G" else 0)      # the thin strokes of the title face hold up on a phone
     fx, fy = x - ax, y - h / 2; ix, iy = math.floor(fx), math.floor(fy); m = cv2.warpAffine(np.asarray(m), np.float32([[1, 0, fx - ix], [0, 1, fy - iy]]), (w, h)).astype(f) / 255
-    s1 = np.clip(cv2.GaussianBlur(m, (0, 0), 2.6) * 1.7 + cv2.GaussianBlur(m, (0, 0), 13) * 1.5, 0, 1) * sh; x0, y0, x1, y1 = max(ix, 0), max(iy, 0), min(ix + w, W), min(iy + h, H)
+    s1 = np.clip(cv2.GaussianBlur(m, (0, 0), 3) * 1.8 + cv2.GaussianBlur(m, (0, 0), 15) * 1.7, 0, 1) * min(sh * 1.12, 1); x0, y0, x1, y1 = max(ix, 0), max(iy, 0), min(ix + w, W), min(iy + h, H)
     if x1 <= x0 or y1 <= y0: return
-    q = np.s_[y0 - iy:y1 - iy, x0 - ix:x1 - ix]; r = im[y0:y1, x0:x1]; dark = col == ICE; k = s1[q][..., None] * a * (.92 if dark else 1); r *= 1 - k; r += k * (A(246, 250, 255) if dark else A(8, 18, 44) * .8); m = m[q][..., None] * a; r *= 1 - m; r += m * A(*col)
+    q = np.s_[y0 - iy:y1 - iy, x0 - ix:x1 - ix]; r = im[y0:y1, x0:x1]; dark = col == ICE; k = s1[q][..., None] * a * (.92 if dark else 1); r *= 1 - k; r += k * (A(246, 250, 255) if dark else A(4, 7, 22)); m = m[q][..., None] * a; r *= 1 - m; r += m * A(*col)
 def strokes(im, L, blur=0., gain=1.):
     """L: (points, alphas, width, colour) in screen pixels, drawn at twice the size, added as light."""
     lay = np.zeros((H * 2, W * 2, 3), np.uint8)
@@ -60,6 +60,14 @@ def title(im, L, a, y=300, size=118, step=114, sh=.9):
     for i, (s, c) in enumerate(L): text(im, (W / 2, y + i * step), s, size, c, a, face="Gloock-Regular", sh=sh)
 @lru_cache(None)
 def photo(n): return cv2.imread(f"{HERE}/data/{n}.jpg")[..., ::-1].astype(f)
+@lru_cache(None)
+def clip(n):
+    """A short filmed clip, already cut to the card's shape, 30 frames a second."""
+    c = cv2.VideoCapture(f"{HERE}/data/clips/{n}.mp4"); o = []
+    while True:
+        ok, a = c.read()
+        if not ok: assert o, n; return o
+        o.append(cv2.cvtColor(a, cv2.COLOR_BGR2RGB))
 def pic(n, cx, cy, w, ow=W, oh=H):
     """A window w source pixels wide around (cx, cy), at ow x oh, sampled finely enough not to shimmer."""
     p = photo(n); k = w / ow; b = max(1, k); X = np.float32([[k, 0, cx - k * (ow - 1) / 2], [0, k, cy - k * (oh - 1) / 2]]); return cv2.warpAffine(cv2.GaussianBlur(p, (0, 0), .42 * b) if b > 1.15 else p, X, (ow, oh), flags=cv2.INTER_CUBIC | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REFLECT)
@@ -79,12 +87,12 @@ def card(im, src, cx, cy, w, h, col, tag, a, xy=None, live=0.):
     cy = cy + 26 * (1 - a); top, lft = int(round(cy - h / 2)), int(round(cx - w / 2))
     if xy is not None: x, y = xy[:2]; strokes(im, [([(cx, top + h), (cx, top + h + 18), (x + (cx - x) * .10, y - 40)], [a, a], 5, col)], 4, 1.)
     m = round_mask(w, h); sh = np.zeros((H, W), f); sh[top:top + h, lft:lft + w] = m; im *= 1 - cv2.GaussianBlur(sh, (0, 0), 20)[..., None] * .55 * a
-    e = round_mask(w + 8, h + 8, 30)[..., None] * a; r = im[top - 4:top + h + 4, lft - 4:lft + w + 4]; r *= 1 - e; r += e * A(*col); p = pic(src[0], src[1], src[2], src[3] * (1 - .06 * min(live, 1.3)), w, h) if src else np.full((h, w, 3), (58, 48, 92), f); g = np.linspace(0, 1, h, dtype=f)[:, None, None]; p = np.clip(p * (1 - .6 * np.clip((g - .72) / .28, 0, 1)), 0, 255); k = m[..., None] * a; r = im[top:top + h, lft:lft + w]; r *= 1 - k; r += k * p; text(im, (cx, top + h - 36), tag, 38, col, a, sh=1.)
+    e = round_mask(w + 8, h + 8, 30)[..., None] * a; r = im[top - 4:top + h + 4, lft - 4:lft + w + 4]; r *= 1 - e; r += e * A(*col); p = cv2.resize(clip(src[0][1:])[min(max(int(round(live * 180)), 0), len(clip(src[0][1:])) - 1)], (w, h), interpolation=cv2.INTER_AREA).astype(f) if src and src[0][0] == '>' else pic(src[0], src[1], src[2], src[3] * (1 - .10 * min(live, 1.3)), w, h) if src else np.full((h, w, 3), (58, 48, 92), f); g = np.linspace(0, 1, h, dtype=f)[:, None, None]; p = np.clip(p * (1 - .6 * np.clip((g - .72) / .28, 0, 1)), 0, 255); k = m[..., None] * a; r = im[top:top + h, lft:lft + w]; r *= 1 - k; r += k * p; text(im, (cx, top + h - 36), tag, 38, col, a, sh=1.)
 def ripple(im, x, y, g):
     if -.02 <= g < 1.05: Y, X = np.mgrid[:H, :W].astype(f); im += (np.exp(-((np.hypot(X - x, (Y - y) / .92) - 24 - 300 * max(g, 0) ** .6) / (14 + 44 * g)) ** 2) * 105 * (1 - ez(g, 0, 1.05)))[..., None] * A(1, .80, .56)
 # ---------- the ground
 D = json.load(open(f"{HERE}/data/shapes.json")); JP, CA = [np.array(r) for r in D["japan"]], [np.array(r) for r in D["california"]]; MTL = np.array(D["mtl"]); SAF = [np.array(l) for l in D["saf"]]
-FOLD = G.LON0; fold = lambda lo: 2 * FOLD - lo + 360; EARTH = None; ICEB, ROSE = (150, 208, 255), (255, 150, 128)
+FOLD = G.LON0; fold = lambda lo: 2 * FOLD - lo + 360; EARTH = None; ICEB, ROSE = (112, 200, 255), (255, 150, 128)
 YY, XX = np.mgrid[:H, :W].astype(f); VIG = f(1 - .30 * np.clip(np.hypot((XX - 540) / 900, (YY - 980) / 1250), 0, 1.2) ** 2.4)[..., None]; _r = np.random.default_rng(4); STAR = _r.normal(size=(2600, 3)); STAR /= np.linalg.norm(STAR, axis=1, keepdims=True); SB = _r.random(2600) ** 3
 def sky(c, k):
     v = np.linspace(0, 1, H, dtype=f)[:, None, None]; s = np.repeat(A(.011, .008, .026) * (1 - v) + A(.022, .015, .044) * v, W, 1).astype(f); q = float(G.S(k, .5, 1))
@@ -95,6 +103,17 @@ def sky(c, k):
     if q > 0:
         X = (XX[::4, ::4] - W / 2) / c.f; Y = (c.cy - YY[::4, ::4]) / c.f; d = c.F[None, None].astype(f) + X[..., None] * c.R.astype(f) + Y[..., None] * c.U.astype(f); d /= np.linalg.norm(d, axis=-1, keepdims=True); e = c.c.astype(f); b = d @ e; h = np.sqrt(np.maximum(e @ e - b * b, 0)) - 1; h = np.where(b > 0, 9, h); a = np.exp(-np.maximum(h, 0) / .011)[..., None] * A(.15, .17, .42) + np.exp(-np.maximum(h, 0) / .07)[..., None] * A(.05, .040, .12); s = s + cv2.resize(a.astype(f), (W, H), interpolation=cv2.INTER_LINEAR) * q
     return s.astype(f)
+def grade(im):
+    """Deeper sea, richer colour, highlights kept: nothing washed out."""
+    x = im / 255; y = np.clip(x, 0, 1) ** 1.27; y = y + .50 * y * (1 - y) * (2 * y - .62); l = y @ A(.3, .59, .11); return (np.clip(l[..., None] + (y - l[..., None]) * 1.20, 0, 1.2) * 255).astype(f)
+def spot(im, V, a):
+    """California lit, the land and sea round it a step back."""
+    if a <= .01: return
+    m = np.zeros((H, W), np.uint8)
+    for p in CA:
+        x, y, v = V.xy(p[:, 0], p[:, 1]); v = v & (np.abs(x) + np.abs(y) < 12000)
+        if v.sum() > 2: cv2.fillPoly(m, [np.round(np.stack([x, y], 1) * 16).astype(np.int32)[v]], 255, cv2.LINE_AA, 4)
+    k = m.astype(f)[..., None] / 255; im *= 1 + a * ((.30 - .26 * float(G.S(V.px, 3800, 6500))) * k - .24 * (1 - k))
 class View:
     """The camera at one moment, and what is drawn on the ground through it."""
     def __init__(s, la, lo, k, scale, tilt=0., cy=960.): s.k = k; s.c = G.look(la, lo, k, scale, tilt, 6., cy); s.px = scale
@@ -105,7 +124,7 @@ class View:
     def ground(s, page=0., veil=1., dim=1., lights=1., grat=.03):
         global EARTH
         if EARTH is None: EARTH = G.Earth()
-        a = EARTH.draw(s.c, s.k, page, veil, grat, lights, dim); im = sky(s.c, s.k) * (1 - a[..., 3:]) + a[..., :3]; b = cv2.resize(np.maximum(im - .42, 0), (W // 4, H // 4), interpolation=cv2.INTER_AREA); im = im + cv2.resize(cv2.GaussianBlur(b, (0, 0), 3) * .5 + cv2.GaussianBlur(b, (0, 0), 12) * .35, (W, H)); return ((1 - np.exp(-im * 2.5)) ** f(1 / 2.05) * f(255) * VIG).astype(f)
+        a = EARTH.draw(s.c, s.k, page, veil, grat, lights, dim); im = sky(s.c, s.k) * (1 - a[..., 3:]) + a[..., :3]; b = cv2.resize(np.maximum(im - .42, 0), (W // 4, H // 4), interpolation=cv2.INTER_AREA); im = im + cv2.resize(cv2.GaussianBlur(b, (0, 0), 3) * .5 + cv2.GaussianBlur(b, (0, 0), 12) * .35, (W, H)); im = ((1 - np.exp(-im * 2.5)) ** f(1 / 2.05) * f(255) * VIG).astype(f); return grade(im)
 def box(m, p):
     """The part of the picture that has anything drawn in it, with room for the glow."""
     x, y, w, h = cv2.boundingRect(m); return np.s_[max(y - p, 0):min(y + h + p, H), max(x - p, 0):min(x + w + p, W)] if w else None
@@ -123,7 +142,7 @@ def shape(im, V, R, col, a=1., fill=.14, page=0., dlon=0., w=5):
     q = box(lay | msk, 44)
     if q is None: return
     im, lay, msk = im[q], lay[q], msk[q]
-    l = lay.astype(f) / 255; m = msk.astype(f)[..., None] / 255; g = cv2.GaussianBlur(l, (0, 0), 10); d = cv2.GaussianBlur(l, (0, 0), 5); c = A(*col); im *= 1 - np.clip(d, 0, .5)[..., None] * a; im *= 1 - m * fill * .4 * a; im += (m * c * fill + g[..., None] * c * 1.05) * a; k = l[..., None] * a; im *= 1 - k; im += k * (c * .6 + 255 * .4)
+    l = lay.astype(f) / 255; m = msk.astype(f)[..., None] / 255; g = cv2.GaussianBlur(l, (0, 0), 10); d = cv2.GaussianBlur(l, (0, 0), 5); c = A(*col); im *= 1 - np.clip(d * .6 + cv2.GaussianBlur(l, (0, 0), 16) * 1.5, 0, .62)[..., None] * a; im *= 1 - m * fill * .4 * a; im += (m * c * fill + g[..., None] * c * 1.15) * a; k = l[..., None] * a; im *= 1 - k; im += k * (c * .8 + 255 * .2)
 def path_on(V, la, lo, page=0., up=.002): x, y, v = V.xy(la, lo, page, up); return list(zip(x, y)), v.astype(float)
 def glow(im, V, lines, col, w, a, blur=9, page=0.):
     if a <= .01: return
@@ -140,7 +159,7 @@ T_ = M; HM = [(-1, 37, -128.3, 42, 1010, 0, 0), (-.12, 37, -128.3, 41.5, 1010, 0
   (T_["right"] + .1, 38.4, -120.0, 25, 1030, 0, 0), (T_["saf"] - .2, 38.2, -119.9, 23.4, 1030, 0, 0), (T_["saf"] + 1.4, 37.0, -119.6, 14, 1010, 0, 0), (T_["mtl"], 37.0, -119.6, 13.7, 1010, 0, 0), (T_["mtl"] + 1.7, 36.4, -119.0, 12.5, 1010, 0, 0), (T_["hundred"] - .1, 36.4, -119.0, 12.1, 1010, 0, 0),
   (T_["hundred"] + 2.6, 34.85, -118.45, 5.6, 1010, 0, 0), (T_["bend"] - .1, 34.85, -118.45, 5.4, 1010, 0, 0), (T_["bend"] + .9, 35.0, -118.75, 7.2, 1010, 0, 0), (T_["wine"] - .35, 35.0, -118.75, 7.05, 1010, 0, 0), (T_["wine"] + .9, 35.75, -120.6, 5.5, 1255, 0, 0), (T_["sf"] - .1, 35.75, -120.6, 5.3, 1255, 0, 0),
   (T_["sf"] + 1.3, 37.82, -122.42, 2.08, 1255, 0, 0), (T_["tokyo"] - .2, 37.82, -122.42, 2.0, 1255, 0, 0), (T_["tokyo"] + 1.2, 35.70, -121.05, 3.55, 1255, 0, 0), (T_["size"] - .2, 35.70, -121.05, 3.35, 1255, 0, 0),
-  (T_["size"] + 1.0, 36.6, -118.3, 23.5, 985, 0, 0), (T_["real"] - .1, 36.6, -118.3, 22.6, 985, 0, 0), (T_["real"] + 1.2, 37.3, -119.6, 15.0, 1010, 0, 0), (T_["cookie"] - .1, 37.3, -119.6, 14.4, 1010, 0, 0), (T_["cookie"] + 1.0, 37.77, -120.6, 12, 1255, 0, 0), (T_["king"] - .1, 37.77, -120.6, 11.6, 1255, 0, 0), (T_["king"] + 1.0, 38.6, -122.6, 9, 1290, 0, 0), (T_["print"] - 1.7, 38.6, -122.6, 8.5, 1290, 0, 0), (T_["print"] - .55, 38.2, -119.9, 25, 1030, 0, 0), (T_["its"] + 1., 38.2, -119.9, 23.6, 1030, 0, 0)]
+  (T_["size"] + .85, 36.9, -127.6, 31.5, 985, 0, 0), (T_["trains"] - .5, 36.9, -127.4, 30.4, 985, 0, 0), (T_["trains"] + .5, 36.6, -118.3, 23.5, 985, 0, 0), (T_["real"] - .1, 36.6, -118.3, 22.6, 985, 0, 0), (T_["real"] + 1.2, 37.3, -119.6, 15.0, 1010, 0, 0), (T_["cookie"] - .1, 37.3, -119.6, 14.4, 1010, 0, 0), (T_["cookie"] + 1.0, 37.77, -120.6, 12, 1255, 0, 0), (T_["king"] - .1, 37.77, -120.6, 11.6, 1255, 0, 0), (T_["king"] + 1.0, 38.6, -122.6, 9, 1290, 0, 0), (T_["print"] - 1.7, 38.6, -122.6, 8.5, 1290, 0, 0), (T_["print"] - .55, 38.2, -119.9, 25, 1030, 0, 0), (T_["its"] + 1., 38.2, -119.9, 23.6, 1030, 0, 0)]
 def view(t):
     for a, b in zip(HM, HM[1:]):
         if t < b[0]: break
@@ -152,15 +171,15 @@ PG0, PG1 = M["lat"] + .15, M["right"] - .02
 def page(t): u = min(max((t - PG0) / (PG1 - PG0), 0), 1); return math.pi * (1 - math.cos(math.pi * .56 * u)) / (1 - math.cos(math.pi * .56)) if t < PG1 else math.pi      # comes down with some speed and lands on "right on"
 # ---------- pieces
 def head(im, L, a, y=292, size=108, step=116): title(im, L, a, y, size, step)
-def duo(im, t, V, p, q, tp, tq, out, L, R, names, old=None):
+def duo(im, t, V, p, q, tp, tq, out, L, R, names, old=None, live0=None):
     """Two places a few miles apart, each tied to its photograph. p, q: (lat, lon); L, R: (photo window, tag, colour, side)."""
     a = 1 - ez(t, out - .3, out); xp, yp, _ = V.xy(*p); xq, yq, _ = V.xy(*q); xp, yp, xq, yq = map(float, (xp, yp, xq, yq))
     c0, c1 = (798, 282) if p[1] - q[1] > .1 else (282, 798)     # each card on its own pin's side, so the lines never cross
     if old and t < tq + .5:           # the card being replaced stays put until the new one covers it
-        card(im, old[0], c1, 782, 484, 580, old[2], "" if old[1] == "?" else old[1], a, (xq, yq), .5)
+        card(im, old[0], c1, 782, 484, 580, old[2], "" if old[1] == "?" else old[1], a, (xq, yq), (t - old[3]) / 6 if len(old) > 3 else .5)
         if old[1] == "?": text(im, (c1, 770), "?", 330, old[2], a * (1 - ez(t, tq - .05, tq + .15)), face="Gloock-Regular")
     for (src, tag, col), cx, (x, y), t0 in ((L, c0, (xp, yp), tp), (R, c1, (xq, yq), tq)):
-        k = ez(t, t0 - .1, t0 + .3) * a; card(im, src, cx, 782, 484, 580, col, "" if tag == "?" else tag, k, (x, y), (t - t0) / 6)
+        k = ez(t, t0 - .1, t0 + .3) * a; card(im, src, cx, 782, 484, 580, col, "" if tag == "?" else tag, k, (x, y), (t - (live0 if live0 and cx == c0 else t0)) / 6)
         if tag == "?": text(im, (cx, 770), "?", 330, col, k, face="Gloock-Regular")
     pop(im, xp, yp, t, tp, L[2], a, 19); pop(im, xq, yq, t, tq, R[2], a, 19)
     for (x, y), n, col, t0 in (((xp, yp), names[0], L[2], tp), ((xq, yq), names[1], R[2], tq)):
@@ -215,7 +234,7 @@ def flip_text(im, s, y, size, col, a, k):
     """Words printed back to front (k=-1) that turn the right way (k=1)."""
     if a <= .01: return
     if k > .995: return text(im, (W / 2, y), s, size, col, a, face="Gloock-Regular", sh=.9)
-    k = k if abs(k) > .03 else .03; lay = np.zeros((H, W), f); ft = font("Gloock-Regular", size); m = Image.new("L", (W, 260), 0); ImageDraw.Draw(m).text((W / 2, 130), s, font=ft, fill=255, anchor="mm"); t0 = int(y - 130); lay[t0:t0 + 260] = np.asarray(m).astype(f) / 255; lay = cv2.warpAffine(lay, np.float32([[k, 0, (W - 1) / 2 * (1 - k)], [0, 1, 0]]), (W, H)); im *= 1 - np.clip(cv2.GaussianBlur(lay, (0, 0), 10) * 1.1, 0, .6)[..., None] * a; l = lay[..., None] * a; im *= 1 - l; im += l * A(*col)
+    k = k if abs(k) > .03 else .03; lay = np.zeros((H, W), f); ft = font("Gloock-Regular", size); m = Image.new("L", (W, 260), 0); ImageDraw.Draw(m).text((W / 2, 130), s, font=ft, fill=255, anchor="mm", stroke_width=max(1, round(size * .013))); t0 = int(y - 130); lay[t0:t0 + 260] = np.asarray(m).astype(f) / 255; lay = cv2.warpAffine(lay, np.float32([[k, 0, (W - 1) / 2 * (1 - k)], [0, 1, 0]]), (W, H)); im *= 1 - np.clip(cv2.GaussianBlur(lay, (0, 0), 10) * 1.1, 0, .6)[..., None] * a; l = lay[..., None] * a; im *= 1 - l; im += l * A(*col)
 def rail(im, V, u, a, t):
     """Japan's bullet train lines, running out from Tokyo as the map has them: folded. u: 0 to 1 of the way."""
     if u <= 0 or a <= .01: return
@@ -232,9 +251,11 @@ def pair(im, l, r, a, y=1372, size=92, sub=42):
 # ---------- the film
 def scene(t):
     X = M; V = view(t); th = page(t) if PG0 < t < X["right"] + 1.2 else 0.; flt = win(t, X["saf"] - .1, X["wine"] + .4, .7, .8); duo_ = win(t, X["wine"] - .3, X["size"] + .5, .7, .9); rl = win(t, X["size"] - .2, X["real"] + .6, .8, .8); nt = win(t, X["trains"] - .1, X["real"] + .5, .9, .7)
-    dim = 1 - .5 * flt - .36 * duo_ * (1 - flt) - .30 * rl * (1 - duo_); veil = 1 - .52 * G.S(th, 1.2, 3.0) if t < X["right"] else .48 * (1 - ez(t, X["right"] + .12, X["right"] + 1.16)); lights = (.85 - .57 * float(G.S(V.px, 5000, 11000))) * (1 - .65 * max(flt, rl * .5)) * (1 - .9 * nt); im = V.ground(th, veil, dim * (1 - .38 * nt), lights); im *= 1 - .36 * max(flt, nt); im *= 1 - .46 * duo_ * np.clip((620 - YY) / 300, 0, 1)[..., None]      # the land darkens softly behind the titles
+    dim = 1 - .5 * flt - .36 * duo_ * (1 - flt) - .30 * rl * (1 - duo_); veil = 1 - .52 * G.S(th, 1.2, 3.0) if t < X["right"] else .48 * (1 - ez(t, X["right"] + .12, X["right"] + 1.16)); lights = (.85 - .57 * float(G.S(V.px, 5000, 11000))) * (1 - .65 * max(flt, rl * .5)) * (1 - .9 * nt); im = V.ground(th, veil, dim * (1 - .38 * nt), lights); im *= 1 - .18 * max(flt, nt); im *= 1 - .46 * duo_ * np.clip((620 - YY) / 300, 0, 1)[..., None]      # the land darkens softly behind the titles
+    spot(im, V, (1 - flt) * (1 - duo_) * (1 - nt)); im *= 1 - .50 * (1 - duo_) * (1 - .6 * max(flt, nt)) * (1 - G.S(YY, 330, 640).astype(f))[..., None]      # the top steps back softly so the words lead
+    two = win(t, X["size"] - .1, X["trains"] + .1, .6, .5); apart = 14.2 * ez(t, X["size"] - .1, X["size"] + .7) * (1 - ez(t, X["trains"] - .5, X["trains"] + .3)); im *= 1 - .34 * two
     erm = win(t, X["trains"] + 1.6, X["real"] + .3, .9, .6)
-    jf = win(t, X["mtl"] - .05, X["wine"] - .1, .7, .6); shape(im, V, CA, ICEB, (1 - .78 * jf) * (1 - .4 * flt - .3 * duo_ * (1 - flt)) * (1 - .25 * nt) * (1 - .4 * erm), .16 * (1 - .8 * max(flt, duo_)) * (1 - .7 * erm))
+    jf = win(t, X["mtl"] - .05, X["wine"] - .1, .7, .6); shape(im, V, CA, ICEB, (1 - .78 * jf) * (1 - .4 * flt - .3 * duo_ * (1 - flt)) * (1 - .25 * nt) * (1 - .4 * erm), .16 * (1 - .8 * max(flt, duo_)) * (1 - .7 * erm) + .52 * two)
     # California, and something back to front beside it
     out = X["front"] + 2.1
     if t < out + .7:
@@ -242,7 +263,7 @@ def scene(t):
         if V.k < .02: shape(im, V, JP, GOLD, g, .24, math.pi, 14.2); x, y, _ = pt(V, 40.3, -131.4); text(im, (x, y), "?", int(260 * (1 + .05 * math.sin(t * 3.4))), PAPER, g, face="Gloock-Regular", sh=1.)
     if out + .3 < t < PG0 + .01: shape(im, V, JP, GOLD, ez(t, out + .5, X["japan"] + .05), .26)
     if PG0 <= t < X["size"] - .1 or X["size"] - .1 <= t < X["real"] + .9:
-        lit = 1. if t < X["saf"] else 1 - ez(t, X["saf"] - .9, X["saf"] + .2) + .5 * ez(t, X["wine"] - .2, X["wine"] + .6) * (1 - ez(t, X["size"] - .2, X["size"] + .4)) + win(t, X["size"] - .2, X["real"] + .8, .6, .5); shape(im, V, JP, GOLD, min(lit, 1) * (1 - .78 * nt), .26 if t < X["saf"] else .05 if t < X["size"] - .1 else .05 + .15 * ez(t, X["size"] - .1, X["size"] + .6) * (1 - .6 * ez(t, X["trains"], X["trains"] + .6)), th or math.pi)
+        lit = 1. if t < X["saf"] else 1 - ez(t, X["saf"] - .9, X["saf"] + .2) + .5 * ez(t, X["wine"] - .2, X["wine"] + .6) * (1 - ez(t, X["size"] - .2, X["size"] + .4)) + win(t, X["size"] - .2, X["real"] + .8, .6, .5); lit = max(lit, two); shape(im, V, JP, GOLD, min(lit, 1) * (1 - .78 * nt), (.26 if t < X["saf"] else .05 if t < X["size"] - .1 else .05 + .15 * ez(t, X["size"] - .1, X["size"] + .6) * (1 - .6 * ez(t, X["trains"], X["trains"] + .6)) + .50 * two), th or math.pi, apart)
     a = 1 - ez(t, X["front"] - .12, X["front"] + .02); tw = word("twin", 0); text(im, (W / 2, 300), "California has", 128, PAPER, a, face="Gloock-Regular"); text(im, (W / 2, 440), "another twin.", int(140 * (1 + .16 * math.exp(-max(t - tw, 0) / .11) * (t >= tw))), ICEB, a, face="Gloock-Regular")
     b = ez(t, X["front"], X["front"] + .15) * (1 - ez(t, out + .35, out + .6)); text(im, (W / 2, 300), "It's just...", 122, PAPER, b, face="Gloock-Regular"); w = word("back", X["front"]); flip_text(im, "back to front.", 426, 122, GOLD, b * ez(t, w - .05, w + .08), -1 + 2 * ez(t, w + .30, w + .72))
     x, y, _ = pt(V, 37, 139); (V.k > .5 and 0 <= t - X["japan"] < 1.1) and ripple(im, x, y, t - X["japan"]); text(im, (W / 2, 330), "It's Japan.", int(164 * (1 + .25 * math.exp(-max(t - X["japan"], 0) / .1))), GOLD, win(t, X["japan"] - .02, X["fold"] - .1, .15, .3), face="Gloock-Regular")
@@ -273,15 +294,16 @@ def scene(t):
     # next door
     n = X["wine"]; e = X["sf"] - .05
     if n - .1 < t < e + .3: duo(im, t, V, (35.63, -120.69), (35.66, fold(138.73)), n + .45, X["next"] + .05, e + .1, (P_["paso"], "Paso Robles", ICEB), (P_["katsunuma"], "Katsunuma, Japan", GOLD), (("Paso Robles", -40, 40, "rm"), ("Katsunuma", 40, 40, "lm")))
-    b = win(t, n, e, .15, .25); text(im, (W / 2, 282), "Japan's wine country?", 98, PAPER, b, face="Gloock-Regular"); text(im, (W / 2, 396), "Literally next door.", 92, GOLD, b * ez(t, X["next"] - .02, X["next"] + .12), face="Gloock-Regular")
+    b = win(t, n, e, .15, .25); text(im, (W / 2, 282), "Japan's wine country?", 98, PAPER, b, face="Gloock-Regular"); text(im, (W / 2, 396), "Next door to California's.", 82, GOLD, b * ez(t, X["next"] - .02, X["next"] + .12), face="Gloock-Regular")
     # SoMa, Soma
     n = X["sf"]; s = X["soma"]; e = X["tokyo"] - .05
-    if n + .4 < t < e + .2: duo(im, t, V, (37.7772, -122.4111), (37.7967, fold(140.9197)), n + 1.15, s if t > s - .1 else X["beside"] + .9, e + .1, (GG, "San Francisco", ICEB), (P_["soma"] if t > s - .1 else None, "Soma, Japan" if t > s - .1 else "?", GOLD), (("SoMa", -36, 40, "rm"), ("Soma" if t > s - .1 else "", 36, -36, "lm")), (None, "?", GOLD) if t > s - .1 else None)
+    if n + .4 < t < e + .2: duo(im, t, V, (37.7772, -122.4111), (37.7967, fold(140.9197)), n + 1.15, s if t > s - .1 else X["beside"] + .9, e + .1, (GG, "San Francisco", ICEB), (RIDE if t > s - .1 else None, "Soma, Japan" if t > s - .1 else "?", GOLD), (("SoMa", -36, 40, "rm"), ("Soma" if t > s - .1 else "", 36, -36, "lm")), (None, "?", GOLD) if t > s - .1 else None)
     text(im, (W / 2, 320), "Soma.", 176, GOLD, win(t, s - .02, e, .06, .2), face="Gloock-Regular")
     # the zebra crossing
     n = X["tokyo"]; h = word("hearst", X["hearst"]) - .05; z = X["zeb"]; c = X["actual"]; e = X["size"] - .1
     if n + .5 < t < e + .3:
-        nowq = z - .02 <= t; duo(im, t, V, SHIB, SSIM, word("busiest", n) - .05, c - .03 if t > c - .05 else z if nowq else h, e + .1, (ST, "Shibuya, Tokyo", GOLD), (P_["zebra"] if t > c - .05 else HERD if nowq else P_["hearst"], "San Simeon, California" if nowq else "Hearst Castle", ICEB), (("Tokyo", -40, -26, "rm"), ("San Simeon", 40, 36, "lm")), (HERD, "San Simeon, California", ICEB) if t > c - .05 else (P_["hearst"], "Hearst Castle", ICEB) if nowq else None)
+        nowq = z - .02 <= t; cr = t > c - .05; b0 = word("busiest", n) - .05; sw = X["also"] - .05
+        duo(im, t, V, SHIB, SSIM, b0, c - .03 if cr else z if nowq else h, e + .1, ((">stripes",) if t > sw else (">shibuya",), "Shibuya, Tokyo", GOLD), ((">cross",) if cr else (">herd",) if nowq else POOL, "Zebras" if nowq else "Hearst Castle", ICEB), (("Tokyo", -40, -26, "rm"), ("San Simeon", 40, 36, "lm")), ((">herd",), "Zebras", ICEB, z) if cr else (POOL, "Hearst Castle", ICEB, h) if nowq else None, sw if t > sw else None)
     head(im, (("The busiest", GOLD), ("zebra crossing on Earth", GOLD)), win(t, word("busiest", n) - .05, X["also"] - .1, .2, .2), 282, 84, 106); b = win(t, z - .02, c - .05, .06, .1); text(im, (W / 2, 320), "A lot of zebras.", 142, ICEB, b, face="Gloock-Regular"); text(im, (W / 2, 320), "Crossing.", 172, ICEB, win(t, c - .03, e, .08, .2), face="Gloock-Regular")
     # nearly the same
     n = X["size"]; e = X["econ"]; r = X["trains"]; B = word("bullet", r); O = X["ok"] - .72; end = X["real"] - .05; jp, ca = "Japan", "California"
@@ -304,9 +326,9 @@ def scene(t):
         x, y, _ = pt(V, 38.49, -122.71)
         if t < s + .3: card(im, None, 540, 800, 620, 660, GOLD, "", a, (x, y)); text(im, (540, 800), "?", 340, GOLD, a * (1 - ez(t, s - .05, s + .1)), face="Gloock-Regular")
         k = ez(t, tw - .15, tw + .9); nn, cx, cy, ww = P_["nagasawa"]; q = a * ez(t, s - .04, s + .16); card(im, (nn, 895 + (cx - 895) * k, 800 + 260 * k, 900 + 620 * k), 540, 800, 620, 660, GOLD, "Kanaye Nagasawa", q, (x, y)); dot(im, x, y, 16, GOLD, a); text(im, (x + 44, y + 10), "Santa Rosa", 46, PAPER, a, "lm", sh=1.)
-    text(im, (W / 2, 312), "The Wine King", 124, GOLD, win(t, n + .1, X["who"] - .03, .2, .1), face="Gloock-Regular"); head(im, (("helped put California", PAPER), ("wine on the map?", GOLD)), win(t, X["who"], s - .04, .12, .1), 262, 98, 112); text(im, (W / 2, 312), "A samurai's son.", 118, PAPER, win(t, s - .02, tw - .05, .08, .12), face="Gloock-Regular"); b = win(t, tw - .02, e, .08, .25); text(im, (W / 2, 262), "In tweed,", 116, PAPER, b, face="Gloock-Regular"); text(im, (W / 2, 374), "with a Scottish accent.", 88, GOLD, b * ez(t, X["scot"] - .02, X["scot"] + .12), face="Gloock-Regular")
+    text(im, (W / 2, 312), "The Wine King", 124, GOLD, win(t, n + .1, X["who"] - .03, .2, .1), face="Gloock-Regular"); head(im, (("helped put California", PAPER), ("wine on the map?", GOLD)), win(t, X["who"], s - .04, .12, .1), 262, 98, 112); text(im, (W / 2, 312), "A samurai's son.", 118, PAPER, win(t, s - .02, tw - .05, .08, .12), face="Gloock-Regular"); b = win(t, tw - .02, X["school"] - .04, .08, .12); text(im, (W / 2, 262), "In tweed,", 116, PAPER, b, face="Gloock-Regular"); text(im, (W / 2, 374), "with a Scottish accent.", 88, GOLD, b * ez(t, X["scot"] - .02, X["scot"] + .12), face="Gloock-Regular"); head(im, (("Well... he did go to", PAPER), ("school in Aberdeen.", GOLD)), win(t, X["school"], e, .12, .25), 262, 98, 112)
     return im
-HERD = ("herd", 620, 1200, 1000); GG = ("goldengate", 640, 768, 1536); SHIB, SSIM = (35.6595, fold(139.7005)), (35.6439, -121.1892); ST, FORT = ("stripes", 1560, 1330, 1500), ("fortune", 1700, 1250, 2500)
+GG, RIDE, POOL = (">gate",), ("riders", 1330, 720, 1150), ("pool", 954, 640, 1040); SHIB, SSIM = (35.6595, fold(139.7005)), (35.6439, -121.1892); FORT = ("fortune", 1700, 1250, 2500)
 def gcircle(p, q, s):
     v = lambda a: np.array([math.cos(math.radians(a[0])) * math.cos(math.radians(a[1])), math.cos(math.radians(a[0])) * math.sin(math.radians(a[1])), math.sin(math.radians(a[0]))]); a, b = v(p), v(q); w = math.acos(a @ b); r = (np.sin((1 - s) * w)[:, None] * a + np.sin(s * w)[:, None] * b) / math.sin(w); return np.degrees(np.arcsin(r[:, 2])), np.degrees(np.arctan2(r[:, 1], r[:, 0]))
 def lantern(im, x, y, a, t):
